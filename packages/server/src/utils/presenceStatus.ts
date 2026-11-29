@@ -21,7 +21,7 @@ export interface StatusSourceRow {
  * 'online'. ws/replicaPresence.ts is the one writer that applies it.
  */
 export function replicaLiveStatus(projection: string | null, connectedHere: boolean): UserStatus {
-  if (isChosenUserStatus(projection)) return projection;
+  if (isChosenUserStatus(projection) && projection !== 'invisible') return projection;
   return connectedHere ? 'online' : 'offline';
 }
 
@@ -39,5 +39,15 @@ export function statusOnConnect(row: StatusSourceRow, projection: string | null 
   if (ownsChosenStatus(row)) {
     return isChosenUserStatus(row.chosenStatus) ? row.chosenStatus : 'online';
   }
-  return isChosenUserStatus(projection) ? projection : 'online';
+  return replicaStatusOnConnect(projection);
+}
+
+/**
+ * The status to publish when a session of a replicated row authenticates:
+ * the home's `projection` when known, else the status the row shows now,
+ * with anything but online/idle/dnd read as 'online'. 'invisible' is never
+ * shown for a replicated row: it is only ever the home's choice.
+ */
+export function replicaStatusOnConnect(projection: string | null): Exclude<ChosenUserStatus, 'invisible'> {
+  return isChosenUserStatus(projection) && projection !== 'invisible' ? projection : 'online';
 }

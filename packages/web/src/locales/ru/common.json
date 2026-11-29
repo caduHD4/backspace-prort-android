@@ -63,6 +63,7 @@
     "online": "В сети",
     "idle": "Неактивен",
     "doNotDisturb": "Не беспокоить",
+    "invisible": "Невидимый",
     "offline": "Не в сети",
     "loadingSettings": "Загрузка настроек…",
     "loadSettingsFailed": "Не удалось загрузить настройки.",

@@ -1,9 +1,9 @@
 import type { UserStatus } from '@backspace/shared';
 import { useChangeSignal } from '../../hooks/useChangeSignal';
 
-type Presence = Exclude<UserStatus, 'offline'> | 'offline' | null | undefined;
+type Presence = UserStatus | 'invisible' | null | undefined;
 
-const PRESENCE_ORDER: readonly Presence[] = [null, 'online', 'idle', 'dnd', 'offline'];
+const PRESENCE_ORDER: readonly Presence[] = [null, 'online', 'idle', 'dnd', 'offline', 'invisible'];
 
 /**
  * A compact, recognizable presence symbol shared by avatars and status pickers.
@@ -44,7 +44,7 @@ export function PresenceIndicator({
           <circle cx="12" cy="12" r="10" fill="currentColor" />
           <path d="M7 12h10" fill="none" stroke="var(--color-surface-channel, #20202a)" strokeWidth="2.5" strokeLinecap="round" />
         </>}
-        {status === 'offline' && <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="3" />}
+        {(status === 'offline' || status === 'invisible') && <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="3" />}
       </g>
     </svg>
   );

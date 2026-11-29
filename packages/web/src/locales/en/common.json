@@ -63,6 +63,7 @@
     "online": "Online",
     "idle": "Idle",
     "doNotDisturb": "Do Not Disturb",
+    "invisible": "Invisible",
     "offline": "Offline",
     "loadingSettings": "Loading settings…",
     "loadSettingsFailed": "Could not load the settings.",

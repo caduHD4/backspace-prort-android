@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detachedHomeOf, isChosenUserStatus, ownsChosenStatus } from '@backspace/shared';
+import { detachedHomeOf, isChosenUserStatus, ownsChosenStatus, publicStatusOf } from '@backspace/shared';
 import { statusOnConnect } from './presenceStatus.js';
 
 describe('isChosenUserStatus', () => {
@@ -75,5 +75,21 @@ describe('statusOnConnect', () => {
   it('falls back to online for a replicated row with no live projection', () => {
     expect(statusOnConnect({ ...replicated, chosenStatus: 'dnd', status: 'offline' })).toBe('online');
     expect(statusOnConnect({ ...replicated, chosenStatus: 'dnd', status: null })).toBe('online');
+  });
+});
+
+describe('invisible', () => {
+  const nativeRow = { homeInstance: null, federationHomeOrphaned: 0, chosenStatus: 'invisible', status: 'offline' };
+  const replicatedRow = { homeInstance: 'home.example', federationHomeOrphaned: 0, chosenStatus: 'invisible', status: 'online' };
+
+  it('is a chosen status that connects as invisible and shows others offline', () => {
+    expect(isChosenUserStatus('invisible')).toBe(true);
+    expect(statusOnConnect(nativeRow)).toBe('invisible');
+    expect(publicStatusOf('invisible')).toBe('offline');
+    expect(publicStatusOf('dnd')).toBe('dnd');
+  });
+
+  it('is never shown for a replicated row', () => {
+    expect(statusOnConnect(replicatedRow, 'invisible')).toBe('online');
   });
 });

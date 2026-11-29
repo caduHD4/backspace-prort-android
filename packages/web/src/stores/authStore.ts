@@ -345,7 +345,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
     const user = get().user;
-    if (user && user.status !== status) set({ user: { ...user, status } });
+    if (user && user.status !== status) set({ user: { ...user, status: status as User['status'] } });
   },
 
   clearError: () => set({ error: null }),

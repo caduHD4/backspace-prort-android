@@ -63,10 +63,19 @@ export interface FederationRegistryEntry {
 }
 
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'offline';
-/** A status a user can pick. 'offline' is never chosen: it means "no connection". */
-export type ChosenUserStatus = Exclude<UserStatus, 'offline'>;
+/**
+ * A status a user can pick. 'offline' is never chosen: it means "no connection".
+ * 'invisible' is a choice only its owner ever sees: everyone else is shown
+ * 'offline' (`publicStatusOf`) while the user stays connected.
+ */
+export type ChosenUserStatus = Exclude<UserStatus, 'offline'> | 'invisible';
 
-export const CHOSEN_USER_STATUSES: readonly ChosenUserStatus[] = ['online', 'idle', 'dnd'];
+export const CHOSEN_USER_STATUSES: readonly ChosenUserStatus[] = ['online', 'idle', 'dnd', 'invisible'];
+
+/** What other users are shown for a chosen status: 'invisible' reads 'offline'. */
+export function publicStatusOf(status: ChosenUserStatus): UserStatus {
+  return status === 'invisible' ? 'offline' : status;
+}
 
 export function isChosenUserStatus(value: unknown): value is ChosenUserStatus {
   return typeof value === 'string' && (CHOSEN_USER_STATUSES as readonly string[]).includes(value);

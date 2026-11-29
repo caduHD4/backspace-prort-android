@@ -10,6 +10,7 @@ export type PresenceKey =
   | 'common:states.online'
   | 'common:states.idle'
   | 'common:states.doNotDisturb'
+  | 'common:states.invisible'
   | 'common:states.offline';
 
 export function presenceKey(status: string | null | undefined): PresenceKey {
@@ -17,6 +18,7 @@ export function presenceKey(status: string | null | undefined): PresenceKey {
     case 'online': return 'common:states.online';
     case 'idle': return 'common:states.idle';
     case 'dnd': return 'common:states.doNotDisturb';
+    case 'invisible': return 'common:states.invisible';
     default: return 'common:states.offline';
   }
 }

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
-import { ownsChosenStatus, type ChosenUserStatus, type UserStatus } from '@backspace/shared';
+import { ownsChosenStatus, type UserStatus } from '@backspace/shared';
 import { getDb, schema } from '../db/index.js';
-import { replicaLiveStatus, statusOnConnect, type StatusSourceRow } from '../utils/presenceStatus.js';
+import { replicaLiveStatus, replicaStatusOnConnect, type StatusSourceRow } from '../utils/presenceStatus.js';
 
 /**
  * The one writer of a replicated row's live `users.status` (a row that does not
@@ -32,7 +32,7 @@ const noSessions: ReplicaSessionHost = {
 let host: ReplicaSessionHost = noSessions;
 
 // userId → the home's last projection, when it is not 'offline'.
-const projections = new Map<string, ChosenUserStatus>();
+const projections = new Map<string, UserStatus>();
 
 /** Called once by the connection manager that holds the sessions. */
 export function attachReplicaSessionHost(sessions: ReplicaSessionHost): void {
@@ -87,8 +87,8 @@ export function projectReplicaStatus(userId: string, projection: UserStatus): Us
  * status it shows (`statusOnConnect`): the known projection, else the status
  * the row shows now, with 'offline' read as 'online'. Records nothing.
  */
-export function showReplicaStatusOnConnect(row: ReplicaRow): ChosenUserStatus {
-  const shown = statusOnConnect(row, projections.get(row.id) ?? row.status);
+export function showReplicaStatusOnConnect(row: ReplicaRow): UserStatus {
+  const shown = replicaStatusOnConnect(projections.get(row.id) ?? row.status);
   writeShown(row.id, shown);
   return shown;
 }
@@ -99,7 +99,7 @@ export function showReplicaStatusOnConnect(row: ReplicaRow): ChosenUserStatus {
  * until the home's next projection or the end of the last session here, and
  * not recorded. Returns false, writing nothing, when the row owns its status.
  */
-export function showReplicaChoice(userId: string, status: ChosenUserStatus): boolean {
+export function showReplicaChoice(userId: string, status: UserStatus): boolean {
   if (!replicaRow(userId)) return false;
   writeShown(userId, status);
   return true;

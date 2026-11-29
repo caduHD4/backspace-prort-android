@@ -32,7 +32,7 @@ import { batchInArray } from '../utils/sqlBatch.js';
 import { loadOpenDmChannels } from '../utils/dmChannelWire.js';
 import { collectProfileBroadcastTargetIds } from '../utils/userDeletion.js';
 import { statusOnConnect, type StatusSourceRow } from '../utils/presenceStatus.js';
-import { ownsChosenStatus, type ChosenUserStatus } from '@backspace/shared';
+import { ownsChosenStatus, publicStatusOf, type UserStatus } from '@backspace/shared';
 import { attachReplicaSessionHost, showReplicaStatusOnConnect, showReplicaStatusOnDisconnect, type ReplicaSessionHost } from './replicaPresence.js';
 import { presenceIdentityOf, presenceUpdateFor, projectActivityPlayback, snapshotActivities } from './presenceEvent.js';
 import { touchUserActivity, parseClientKind } from '../telemetry/activity.js';
@@ -182,6 +182,8 @@ class ConnectionManager implements ReplicaSessionHost {
   private userShowActivity: Map<string, boolean> = new Map();
   // userId → status string (cached at auth, updated on presence_update)
   private userStatuses: Map<string, string> = new Map();
+  /** Connected users whose chosen status is 'invisible': shown 'offline', no activities published. */
+  private invisibleUsers: Set<string> = new Set();
   // userId → timestamp of last activity_update (rate limiting)
   private lastActivityUpdate: Map<string, number> = new Map();
   // userId → the WebSocket that published the current userActivities
@@ -338,9 +340,10 @@ class ConnectionManager implements ReplicaSessionHost {
    * (`statusOnConnect`); a replicated row's status is written by
    * `showReplicaStatusOnConnect` (ws/replicaPresence.ts).
    */
-  publishConnectStatus(row: StatusSourceRow & { id: string }): ChosenUserStatus {
+  publishConnectStatus(row: StatusSourceRow & { id: string }): UserStatus {
     if (!ownsChosenStatus(row)) return showReplicaStatusOnConnect(row);
-    const status = statusOnConnect(row);
+    // An invisible user is connected but shown 'offline' (`publicStatusOf`).
+    const status = publicStatusOf(statusOnConnect(row));
     getDb().update(schema.users).set({ status }).where(eq(schema.users.id, row.id)).run();
     return status;
   }
@@ -400,6 +403,7 @@ class ConnectionManager implements ReplicaSessionHost {
     this.activityWs.delete(userId);
     this.userShowActivity.delete(userId);
     this.userStatuses.delete(userId);
+    this.invisibleUsers.delete(userId);
     this.lastActivityUpdate.delete(userId);
     // userSpaces is re-populated on the next connect via setUserSpaces.
     this.userSpaces.delete(userId);
@@ -440,7 +444,9 @@ class ConnectionManager implements ReplicaSessionHost {
     }
   }
 
+  /** The activities others may see: none while the user is invisible (they are kept and return with the status). */
   getUserActivities(userId: string): Activity[] {
+    if (this.invisibleUsers.has(userId)) return [];
     const activities = this.userActivities.get(userId) ?? [];
     const observedAt = this.activityObservedAt.get(userId);
     if (observedAt === undefined) return activities;
@@ -461,7 +467,17 @@ class ConnectionManager implements ReplicaSessionHost {
     return this.userShowActivity.get(userId) ?? true;
   }
 
+  /**
+   * Cache the status of a connected user. Pass the chosen status: 'invisible'
+   * is remembered apart and the cached (public) status reads 'offline'.
+   */
   setUserStatus(userId: string, status: string): void {
+    if (status === 'invisible') {
+      this.invisibleUsers.add(userId);
+      this.userStatuses.set(userId, 'offline');
+      return;
+    }
+    this.invisibleUsers.delete(userId);
     this.userStatuses.set(userId, status);
   }
 
@@ -1654,11 +1670,17 @@ export function buildReadyPayload(userId: string): {
     throw new Error('User not found');
   }
   const user = sanitizeUser(userRow, true);
+  // The row's live status reads 'offline' while invisible; the user's own
+  // sessions are told the choice (activity-presence.md, "Invisible").
+  if (ownsChosenStatus(userRow) && userRow.chosenStatus === 'invisible') user.status = 'invisible' as typeof user.status;
   const isFederated = !!userRow.homeInstance;
 
   // Cache showActivity and status for Rich Presence
   connectionManager.setUserShowActivity(userId, userRow.showActivity !== 0);
-  connectionManager.setUserStatus(userId, (userRow.status ?? 'offline') as string);
+  connectionManager.setUserStatus(
+    userId,
+    ownsChosenStatus(userRow) && userRow.chosenStatus === 'invisible' ? 'invisible' : (userRow.status ?? 'offline'),
+  );
 
   // Get user's space memberships
   const memberships = db.select()

@@ -1,7 +1,7 @@
 import { useExitMotion } from '../../hooks/useExitMotion';
 import { useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ChosenUserStatus } from '@backspace/shared';
+import { publicStatusOf, type ChosenUserStatus } from '@backspace/shared';
 import { selectMyChosenStatus, useAuthStore } from '../../stores/authStore';
 import { useUIStore } from '../../stores/uiStore';
 import { CHOSEN_STATUS_OPTIONS } from '../../utils/statusOptions';
@@ -108,7 +108,7 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
       data-testid="user-status-menu"
     >
       <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border-soft">
-        <Avatar src={user.avatar} name={user.displayName ?? user.username} size={32} status={savedStatus} user={user} />
+        <Avatar src={user.avatar} name={user.displayName ?? user.username} size={32} status={publicStatusOf(savedStatus)} user={user} />
         <div className="min-w-0">
           <div className="text-ui-label font-semibold text-txt-primary truncate leading-tight">
             {user.displayName ?? user.username}

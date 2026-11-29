@@ -124,7 +124,7 @@ export type AlertKind = 'message' | 'incoming_call' | 'friend_request';
  * loaded yet) does not suppress: the gate only withholds what the user asked
  * to withhold.
  */
-export function isAlertAllowed(kind: AlertKind, selfStatus: UserStatus | null | undefined): boolean {
+export function isAlertAllowed(kind: AlertKind, selfStatus: UserStatus | 'invisible' | null | undefined): boolean {
   switch (kind) {
     case 'message':
     case 'incoming_call':

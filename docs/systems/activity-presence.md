@@ -131,11 +131,13 @@ function getPrimaryActivity(activities: Activity[]): Activity | null {
 | `dnd` | Do not disturb. Withholds the user's own message and incoming-call alerts (sounds and OS notifications); see sounds.md ("Do Not Disturb") |
 | `offline` | No active connections |
 
+`invisible` is a chosen status only (`CHOSEN_USER_STATUSES`), never a live one. A native or detached user who picks it stays connected, but everyone else is shown `offline` (`publicStatusOf`) with no activities: `users.status`, the connect broadcast, `presence_update` to the profile audience and the S2S relay all carry `offline`, and `ConnectionManager.getUserActivities` returns `[]` while the user is in `invisibleUsers` (the activities are kept and return with the status). Only the user's own sessions are told `invisible`: `ready.user.status` and the `presence_update` about themselves from `applyChosenStatus`. The client draws it as the offline ring (`useShownStatus` returns `publicStatusOf`) and does not silence alerts. A replicated row never holds it here: the choice belongs to the home, so `applyChosenStatus` ignores it for such a row and `replicaStatusOnConnect` never returns it.
+
 ### DB Persistence
 
 Two columns (see database.md):
 
-- `users.chosen_status` — what the user picked (`online`/`idle`/`dnd`, default `online`). Never `offline`. Survives disconnects, restarts and the boot reset.
+- `users.chosen_status` — what the user picked (`online`/`idle`/`dnd`/`invisible`, default `online`). Never `offline`. Survives disconnects, restarts and the boot reset.
 - `users.status` — live presence (default `'offline'`). The chosen status while the user has a connection, `'offline'` without one.
 
 The rules live in `utils/presenceStatus.ts` (pure) and `ws/presence.ts`:

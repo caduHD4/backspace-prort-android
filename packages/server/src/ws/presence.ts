@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { ownsChosenStatus, type Activity, type ChosenUserStatus } from '@backspace/shared';
+import { ownsChosenStatus, publicStatusOf, type Activity, type ChosenUserStatus } from '@backspace/shared';
 import { getDb, schema } from '../db/index.js';
 import { connectionManager } from './handler.js';
 import { collectProfileBroadcastTargetIds } from '../utils/userDeletion.js';
@@ -36,11 +36,18 @@ export function applyChosenStatus(userId: string, status: ChosenUserStatus): voi
   const ownsChoice = ownsChosenStatus(row);
   const connected = connectionManager.isUserOnline(userId);
 
+  // Everyone but the user is shown the public status ('invisible' reads 'offline').
+  const shown = publicStatusOf(status);
+
+  // A replicated row's choice belongs to its home, which is the only place an
+  // invisible choice can be kept and shown; nothing here represents it.
+  if (!ownsChoice && status === 'invisible') return;
+
   if (ownsChoice && connected) {
-    db.update(schema.users).set({ chosenStatus: status, status }).where(eq(schema.users.id, userId)).run();
+    db.update(schema.users).set({ chosenStatus: status, status: shown }).where(eq(schema.users.id, userId)).run();
   } else if (ownsChoice) {
     db.update(schema.users).set({ chosenStatus: status }).where(eq(schema.users.id, userId)).run();
-  } else if (connected) {
+  } else if (connected && status !== 'invisible') {
     showReplicaChoice(userId, status);
   }
 
@@ -48,12 +55,16 @@ export function applyChosenStatus(userId: string, status: ChosenUserStatus): voi
 
   connectionManager.setUserStatus(userId, status);
   const activities: Activity[] = connectionManager.getUserActivities(userId);
-  const payload = presenceUpdateFor(userId, status, activities.length > 0 ? activities : undefined);
+  // Going invisible must also withdraw the activities others hold, and coming
+  // back restores them (`getUserActivities` is empty while invisible).
+  const visibleActivities = status === 'invisible' ? [] : activities;
+  const payload = presenceUpdateFor(userId, shown, status === 'invisible' ? [] : (activities.length > 0 ? activities : undefined));
   for (const uid of collectProfileBroadcastTargetIds(userId)) connectionManager.sendToUser(uid, payload);
-  connectionManager.sendToUser(userId, payload);
+  // The user's own sessions are told the choice itself.
+  connectionManager.sendToUser(userId, status === 'invisible' ? presenceUpdateFor(userId, status) : payload);
 
   void import('../utils/federationPresence.js').then(({ queuePresenceRelay }) => {
-    try { queuePresenceRelay(userId, status, activities); } catch (e) { console.warn('[presence] queuePresenceRelay(chosen) failed', e); }
+    try { queuePresenceRelay(userId, shown, visibleActivities); } catch (e) { console.warn('[presence] queuePresenceRelay(chosen) failed', e); }
   });
 }
 

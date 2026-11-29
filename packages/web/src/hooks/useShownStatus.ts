@@ -1,4 +1,4 @@
-import type { User, UserStatus } from '@backspace/shared';
+import { publicStatusOf, type User, type UserStatus } from '@backspace/shared';
 import { selectMyChosenStatus, useAuthStore, useSelfIdentity } from '../stores/authStore';
 import { isMine } from '../utils/identity';
 
@@ -26,5 +26,5 @@ export function useShownStatus<S extends UserStatus | null | undefined>(
   const self = useSelfIdentity();
   const chosen = useAuthStore(selectMyChosenStatus);
   if (!subject || !chosen || !isMine(subject, origin, self)) return status;
-  return chosen;
+  return publicStatusOf(chosen);
 }
