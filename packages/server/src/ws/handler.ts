@@ -1670,9 +1670,6 @@ export function buildReadyPayload(userId: string): {
     throw new Error('User not found');
   }
   const user = sanitizeUser(userRow, true);
-  // The row's live status reads 'offline' while invisible; the user's own
-  // sessions are told the choice (activity-presence.md, "Invisible").
-  if (ownsChosenStatus(userRow) && userRow.chosenStatus === 'invisible') user.status = 'invisible' as typeof user.status;
   const isFederated = !!userRow.homeInstance;
 
   // Cache showActivity and status for Rich Presence

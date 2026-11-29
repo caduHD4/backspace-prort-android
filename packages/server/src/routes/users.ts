@@ -581,12 +581,14 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
 
     // Broadcast user_updated for profile field changes
     if (hasProfileChange) {
-      const userUpdatedEvent = { type: 'user_updated' as const, user: sanitized };
+      // Others are never told an 'invisible' choice: they read the live status.
+      const publicEvent = { type: 'user_updated' as const, user: { ...sanitized, status: (updatedUser.status ?? 'offline') as typeof sanitized.status } };
+      const selfEvent = { type: 'user_updated' as const, user: sanitized };
       const targetUserIds = collectProfileBroadcastTargetIds(sanitized.id);
-      targetUserIds.add(sanitized.id); // Include self (for other tabs/connections)
       for (const uid of targetUserIds) {
-        connectionManager.sendToUser(uid, userUpdatedEvent);
+        connectionManager.sendToUser(uid, uid === sanitized.id ? selfEvent : publicEvent);
       }
+      connectionManager.sendToUser(sanitized.id, selfEvent); // other tabs/connections
     }
 
     // S2S profile relay: queue profile_update to all peers when durable fields actually changed
