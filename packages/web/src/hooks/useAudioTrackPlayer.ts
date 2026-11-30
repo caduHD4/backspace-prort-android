@@ -73,6 +73,11 @@ export function useAudioTrackPlayer(
 
     // --- Web Audio pipeline for actual output ---
     const ctx = AudioManager.getInstance().ensureContext();
+    // A context that is not running plays nothing, yet the speaking indicator
+    // (an analyser on the same track) still can not tell. Ask for a resume
+    // whenever a track is attached; it is a no-op when already running, and a
+    // refusal (no user activation yet) is retried by the next gesture.
+    if (ctx.state !== 'running') void AudioManager.getInstance().resumeContext();
 
     const stream = new MediaStream([track]);
     const source = ctx.createMediaStreamSource(stream);

@@ -3,6 +3,8 @@ import { useVoiceStore } from '../../stores/voiceStore';
 import { useSpaceStore, getChannelOrigin, getMyUserIdForOrigin } from '../../stores/spaceStore';
 import { useAudioTrackPlayer } from '../../hooks/useAudioTrackPlayer';
 import type { ParticipantInfo } from '../../hooks/useLiveKit';
+import { personKeyForVoiceUser, storedPersonVolume } from '../../utils/voicePersonKey';
+import { voiceSessionOrigin } from '../../utils/dmCall';
 
 /**
  * Manages a Web Audio pipeline for a single audio track.
@@ -84,7 +86,12 @@ export function GlobalAudioRenderer() {
   const spaceId = useSpaceStore((s) => currentVoiceChannelId ? s.channelToSpaceMap.get(currentVoiceChannelId) : null);
   const myOriginId = currentVoiceChannelId ? getMyUserIdForOrigin(getChannelOrigin(currentVoiceChannelId)) : undefined;
   const spaceKey = (spaceId && myOriginId) ? `${spaceId}:${myOriginId}` : '';
-  const isDeafened = isDeafenedIntent || spaceDeafenedUserIds.has(spaceKey);
+  const serverDeafened = spaceDeafenedUserIds.has(spaceKey);
+  // Deafen silences the people in the call. A stream is not a person: the
+  // user's own deafen leaves its audio playing; only a moderator's deafen
+  // (server enforcement) silences it too.
+  const isDeafened = isDeafenedIntent || serverDeafened;
+  const sessionOrigin = useVoiceStore(voiceSessionOrigin);
 
   // Determine if someone is currently speaking (for stream attenuation)
   const someoneIsSpeaking = participants.some((p) => !p.isLocal && speakingParticipantIds.has(p.identity));
@@ -95,7 +102,7 @@ export function GlobalAudioRenderer() {
   return (
     <>
       {remoteParticipants.map((p: ParticipantInfo) => {
-        const micVolume = participantVolumes.get(p.userId) ?? 100;
+        const micVolume = storedPersonVolume(participantVolumes, personKeyForVoiceUser(p.userId, p.cachedUser, sessionOrigin), p.userId);
         const isMicMuted = participantMutes.get(p.userId) ?? false;
         const streamVol = streamVolumes.get(p.userId) ?? 100;
         const isStreamMuted = streamMutes.get(p.userId) ?? false;
@@ -123,7 +130,7 @@ export function GlobalAudioRenderer() {
                 track={p.screenAudioTrack}
                 globalVolume={outputVolume}
                 perSourceVolume={streamVol}
-                isDeafened={isDeafened}
+                isDeafened={serverDeafened}
                 isMuted={isStreamMuted}
                 attenuate={true}
                 someoneIsSpeaking={someoneIsSpeaking}

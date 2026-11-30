@@ -284,8 +284,18 @@ async function republishMicrophone(r: Room, lastMicGenRef: { current: number }):
   const audioManager = AudioManager.getInstance();
   const currentGen = audioManager.getStreamGeneration();
 
-  const micPub = r.localParticipant.getTrackPublications()
-    .find(p => p.source === Track.Source.Microphone);
+  const micPubs = r.localParticipant.getTrackPublications()
+    .filter(p => p.source === Track.Source.Microphone);
+  const micPub = micPubs.find(p => p.track) ?? micPubs[0];
+
+  // One microphone per participant. A second publication (two syncs racing
+  // before one finished publishing) makes listeners pick one of two tracks
+  // and can leave them on the one that goes silent.
+  for (const extra of micPubs) {
+    if (extra !== micPub && extra.track) {
+      await r.localParticipant.unpublishTrack(extra.track as LocalAudioTrack).catch(() => {});
+    }
+  }
 
   if (micPub?.track) {
     // Track already published — check if it's still current
@@ -322,6 +332,7 @@ export function useLiveKit() {
   const roomRef = useRef<Room | null>(null);
   const connectedChannelRef = useRef<string | null>(null);
   const switchCameraGenRef = useRef(0);
+  const micSyncChainRef = useRef<Promise<void>>(Promise.resolve());
   
   const isMuted = useVoiceStore((s) => s.isMuted);
   const textVoiceEnabled = useVoiceStore((s) => s.textVoiceEnabled);
@@ -604,7 +615,7 @@ export function useLiveKit() {
     const effectiveMuted = isMuted || spaceMutedUserIds.has(effKey) || permissionMutedUserIds.has(effKey);
     const effectiveDeafened = isDeafened || spaceDeafenedUserIds.has(effKey);
 
-    const syncMic = async () => {
+    const syncMicNow = async () => {
       try {
         if (!isCurrentRoom()) return;
         const audioManager = AudioManager.getInstance();
@@ -671,6 +682,15 @@ export function useLiveKit() {
       }
     };
 
+    // Runs are serialized: the effect itself, an AudioContext resume and a
+    // mute toggle can all ask for a sync at once, and two syncs publishing
+    // in parallel would each add a microphone track to the room. A run whose
+    // effect was superseded returns at its first `isCurrentRoom()` check.
+    const syncMic = () => {
+      micSyncChainRef.current = micSyncChainRef.current.then(syncMicNow);
+      return micSyncChainRef.current;
+    };
+
     syncMic();
 
     // Re-sync when AudioManager resumes
@@ -716,7 +736,9 @@ export function useLiveKit() {
         try {
           await am.setInputDevice(deviceId);
           if (roomRef.current !== subscriberRoom) return;
-          await republishMicrophone(subscriberRoom, lastMicGenRef);
+          const republish = micSyncChainRef.current.then(() => republishMicrophone(subscriberRoom, lastMicGenRef));
+          micSyncChainRef.current = republish.catch(() => {});
+          await republish;
           return;
         } catch {
           // copy already holds 'Microphone could not be restored'
@@ -912,9 +934,12 @@ export function useLiveKit() {
       if (hostOrigin) void refreshStreamHostLimits(hostOrigin);
       // A space voice channel carries the admin's chosen microphone quality;
       // one from a server that predates the setting gets the same default the
-      // settings dialog shows. A DM call has none, and LiveKit's default stays.
+      // settings dialog shows. A DM call has no such setting but still gets the
+      // default: publishing the microphone without an explicit encoder bitrate
+      // leaves Chromium sending plain Opus on a track announced as RED, and the
+      // SFU drops every packet ("payload mismatch"), so nobody hears the caller.
       const channelBitrateKbps = isDm
-        ? null
+        ? DEFAULT_VOICE_BITRATE_KBPS
         : useSpaceStore.getState().channels?.find((c) => c.id === channelId)?.voiceBitrateKbps ?? DEFAULT_VOICE_BITRATE_KBPS;
       useVoiceStore.setState({ channelVoiceBitrateKbps: channelBitrateKbps });
       const newRoom = new Room({

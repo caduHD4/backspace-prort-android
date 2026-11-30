@@ -533,7 +533,13 @@ export const useVoiceStore = create<VoiceState>()(
 
       setIncomingCall: (call) => set({ incomingCall: call }),
       setOutgoingCall: (call) => set({ outgoingCall: call }),
-      setActiveDmCall: (call) => set({ activeDmCall: call }),
+      // A DM call that ends (and is not replaced by a space channel) takes its
+      // mute and deafen with it; the next call starts live.
+      setActiveDmCall: (call) => set((state) => (
+        call === null && state.activeDmCall && !state.currentVoiceChannelId
+          ? { activeDmCall: null, isMuted: false, isDeafened: false }
+          : { activeDmCall: call }
+      )),
 
       setVoiceUsers: (channelId, userIds) => {
         set((state) => {
@@ -803,7 +809,10 @@ export const useVoiceStore = create<VoiceState>()(
         incomingCall: null,
         outgoingCall: null,
         activeDmCall: null,
-        // Per-session media state
+        // Per-session media state. Mute and deafen belong to one call: the
+        // next one starts live (see `leaveVoice`).
+        isMuted: false,
+        isDeafened: false,
         isCameraOn: false,
         isScreenSharing: false,
         deafenedUserIds: new Set(),
@@ -857,6 +866,10 @@ export const useVoiceStore = create<VoiceState>()(
           return {
             currentVoiceChannelId: null,
             departedVoiceUserIds: new Set(),
+            // Mute and deafen belong to the call that ends here. Carrying them
+            // over made the next call start with the microphone already muted.
+            isMuted: false,
+            isDeafened: false,
             isCameraOn: false,
             isScreenSharing: false,
             participants: [],
@@ -903,6 +916,8 @@ export const useVoiceStore = create<VoiceState>()(
         set({
           currentVoiceChannelId: null,
           departedVoiceUserIds: new Set(),
+          isMuted: false,
+          isDeafened: false,
           isCameraOn: false,
           isScreenSharing: false,
           participants: [],
@@ -1059,8 +1074,6 @@ export const useVoiceStore = create<VoiceState>()(
       // noiseSuppression is intentionally excluded — always true internally,
       // managed automatically by AudioManager based on RNNoise state.
       partialize: (state) => ({
-        isMuted: state.isMuted,
-        isDeafened: state.isDeafened,
         inputVolume: state.inputVolume,
         inputSensitivityAuto: state.inputSensitivityAuto,
         inputSensitivity: state.inputSensitivity,
@@ -1092,6 +1105,10 @@ export const useVoiceStore = create<VoiceState>()(
       }),
       merge: (persistedState: any, currentState: VoiceState) => {
         const merged = { ...currentState, ...persistedState };
+        // Mute and deafen are per-call, never restored. Older versions saved
+        // them, so a stale value is ignored here.
+        merged.isMuted = currentState.isMuted;
+        merged.isDeafened = currentState.isDeafened;
         // Reconstruct non-persisted Sets/Maps to their defaults
         merged.spaceMutedUserIds = currentState.spaceMutedUserIds;
         merged.spaceDeafenedUserIds = currentState.spaceDeafenedUserIds;

@@ -4,7 +4,7 @@ import { isVoiceBitrateKbps } from '@backspace/shared/src/constants';
 
 /**
  * The microphone publish preset for a voice channel's quality, or `undefined`
- * when there is no valid one (a DM call, or a channel from a server that
+ * when there is no valid one (a channel from a server that
  * predates the setting), which leaves LiveKit's own default in place.
  */
 export function audioPresetForKbps(kbps: number | null | undefined): AudioPreset | undefined {

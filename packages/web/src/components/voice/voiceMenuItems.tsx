@@ -8,6 +8,7 @@ import { useSpaceStore, getChannelOrigin } from '../../stores/spaceStore';
 import { wsSend } from '../../hooks/useWebSocket';
 import { hasPermissionBit, PermissionBits } from '../../utils/permissions';
 import { viewerCanActOnUserInSpace } from '../../utils/roleHierarchy';
+import { voicePersonKey, storedPersonVolume } from '../../utils/voicePersonKey';
 
 /**
  * Build moderation context menu items for a voice user.
@@ -123,7 +124,8 @@ export function buildVoiceModMenuItems(targetUserId: string, channelId: string):
 export function VolumeSliderItem({ userId }: { userId: string }) {
   const { t } = useTranslation(['voice', 'common']);
   const f = useFormatters();
-  const volume = useVoiceStore((s) => s.participantVolumes.get(userId) ?? 100);
+  const personKey = voicePersonKey(userId);
+  const volume = useVoiceStore((s) => storedPersonVolume(s.participantVolumes, personKey, userId));
   const setParticipantVolume = useVoiceStore((s) => s.setParticipantVolume);
 
   return (
@@ -140,7 +142,7 @@ export function VolumeSliderItem({ userId }: { userId: string }) {
           min="0"
           max="200"
           value={volume}
-          onChange={(e) => setParticipantVolume(userId, parseInt(e.target.value))}
+          onChange={(e) => setParticipantVolume(personKey, parseInt(e.target.value))}
           className="ui-range"
         />
         <span className="text-xs text-txt-secondary min-w-[32px] flex-shrink-0 text-right">
