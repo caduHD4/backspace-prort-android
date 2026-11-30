@@ -232,8 +232,13 @@ int main(int argc, char** argv) {
     if (result != S_OK) { check(FAILED(result) ? result : E_FAIL, "gpu-timeout"); break; }
     if (info.LastMouseUpdateTime.QuadPart) pointerVisible = info.PointerPosition.Visible;
     CURSORINFO pointer{sizeof(CURSORINFO)};
-    const bool visible = GetCursorInfo(&pointer) && (pointer.flags & CURSOR_SHOWING) && pointerVisible;
-    const bool shapeChanged = visible && cursor.update(pointer.hCursor);
+    // An app that hides the pointer with SetCursor(nullptr), as video players do
+    // while a film plays, leaves CURSOR_SHOWING and the duplicated pointer
+    // visible but hands over no cursor handle. That is not a pointer to draw:
+    // the last shape would otherwise stay on the stream for viewers only.
+    const bool showing = GetCursorInfo(&pointer) && (pointer.flags & CURSOR_SHOWING) && pointerVisible && pointer.hCursor;
+    const bool shapeChanged = showing && cursor.update(pointer.hCursor);
+    const bool visible = showing && cursor.width > 0 && cursor.height > 0;
     const auto timestamp = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - started).count();
     std::printf("{\"slot\":%d,\"handle\":\"%llu\",\"width\":%u,\"height\":%u,\"timestamp\":%lld,\"sequence\":%llu,\"poolDrops\":%llu,\"cursor\":{\"visible\":%s,\"x\":%ld,\"y\":%ld",
       index, static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(slot.remote)), desc.Width, desc.Height,
