@@ -286,7 +286,7 @@ async function openEncodedNativeScreenCaptureTrack(
         if (stopped) return;
         const nextSession = await api!.startNativeScreenCapture!(nextOptions).catch(() => null);
         if (!nextSession) {
-          finish();
+          recoverCapture(runGeneration);
           return;
         }
         if (stopped) {
@@ -299,7 +299,7 @@ async function openEncodedNativeScreenCaptureTrack(
         startDecodeSession(nextSession.url, activeController, ++runGeneration, nextOptions, false);
       }).catch((error) => {
         if (!stopped) console.warn('[ScreenShare] Could not restart native capture:', error);
-        finish();
+        recoverCapture(runGeneration);
       });
     }, 180);
   }
@@ -410,7 +410,11 @@ async function openEncodedNativeScreenCaptureTrack(
         },
         error: (error) => {
           if (!stopped && generation === runGeneration) console.warn('[ScreenShare] H.264 decoder failed:', error);
-          if (generation === runGeneration) finish();
+          // A display mode switch (an exclusive-fullscreen game) changes the
+          // stream's parameters under the decoder. Ending the track here closed
+          // the whole share; reopening the capture session restarts the stream
+          // from a keyframe, as a dropped connection already does.
+          if (generation === runGeneration) recoverCapture(generation);
         },
       });
       decoderForRun = sessionDecoder;

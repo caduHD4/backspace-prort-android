@@ -237,6 +237,7 @@
       "unavailableMac": "O áudio do sistema requer o macOS 13 ou posterior."
     },
     "systemAudioStartFailed": "Não foi possível iniciar a transmissão com o áudio do sistema. Desative Compartilhar áudio do sistema se esta plataforma não for compatível.",
+    "captureLostEnded": "A tela compartilhada foi perdida e não pôde ser capturada de novo, então a transmissão terminou.",
     "systemAudioAddFailed": "Não foi possível adicionar o áudio do sistema à transmissão.",
     "systemAudioAdding": "Adicionando áudio do sistema…",
     "systemAudioLiveUnavailable": "O áudio do sistema só pode ser adicionado quando a transmissão começa. Reinicie a transmissão para incluí-lo.",

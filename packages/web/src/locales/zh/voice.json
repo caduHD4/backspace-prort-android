@@ -235,6 +235,7 @@
       "unavailableMac": "系统音频需要 macOS 13 或更高版本。"
     },
     "systemAudioStartFailed": "无法携带系统音频启动推流。如果此平台不支持，请关闭共享系统音频。",
+    "captureLostEnded": "共享的屏幕已丢失且无法重新捕获，直播已结束。",
     "systemAudioAddFailed": "无法将系统音频添加到直播中。",
     "systemAudioAdding": "正在添加系统音频…",
     "systemAudioLiveUnavailable": "系统音频只能在开始直播时添加。请重新开始直播以包含系统音频。",

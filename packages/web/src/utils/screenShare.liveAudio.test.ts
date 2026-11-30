@@ -370,9 +370,17 @@ describe('published audio ends with the share when the video ends by itself', ()
     await syncScreenShareAudio(room);
     expect(pubs.has(Track.Source.ScreenShareAudio)).toBe(true);
 
-    pubs.delete(Track.Source.ScreenShare);
-    handleScreenShareUnpublished(room);
-    await Promise.resolve();
+    // The source cannot be captured again, so the share ends after the retries.
+    getDisplayMedia.mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+    vi.useFakeTimers();
+    try {
+      pubs.delete(Track.Source.ScreenShare);
+      expect(handleScreenShareUnpublished(room)).toBe(false);
+      expect(useVoiceStore.getState().isScreenSharing).toBe(true);
+      await vi.advanceTimersByTimeAsync(120_000);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(pubs.has(Track.Source.ScreenShareAudio)).toBe(false);
     expect(localParticipant.unpublishTrack).toHaveBeenLastCalledWith(expect.objectContaining({ mediaStreamTrack: loopback }), true);

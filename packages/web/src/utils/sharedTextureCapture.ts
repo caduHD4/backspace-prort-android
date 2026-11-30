@@ -46,23 +46,51 @@ export async function openSharedTextureCaptureTrack(
     void writer.abort().catch(() => undefined);
     originalStop();
   };
-  const end = (): void => { if (!stopped) { stop(); track.dispatchEvent(new Event('ended')); } };
+  /**
+   * The shared-texture session failed (the display switched mode for an
+   * exclusive-fullscreen game, the output was lost, a write was rejected).
+   * The share must outlive that: keep taking frames from the DXGI/H.264
+   * fallback and, whenever it too is unavailable or ends, try again with a
+   * capped backoff for as long as the track is not stopped. Ending the track
+   * here is what made the whole stream close the moment a game went
+   * exclusive; only an explicit stop() ends it now.
+   */
   const recover = async (): Promise<void> => {
     if (stopped || recovering) return;
     if (initial) { firstFrame(false); return; }
     recovering = true; metrics.recoveries++;
     await stopSession();
-    if (stopped) return;
+    let attempt = 0;
     try {
-      fallback = await openFallback(desired);
-      if (stopped) { fallback?.stop(); return; }
-      if (!fallback) { end(); return; }
-      metrics.transport = 'dxgi-h264-fallback';
-      metrics.captureEncoder = 'fallback';
-      fallback.setLive?.(live);
-      fallback.addEventListener('ended', end, { once: true });
+      while (!stopped) {
+        let source: NativeScreenCaptureTrack | null = null;
+        try { source = await openFallback(desired); } catch { source = null; }
+        if (stopped) { source?.stop(); return; }
+        if (source) {
+          fallback = source;
+          metrics.transport = 'dxgi-h264-fallback';
+          metrics.captureEncoder = 'fallback';
+          source.setLive?.(live);
+          const delivered = await pumpFallback(source);
+          source.stop();
+          if (fallback === source) fallback = null;
+          if (stopped) return;
+          if (delivered > 0) attempt = 0;
+        }
+        const delay = Math.min(300 * (2 ** attempt), 4_000);
+        attempt += 1;
+        await new Promise<void>(resolve => setTimeout(resolve, delay));
+      }
+    } finally {
+      recovering = false;
+    }
+  };
+  /** Copy the fallback's frames into the published track until it ends; returns how many were written. */
+  const pumpFallback = async (source: NativeScreenCaptureTrack): Promise<number> => {
+    let written = 0;
+    try {
       const Processor = (window as unknown as { MediaStreamTrackProcessor: new(options: { track: MediaStreamTrack }) => { readable: ReadableStream<VideoFrame> } }).MediaStreamTrackProcessor;
-      reader = new Processor({ track: fallback }).readable.getReader();
+      reader = new Processor({ track: source }).readable.getReader();
       let fallbackOrigin: number | undefined;
       const fallbackBase = lastTimestamp + 1;
       while (!stopped) {
@@ -70,11 +98,13 @@ export async function openSharedTextureCaptureTrack(
         if (done) break;
         fallbackOrigin ??= value.timestamp;
         const rebased = new VideoFrame(value, { timestamp: fallbackBase + value.timestamp - fallbackOrigin });
-        try { await writer.write(rebased); metrics.delivered++; }
+        try { await writer.write(rebased); written++; metrics.delivered++; lastTimestamp = rebased.timestamp; }
         finally { rebased.close(); value.close(); }
       }
-      if (!stopped) end();
-    } catch { end(); }
+    } catch (error) {
+      if (!stopped) console.warn('[ScreenShare] Fallback capture failed, retrying:', error);
+    }
+    return written;
   };
   const receive = (event: MessageEvent): void => {
     const data = event.data;

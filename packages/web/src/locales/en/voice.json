@@ -236,6 +236,7 @@
       "unavailableMac": "System audio needs macOS 13 or later."
     },
     "systemAudioStartFailed": "Could not start the stream with system audio. Disable Share system audio if this platform does not support it.",
+    "captureLostEnded": "The shared screen was lost and could not be captured again, so the stream ended.",
     "systemAudioAddFailed": "Could not add system audio to the stream.",
     "systemAudioAdding": "Adding system audio…",
     "systemAudioLiveUnavailable": "System audio can only be added when a stream starts. Restart the stream to include it.",

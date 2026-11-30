@@ -698,7 +698,7 @@ export async function publishScreenShare(
     : null;
 
   // SDP profile override must be in place before the publish negotiation
-  if (needsH264SdpPatch) activateHwOverdrive();
+  if (needsH264SdpPatch) activateHwOverdrive(videoTrack.id);
 
   let videoPublished = false;
   try {
@@ -1434,8 +1434,76 @@ export function handleScreenShareUnpublished(room: Room): boolean {
     _reconnectingRoom = room;
     return false;
   }
+  // The capture itself ended while the share was meant to go on: the display
+  // switched modes for an exclusive-fullscreen game, or the source was lost for
+  // a moment. Take the same source again instead of ending the stream.
+  const source = recapturableSource();
+  if (source) {
+    if (!_recapturing) void recaptureLiveShare(room, source);
+    return false;
+  }
   endLocalShare(room);
   return true;
+}
+
+/** The capture was lost and is being taken again (see recaptureLiveShare). */
+let _recapturing = false;
+
+/** Delays between attempts to capture a lost source again; the last one repeats. */
+const RECAPTURE_DELAYS_MS = [500, 1_000, 2_000, 3_000, 5_000] as const;
+/** Give up after this many attempts (about a minute); the game may be gone for good. */
+const RECAPTURE_MAX_ATTEMPTS = 14;
+
+/**
+ * The live source, when it can be captured again without a prompt: only the
+ * desktop app can, for a source it listed itself.
+ */
+function recapturableSource(): LiveSource | null {
+  if (!_liveSource || _liveSource.pickerMode !== 'app') return null;
+  if (!isElectron() || !isScreenCaptureSupported()) return null;
+  return useVoiceStore.getState().isScreenSharing ? _liveSource : null;
+}
+
+/**
+ * Take a lost capture again and publish it as the same share. Viewers are told
+ * it is a republish, so they wait instead of reading the unpublish as the end.
+ * Stops when the share is stopped, the room goes away, or after
+ * RECAPTURE_MAX_ATTEMPTS, which ends the share the usual way and says why.
+ */
+async function recaptureLiveShare(room: Room, source: LiveSource): Promise<void> {
+  const generation = _shareGeneration;
+  _recapturing = true;
+  try {
+    for (let attempt = 0; attempt < RECAPTURE_MAX_ATTEMPTS; attempt++) {
+      announceShare(room, 'stream_republish');
+      const delay = RECAPTURE_DELAYS_MS[Math.min(attempt, RECAPTURE_DELAYS_MS.length - 1)]!;
+      await new Promise<void>(resolve => setTimeout(resolve, delay));
+      const alive = () => generation === _shareGeneration
+        && useVoiceStore.getState().isScreenSharing
+        && room.state !== ConnectionState.Disconnected;
+      if (!alive()) return;
+      let stream: MediaStream | null = null;
+      try {
+        // Video only: the share's audio publication is its own capture and is
+        // still published.
+        stream = await stageScreenCapture(
+          source.id,
+          undefined,
+          { ...useVoiceStore.getState().screenShareConfig, shareAudio: false },
+        );
+      } catch (err) {
+        console.warn('[ScreenShare] Could not capture the lost source again:', err);
+        continue;
+      }
+      if (!alive()) { stopStagedCapture(stream); return; }
+      if (await publishScreenShare(room, stream, { sourceId: source.id, pickerMode: source.pickerMode })) return;
+    }
+    if (generation !== _shareGeneration || !useVoiceStore.getState().isScreenSharing) return;
+    useUIStore.getState().addToast(i18n.t('voice:streamSettings.captureLostEnded'), 'warning', 8000);
+    endLocalShare(room);
+  } finally {
+    _recapturing = false;
+  }
 }
 
 /**

@@ -236,6 +236,7 @@
       "unavailableMac": "Systemaudio benötigt macOS 13 oder neuer."
     },
     "systemAudioStartFailed": "Der Stream konnte nicht mit Systemaudio gestartet werden. Deaktiviere Systemaudio, wenn die Plattform es nicht unterstützt.",
+    "captureLostEnded": "Der geteilte Bildschirm ging verloren und konnte nicht erneut erfasst werden, der Stream wurde beendet.",
     "systemAudioAddFailed": "Systemaudio konnte dem Stream nicht hinzugefügt werden.",
     "systemAudioAdding": "Systemaudio wird hinzugefügt…",
     "systemAudioLiveUnavailable": "Systemaudio lässt sich nur beim Start eines Streams hinzufügen. Starte den Stream neu, um es einzuschließen.",
