@@ -33,7 +33,7 @@ $State = Join-Path $Root '.testenv'
 $Bin = Join-Path $State 'bin'
 $Api = 'http://localhost:3005'
 $Web = 'http://localhost:5173'
-$LiveKitVersion = '1.13.11'
+$LiveKitVersion = '1.9.11'
 $LiveKitExe = Join-Path $Bin 'livekit-server.exe'
 $Password = 'MotionTest#2026'
 
