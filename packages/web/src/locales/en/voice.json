@@ -445,5 +445,11 @@
     "startHandle": "Cut start",
     "endHandle": "Cut end",
     "windowValue": "{{start}} to {{end}}"
+  },
+  "whisper": {
+    "introTitle": "Whisper",
+    "introBody": "Hold the left mouse button on someone in the voice channel to whisper: only they hear you while you hold it, and both of your circles turn orange. Let go and everyone hears you again.",
+    "gotIt": "Got it",
+    "dontShowAgain": "Don't show again"
   }
 }

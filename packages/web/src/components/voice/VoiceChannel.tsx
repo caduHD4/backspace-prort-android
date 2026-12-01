@@ -9,6 +9,7 @@ import { useSelfIdInChannel } from '../../utils/channelUser';
 import { useContextMenuStore, type ContextMenuItem } from '../../stores/contextMenuStore';
 import { buildVoiceModMenuItems, VolumeSliderItem } from './voiceMenuItems';
 import { VoiceUserRow } from './VoiceUserRow';
+import { WhisperHoldArea } from './WhisperHoldArea';
 import { useTranslation } from 'react-i18next';
 import { useFormatters } from '../../i18n/formatters';
 import { useSharedSecondBeat } from '../../hooks/useSharedSecondBeat';
@@ -91,6 +92,7 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
   const participantMutes = useVoiceStore((s) => s.participantMutes);
   const unwatchedCameras = useVoiceStore((s) => s.unwatchedCameras);
   const speakingUserIds = useVoiceStore((s) => s.speakingUserIds);
+  const whisperUserIds = useVoiceStore((s) => s.whisperUserIds);
   const localConnectionQuality = useVoiceStore((s) => s.connectionQuality);
   const connectionQualities = useVoiceStore((s) => s.connectionQualities);
   const voiceConnectionStatus = useVoiceStore((s) => s.voiceConnectionStatus);
@@ -276,6 +278,7 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
                 onDragEnd={isDraggable ? userDrag!.onDragEnd : undefined}
                 onContextMenu={(e) => handleContextMenu(e, userId, profileUser, spaceId)}
               >
+                <WhisperHoldArea identity={participant?.identity} enabled={userId !== myIdHere && currentVoiceChannel === channelId}>
                 <VoiceUserRow
                   userId={member?.user.homeUserId ?? userId}
                   displayName={displayName}
@@ -291,8 +294,10 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
                   isPermissionMuted={isPermissionMuted}
                   isLocallyMuted={userId !== myIdHere && (participantMutes.get(userId) ?? false)}
                   isSpeaking={speakingUserIds.has(userId)}
+                  isWhispering={whisperUserIds.has(userId)}
                   connectionWarning={connectionWarning}
                 />
+                </WhisperHoldArea>
               </div>
             );
           })}

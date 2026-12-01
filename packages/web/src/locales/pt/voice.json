@@ -448,5 +448,11 @@
     "startHandle": "Início do corte",
     "endHandle": "Fim do corte",
     "windowValue": "{{start}} a {{end}}"
+  },
+  "whisper": {
+    "introTitle": "Sussurro",
+    "introBody": "Segure o botão esquerdo do mouse sobre alguém no canal de voz para sussurrar: só essa pessoa escuta você enquanto estiver segurando, e os círculos dos dois ficam laranja. Solte e todos voltam a ouvir você.",
+    "gotIt": "Entendi",
+    "dontShowAgain": "Não mostrar mais"
   }
 }

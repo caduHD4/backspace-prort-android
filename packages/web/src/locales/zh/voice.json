@@ -442,5 +442,11 @@
     "startHandle": "裁剪起点",
     "endHandle": "裁剪终点",
     "windowValue": "{{start}} 至 {{end}}"
+  },
+  "whisper": {
+    "introTitle": "悄悄话",
+    "introBody": "在语音频道中对某人按住鼠标左键即可说悄悄话：按住期间只有对方能听到你，你们两人的圆圈都会变成橙色。松开后所有人都能再次听到你。",
+    "gotIt": "知道了",
+    "dontShowAgain": "不再显示"
   }
 }

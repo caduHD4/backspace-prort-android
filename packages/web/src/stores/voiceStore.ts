@@ -127,6 +127,11 @@ export interface VoiceState {
   participants: ParticipantInfo[];
   speakingParticipantIds: Set<string>;
   speakingUserIds: Set<string>;
+  /** User ids taking part in a whisper (either way) right now. Not persisted. */
+  whisperUserIds: Set<string>;
+  /** The first-use explanation was dismissed for good. Persisted. */
+  whisperIntroSeen: boolean;
+  whisperIntroOpen: boolean;
   connectionError: string | null;
   isLiveKitConnected: boolean;
   voiceConnectionStatus: VoiceConnectionStatus;
@@ -224,6 +229,9 @@ export interface VoiceState {
   setCurrentVoiceChannel: (channelId: string | null) => void;
   setParticipants: (participants: ParticipantInfo[]) => void;
   setSpeakingParticipants: (ids: Set<string>) => void;
+  setWhisperUserIds: (ids: Set<string>) => void;
+  openWhisperIntro: () => void;
+  closeWhisperIntro: (dontShowAgain: boolean) => void;
   setConnectionError: (error: string | null) => void;
   setIsLiveKitConnected: (connected: boolean) => void;
   setInputVolume: (volume: number) => void;
@@ -349,6 +357,9 @@ export const useVoiceStore = create<VoiceState>()(
       participants: [],
       speakingParticipantIds: new Set(),
       speakingUserIds: new Set(),
+      whisperUserIds: new Set(),
+      whisperIntroSeen: false,
+      whisperIntroOpen: false,
       connectionError: null,
       isLiveKitConnected: false,
       voiceConnectionStatus: 'disconnected',
@@ -612,6 +623,9 @@ export const useVoiceStore = create<VoiceState>()(
         }
         set({ speakingParticipantIds: ids, speakingUserIds: userIds });
       },
+      setWhisperUserIds: (ids) => set({ whisperUserIds: ids }),
+      openWhisperIntro: () => set({ whisperIntroOpen: true }),
+      closeWhisperIntro: (dontShowAgain) => set(dontShowAgain ? { whisperIntroOpen: false, whisperIntroSeen: true } : { whisperIntroOpen: false }),
       setConnectionError: (error) => set({ connectionError: error }),
       setIsLiveKitConnected: (connected) => set({ isLiveKitConnected: connected }),
       setVoiceConnectionStatus: (voiceConnectionStatus) => set({ voiceConnectionStatus }),
@@ -799,6 +813,7 @@ export const useVoiceStore = create<VoiceState>()(
         participants: [],
         speakingParticipantIds: new Set(),
         speakingUserIds: new Set(),
+        whisperUserIds: new Set(),
         connectionError: null,
         isLiveKitConnected: false,
         voiceConnectionStatus: 'disconnected',
@@ -1097,6 +1112,7 @@ export const useVoiceStore = create<VoiceState>()(
         messageSoundAllChannels: state.messageSoundAllChannels,
         pipEnabled: state.pipEnabled,
         streamsOnly: state.streamsOnly,
+        whisperIntroSeen: state.whisperIntroSeen,
         streamAttenuationEnabled: state.streamAttenuationEnabled,
         streamAttenuationStrength: state.streamAttenuationStrength,
         // Per-user preferences (Map → plain object for JSON)
@@ -1118,6 +1134,8 @@ export const useVoiceStore = create<VoiceState>()(
         merged.participants = currentState.participants;
         merged.speakingParticipantIds = currentState.speakingParticipantIds;
         merged.speakingUserIds = currentState.speakingUserIds;
+        merged.whisperUserIds = currentState.whisperUserIds;
+        merged.whisperIntroOpen = false;
         merged.deafenedUserIds = currentState.deafenedUserIds;
         merged.voiceUserStates = currentState.voiceUserStates;
         merged.connectionQualities = currentState.connectionQualities;

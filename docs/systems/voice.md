@@ -58,6 +58,16 @@ An admin with MANAGE_CHANNELS picks the quality of a space voice channel in its 
 - **One microphone publication.** `useLiveKit` serializes every mic sync (effect, `AudioContext` resume, input-track recovery) through `micSyncChainRef`, and `republishMicrophone` unpublishes any extra Microphone publication, so racing syncs cannot leave two tracks for listeners to choose from.
 - **Per-person volume** (`participantVolumes`, persisted) is keyed by `userKey` (`<home host>:<home user id>`, `utils/voicePersonKey.ts`), not the row id of the instance hosting the call, so it follows a federated person across calls and instances. Entries saved under a bare row id by older versions are still read as a fallback. Per-person mute (`participantMutes`) is still keyed by row id.
 
+### Whisper
+
+Holding the left mouse button for 250 ms (`WHISPER_HOLD_MS`) on a participant of the voice channel the client is in, in the grid tile (`VoiceUser`) or the sidebar row (`VoiceChannel` through `WhisperHoldArea`), whispers to them until the button is released (`useWhisperHold`). A shorter press stays an ordinary click, and the click that follows a real hold is swallowed so it does not also open the profile.
+
+- **Audio.** `utils/whisper.ts` calls `localParticipant.setTrackSubscriptionPermissions(false, ...)`: the target gets `allowAll`, every other participant only the sids of the local tracks that are not the microphone (camera and screen share stay visible), and the SFU unsubscribes them from the microphone. Release calls `setTrackSubscriptionPermissions(true)`, and the SFU resumes the subscriptions the clients still want. The microphone is never republished, so nothing is heard late or twice. A track published during a whisper stays hidden from everyone but the target until it ends.
+- **Signal.** The target alone (`destinationIdentities`) gets a reliable data message on topic `backspace.whisper.v1`, `{ type: 'whisper', active }` (`utils/whisperProtocol.ts`), handled in the room's `DataReceived`. A whisperer who leaves ends it (`ParticipantDisconnected`); `destroyRoom` clears every whisper.
+- **Rings.** `voiceStore.whisperUserIds` holds the user ids of both sides of any whisper this client is part of, outgoing or incoming; the speaking ring of those users is orange in the tile, the avatar halo and the sidebar row. Other participants see no change.
+- **Rules.** It does not start while muted or deafened, on oneself, or while another whisper is active. It is voice-channel only: it needs a LiveKit room with other participants, so DM calls reach it through the same tiles but it was exercised on space channels.
+- **First use.** The first whisper opens `WhisperIntroModal` (`voiceStore.whisperIntroOpen`); "Don't show again" sets the persisted `whisperIntroSeen`, the other button only closes it.
+
 ### Listener mode (`micPermissionDenied`)
 
 When the user denies the prompt (or has previously denied at the OS level), the pre-arm's `setInputDevice` rejects with `NotAllowedError`. The `voiceStore.micPermissionDenied` flag is set to `true` and the LiveKit connect proceeds anyway — the user appears in the voice channel as a connected participant who can hear others but has no microphone publication. `useLiveKit.syncMic` checks the flag at the top of its body and skips the publish branch entirely.

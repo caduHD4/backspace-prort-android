@@ -18,6 +18,7 @@ export interface VoiceUserRowProps {
   isPermissionMuted?: boolean;
   isLocallyMuted?: boolean;
   isSpeaking?: boolean;
+  isWhispering?: boolean;
   connectionWarning?: string | null;
   size?: 'compact' | 'default';
   className?: string;
@@ -38,6 +39,7 @@ export function VoiceUserRow({
   isPermissionMuted,
   isLocallyMuted,
   isSpeaking,
+  isWhispering,
   connectionWarning,
   size = 'default',
   className = '',
@@ -62,7 +64,7 @@ export function VoiceUserRow({
         size={avatarSize}
         userId={userId}
         avatarColor={avatarColor}
-        className={`rounded-full ring-2 transition-shadow duration-150 ${isSoundboardPlaying ? 'ring-blue-500' : isSpeaking ? 'ring-status-online' : 'ring-transparent'}`}
+        className={`rounded-full ring-2 transition-shadow duration-150 ${isSoundboardPlaying ? 'ring-blue-500' : isWhispering ? 'ring-orange-500' : isSpeaking ? 'ring-status-online' : 'ring-transparent'}`}
       />
       <span className="text-ui-label text-txt-secondary truncate flex-1 min-w-0">
         {displayName}

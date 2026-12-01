@@ -51,6 +51,8 @@ import { getMediaStreamTrack } from '../utils/livekitInternals';
 import { deactivate as deactivateHwOverdrive } from '../utils/hwOverdrive';
 import { enqueueTrackUpdate } from '../utils/activeTrackUpdates';
 import { applyMicBitrate, audioPresetForKbps } from '../utils/voiceQuality';
+import { forgetWhisperParticipant, receiveWhisper, resetWhispers } from '../utils/whisper';
+import { parseWhisperSignal, WHISPER_TOPIC } from '../utils/whisperProtocol';
 import { DEFAULT_VOICE_BITRATE_KBPS } from '@backspace/shared/src/constants';
 
 let _activeRoom: Room | null = null;
@@ -266,6 +268,7 @@ let _connectGeneration = 0;
 /** Null-safe Room.disconnect() wrapper — lets the SDK tear down its own internals cleanly. */
 function destroyRoom(room: Room | null): Promise<void> | void {
   if (!room) return;
+  resetWhispers();
   return room.disconnect();
 }
 
@@ -996,6 +999,7 @@ export function useLiveKit() {
         }
       });
       newRoom.on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
+        forgetWhisperParticipant(newRoom, participant.identity);
         // Left between a republish's two publications: its share ends with it.
         const bridgedShareEnded = republish.cancel(participant.identity);
         if (!isCurrent()) return;
@@ -1151,6 +1155,11 @@ export function useLiveKit() {
         updateParticipants();
       });
       newRoom.on(RoomEvent.DataReceived, (payload: Uint8Array, participant?: RemoteParticipant, _kind?: unknown, topic?: string) => {
+        if (isCurrent() && participant && topic === WHISPER_TOPIC) {
+          const signal = parseWhisperSignal(payload);
+          if (signal) receiveWhisper(newRoom, participant.identity, signal.active);
+          return;
+        }
         if (isCurrent() && !participant && topic === 'backspace.soundboard.v1') {
           void receiveSoundboard(payload, newRoom, hostOrigin, isCurrent);
           return;

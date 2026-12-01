@@ -9,6 +9,7 @@ import { buildVoiceModMenuItems, VolumeSliderItem } from './voiceMenuItems';
 import { useSpaceStore } from '../../stores/spaceStore';
 import { useVoiceParticipantMeta } from '../../hooks/useVoiceParticipantMeta';
 import { getActiveRoom, setCameraSubscription } from '../../hooks/useLiveKit';
+import { useWhisperHold } from '../../hooks/useWhisperHold';
 import type { UserTile } from '../../hooks/useLiveKit';
 
 interface VoiceUserProps {
@@ -25,6 +26,8 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
   const currentVoiceChannelId = useVoiceStore((s) => s.currentVoiceChannelId);
   const isSoundboardPlaying = useSoundboardPlaybackStore((s) => s.identities.has(participant.identity));
   const isSpeaking = useVoiceStore((s) => s.speakingParticipantIds.has(participant.identity));
+  const isWhisper = useVoiceStore((s) => s.whisperUserIds.has(participant.userId));
+  const whisperHold = useWhisperHold(participant.identity, !participant.isLocal);
   const spaceMutedUserIds = useVoiceStore((s) => s.spaceMutedUserIds);
   const spaceDeafenedUserIds = useVoiceStore((s) => s.spaceDeafenedUserIds);
   const permissionMutedUserIds = useVoiceStore((s) => s.permissionMutedUserIds);
@@ -150,11 +153,15 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
       className={`relative bg-surface-base rounded-xl overflow-hidden flex items-center justify-center group transition-all duration-200 ${
         isSoundboardPlaying
           ? 'ring-[3px] ring-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
+          : isWhisper
+          ? 'ring-[3px] ring-orange-500 shadow-[0_0_12px_rgba(249,115,22,0.3)]'
           : isSpeaking
           ? 'ring-[3px] ring-status-online shadow-[0_0_12px_rgba(134,239,172,0.25)]'
           : 'ring-1 ring-white/[0.06] hover:ring-white/10'
       } h-full w-full`}
       onContextMenu={handleContextMenu}
+      onPointerDown={whisperHold.onPointerDown}
+      onClickCapture={whisperHold.onClickCapture}
     >
       {hasVideo ? (
         <video
@@ -178,8 +185,8 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
             />
             <div
               aria-hidden="true"
-              data-active={isSoundboardPlaying || isSpeaking}
-              className={`speaking-halo pointer-events-none absolute -inset-1.5 rounded-full ring-[3px] ${isSoundboardPlaying ? 'ring-blue-500' : 'ring-status-online'}`}
+              data-active={isSoundboardPlaying || isSpeaking || isWhisper}
+              className={`speaking-halo pointer-events-none absolute -inset-1.5 rounded-full ring-[3px] ${isSoundboardPlaying ? 'ring-blue-500' : isWhisper ? 'ring-orange-500' : 'ring-status-online'}`}
             />
           </div>
           {!isLocal && participant.isCameraOn && unwatchedCameras.has(participant.userId) && (

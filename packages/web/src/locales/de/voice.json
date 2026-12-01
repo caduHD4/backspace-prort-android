@@ -445,5 +445,11 @@
     "startHandle": "Ausschnittsbeginn",
     "endHandle": "Ausschnittsende",
     "windowValue": "{{start}} bis {{end}}"
+  },
+  "whisper": {
+    "introTitle": "Flüstern",
+    "introBody": "Halte die linke Maustaste auf jemandem im Sprachkanal, um zu flüstern: Nur diese Person hört dich, solange du hältst, und eure beiden Kreise werden orange. Lass los, und alle hören dich wieder.",
+    "gotIt": "Verstanden",
+    "dontShowAgain": "Nicht mehr anzeigen"
   }
 }
