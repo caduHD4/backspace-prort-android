@@ -59,6 +59,7 @@
   "banner_url_invalid": "横幅图片地址无效。",
   "accent_color_invalid": "强调色必须是形如 #ff0000 的十六进制颜色值。",
   "avatar_color_invalid": "该头像颜色不在可用颜色范围内。",
+  "avatar_frame_invalid": "该头像框不存在。",
   "status_invalid": "该状态不可用。",
   "no_fields_to_update": "没有需要保存的内容。",
   "registry_conflict": "您的连接已在其他位置被更改。请重新加载并重试。",

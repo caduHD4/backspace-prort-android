@@ -11,7 +11,7 @@ import { connectionManager } from '../../ws/handler.js';
 import { and, eq, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { FederationRelayEvent, FederationRelayProfileSnapshot, FederationUserLookupProfile } from '@backspace/shared';
+import { isAvatarFrame, type FederationRelayEvent, type FederationRelayProfileSnapshot, type FederationUserLookupProfile } from '@backspace/shared';
 import { extractDomain, resolveRelayActor } from './identity.js';
 import { announceUserUpdated, applyPlaceholderRename, handleFromHint } from './stubName.js';
 
@@ -247,6 +247,8 @@ export interface HomeProfile {
   banner: string | null;
   accentColor?: string | null;
   avatarColor: string | null;
+  /** undefined: the home did not say (an older home), the stored one is kept. */
+  avatarFrame?: string | null;
   bio: string | null;
 }
 
@@ -260,6 +262,7 @@ export function homeProfileFromAnswer(answer: { username: string; profile: Feder
     avatar: profile.avatar,
     banner: profile.banner,
     ...(profile.accentColor !== undefined ? { accentColor: profile.accentColor } : {}),
+    ...(profile.avatarFrame !== undefined ? { avatarFrame: profile.avatarFrame } : {}),
     avatarColor: profile.avatarColor,
     bio: profile.bio,
   };
@@ -327,6 +330,8 @@ export async function applyHomeProfile(
     profileUpdatedAt: profile.profileUpdatedAt,
   };
   if (profile.accentColor !== undefined) updates.accentColor = profile.accentColor;
+  // A frame this build does not know is stored as none rather than echoed to clients.
+  if (profile.avatarFrame !== undefined) updates.avatarFrame = isAvatarFrame(profile.avatarFrame) ? profile.avatarFrame : null;
 
   // The version is checked again in the write: another apply for this row may
   // have written a newer one while the images downloaded.
@@ -412,6 +417,7 @@ export async function processProfileUpdateEvent(
     avatar: payload.avatar,
     banner: payload.banner,
     accentColor: payload.accentColor,
+    avatarFrame: payload.avatarFrame,
     avatarColor: payload.avatarColor,
     bio: payload.bio,
   }, sourceInstance, db);

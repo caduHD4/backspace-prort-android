@@ -138,6 +138,7 @@ export function registerLookupRoutes(app: FastifyInstance): void {
             banner: user.banner,
             bio: user.bio,
             accentColor: user.accentColor,
+            avatarFrame: user.avatarFrame,
             // The version `profile_update` carries. A profile never edited
             // has none stored; it is the one the account was created with,
             // so its creation time orders it before every later edit.

@@ -86,6 +86,7 @@ export const ERROR_CODES = [
   'banner_url_invalid',
   'accent_color_invalid',
   'avatar_color_invalid',
+  'avatar_frame_invalid',
   'status_invalid',
   'no_fields_to_update',
   'registry_conflict',

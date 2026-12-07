@@ -1,0 +1,376 @@
+/*
+ * Elaborate avatar frames (avatarFrameArt.tsx): illustrated SVG scenes.
+ *
+ * Contract with <AvatarFrameArt>:
+ *   - The <svg class="afa"> is twice the avatar's size and centred on it, with
+ *     viewBox 0 0 200 200: the avatar is the circle at (100,100), radius 50.
+ *   - Animated parts carry `.p`, which places them through custom properties
+ *     (--x/--y in viewBox units as px, --r in deg, --s as a factor) so the
+ *     keyframes can add motion on top of the placement: every keyframe starts
+ *     with `var(--T)`. A part's pivot is its local origin (SVG's default
+ *     transform-origin 0 0 with transform-box view-box).
+ *   - Motion parameters are custom properties too: --d duration, --dl delay
+ *     (negative, so loops start mid-cycle and never sync), --ang angle,
+ *     --tx/--ty travel, --sc end scale.
+ *   - Only transform and opacity are animated; no filters anywhere. Glows are
+ *     radial gradients in the SVG.
+ *   - Under reduced motion every animation is dropped and the base placement
+ *     (and each element's opacity attribute) is the still pose.
+ */
+
+.afa {
+  position: absolute;
+  left: -50%;
+  top: -50%;
+  width: 200%;
+  height: 200%;
+  overflow: visible;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.afa .p {
+  --x: 0px;
+  --y: 0px;
+  --r: 0deg;
+  --s: 1;
+  --T: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s));
+  transform: var(--T);
+}
+
+.afa [class*='k-'] {
+  --d: 3s;
+  --dl: 0s;
+  --ang: 8deg;
+  --tx: 0px;
+  --ty: 0px;
+  --sc: 1;
+}
+
+/* Gentle back-and-forth rotation about the pivot. */
+@keyframes afa-swing {
+  from { transform: var(--T) rotate(0deg); }
+  to { transform: var(--T) rotate(var(--ang)); }
+}
+.afa .k-swing { animation: afa-swing var(--d) ease-in-out var(--dl) infinite alternate; }
+
+/* A wing beat: the down-stroke eases in, the recovery is slower. */
+@keyframes afa-flap {
+  0%, 100% { transform: var(--T) rotate(0deg); animation-timing-function: cubic-bezier(0.45, 0, 0.7, 1); }
+  42% { transform: var(--T) rotate(var(--ang)); animation-timing-function: cubic-bezier(0.3, 0, 0.55, 1); }
+}
+.afa .k-flap { animation: afa-flap var(--d) var(--dl) infinite; }
+
+/* Floating: drift to (--tx, --ty) and back. */
+@keyframes afa-bob {
+  from { transform: var(--T) translate(0px, 0px); }
+  to { transform: var(--T) translate(var(--tx), var(--ty)); }
+}
+.afa .k-bob { animation: afa-bob var(--d) ease-in-out var(--dl) infinite alternate; }
+
+/* Embers, wisps, hearts: rise to (--tx, --ty), shrinking to --sc, fading. */
+@keyframes afa-rise {
+  0% { transform: var(--T) translate(0px, 0px) scale(1); opacity: 0; }
+  18% { opacity: 1; }
+  70% { opacity: 0.85; }
+  100% { transform: var(--T) translate(var(--tx), var(--ty)) scale(var(--sc)); opacity: 0; }
+}
+.afa .k-rise { animation: afa-rise var(--d) cubic-bezier(0.3, 0.1, 0.6, 1) var(--dl) infinite; }
+
+/* Feathers, snow, petals, rain: fall to (--tx, --ty) turning by --ang. */
+@keyframes afa-fall {
+  0% { transform: var(--T) translate(0px, 0px) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: var(--T) translate(var(--tx), var(--ty)) rotate(var(--ang)); opacity: 0; }
+}
+.afa .k-fall { animation: afa-fall var(--d) ease-in var(--dl) infinite; }
+.afa .k-rain { animation: afa-fall var(--d) linear var(--dl) infinite; }
+
+/* Sparkles: grow and brighten, then shrink away. */
+@keyframes afa-twinkle {
+  0%, 100% { transform: var(--T) scale(0.3); opacity: 0.2; }
+  50% { transform: var(--T) scale(1); opacity: 1; }
+}
+.afa .k-twinkle { animation: afa-twinkle var(--d) ease-in-out var(--dl) infinite; }
+
+/* Lightning: dark most of the cycle, then a double strike. */
+@keyframes afa-flash {
+  0%, 18%, 100% { opacity: 0; }
+  2% { opacity: 1; }
+  5% { opacity: 0.2; }
+  8% { opacity: 1; }
+  12% { opacity: 0.6; }
+}
+.afa .k-flash { animation: afa-flash var(--d) linear var(--dl) infinite; }
+
+/* A lightning strike: double flash, lingering afterglow, then dark. */
+@keyframes afa-strike {
+  0%, 30%, 100% { opacity: 0; }
+  1% { opacity: 1; }
+  4% { opacity: 0.3; }
+  6% { opacity: 1; }
+  14% { opacity: 0.9; }
+  19% { opacity: 0.35; }
+  23% { opacity: 0.85; }
+}
+.afa .k-strike { animation: afa-strike var(--d) linear var(--dl) infinite; }
+
+/* A long-lived bolt: double strike, then lit (flickering) for half the cycle. */
+@keyframes afa-bolt {
+  0%, 52%, 100% { opacity: 0; }
+  2% { opacity: 1; }
+  5% { opacity: 0.35; }
+  8% { opacity: 1; }
+  24% { opacity: 0.9; }
+  30% { opacity: 0.55; }
+  34% { opacity: 1; }
+  46% { opacity: 0.7; }
+}
+.afa .k-bolt { animation: afa-bolt var(--d) linear var(--dl) infinite; }
+
+/* A shooting star crossing to (--tx, --ty) early in a long cycle. */
+@keyframes afa-shoot {
+  0% { transform: var(--T) translate(0px, 0px); opacity: 0; }
+  2% { opacity: 1; }
+  14%, 100% { transform: var(--T) translate(var(--tx), var(--ty)); opacity: 0; }
+}
+.afa .k-shoot { animation: afa-shoot var(--d) ease-out var(--dl) infinite; }
+
+/* Debris thrown out by a blast (same cycle as k-blast). */
+@keyframes afa-debris {
+  0% { transform: var(--T) translate(0px, 0px) rotate(0deg); opacity: 0; }
+  3% { opacity: 1; }
+  30%, 100% { transform: var(--T) translate(var(--tx), var(--ty)) rotate(var(--ang)); opacity: 0; }
+}
+.afa .k-debris { animation: afa-debris var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) var(--dl) infinite; }
+
+/* Ghost flames: sway sideways in the wind while stretching and thinning. */
+@keyframes afa-waver {
+  0%, 100% { transform: var(--T) rotate(0deg) scale(1, 1); opacity: 0.95; }
+  30% { transform: var(--T) rotate(-7deg) scale(0.92, 1.1); opacity: 1; }
+  62% { transform: var(--T) rotate(5deg) scale(1.05, 0.9); opacity: 0.7; }
+  82% { transform: var(--T) rotate(-2deg) scale(0.97, 1.05); opacity: 0.9; }
+}
+.afa .k-waver { animation: afa-waver var(--d) ease-in-out var(--dl) infinite; }
+
+/* Electricity: hard on/off, paired with a twin offset by half a period. */
+@keyframes afa-crackle {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.afa .k-crackle { animation: afa-crackle var(--d) steps(1, end) var(--dl) infinite; }
+
+/* Flame tongues: stretch and squash along their length. */
+@keyframes afa-flicker {
+  0%, 100% { transform: var(--T) scale(1, 1); opacity: 0.9; }
+  28% { transform: var(--T) scale(0.92, 1.12); opacity: 1; }
+  55% { transform: var(--T) scale(1.06, 0.88); opacity: 0.75; }
+  80% { transform: var(--T) scale(0.96, 1.06); opacity: 1; }
+}
+.afa .k-flicker { animation: afa-flicker var(--d) ease-in-out var(--dl) infinite; }
+
+/* Full turns (orbits, scanners); --ang is 360deg or -360deg. */
+@keyframes afa-turn {
+  from { transform: var(--T) rotate(0deg); }
+  to { transform: var(--T) rotate(var(--ang)); }
+}
+.afa .k-turn { animation: afa-turn var(--d) linear var(--dl) infinite; }
+
+/*
+ * Keeps an orbiting body upright while its parent turns (same duration,
+ * linear), and gives it depth: largest in front (bottom), small and dim behind.
+ */
+@keyframes afa-counter {
+  0%, 100% { transform: var(--T) rotate(0deg) scale(1); opacity: 0.9; }
+  25% { transform: var(--T) rotate(-90deg) scale(1.18); opacity: 1; }
+  50% { transform: var(--T) rotate(-180deg) scale(1); opacity: 0.9; }
+  75% { transform: var(--T) rotate(-270deg) scale(0.8); opacity: 0.65; }
+}
+.afa .k-counter { animation: afa-counter var(--d) linear var(--dl) infinite; }
+
+/*
+ * A moon on a `k-turn` orbit of the same duration, hidden while it passes
+ * behind its planet (the far side of the orbit, 238deg to 302deg).
+ */
+@keyframes afa-occlude {
+  0%, 64%, 86%, 100% { opacity: 1; }
+  66%, 84% { opacity: 0; }
+}
+.afa .k-occlude { animation: afa-occlude var(--d) linear var(--dl) infinite; }
+
+/* Glitch: the cyan and red channels of the ring slipping apart in jumps. */
+@keyframes afa-rgb-a {
+  0%, 100% { transform: var(--T) translate(0px, 0px); }
+  18% { transform: var(--T) translate(-2.2px, 0.6px); }
+  22% { transform: var(--T) translate(0px, 0px); }
+  47% { transform: var(--T) translate(-1px, -0.8px); }
+  52% { transform: var(--T) translate(0px, 0px); }
+  81% { transform: var(--T) translate(-3.4px, 0px); }
+  85% { transform: var(--T) translate(0px, 0px); }
+}
+@keyframes afa-rgb-b {
+  0%, 100% { transform: var(--T) translate(0px, 0px); }
+  12% { transform: var(--T) translate(2.6px, -0.4px); }
+  16% { transform: var(--T) translate(0px, 0px); }
+  58% { transform: var(--T) translate(1.4px, 0.8px); }
+  62% { transform: var(--T) translate(0px, 0px); }
+  90% { transform: var(--T) translate(3px, 0px); }
+  93% { transform: var(--T) translate(0px, 0px); }
+}
+.afa .k-rgb-a { animation: afa-rgb-a var(--d) steps(1, end) var(--dl) infinite; }
+.afa .k-rgb-b { animation: afa-rgb-b var(--d) steps(1, end) var(--dl) infinite; }
+
+/* Glitch: a band of the edge tearing sideways for a frame or two. */
+@keyframes afa-tear {
+  0%, 100% { transform: translate(0px, 0px); opacity: 0; }
+  30% { transform: translate(7px, 0px); opacity: 1; }
+  33% { transform: translate(-4px, 0px); opacity: 1; }
+  36% { transform: translate(0px, 0px); opacity: 0; }
+  72% { transform: translate(-6px, 0px); opacity: 1; }
+  75% { transform: translate(0px, 0px); opacity: 0; }
+}
+.afa .k-tear { animation: afa-tear var(--d) steps(1, end) var(--dl) infinite; }
+
+/* Wind: a gust curling in, sliding along (--tx, --ty) and thinning out. */
+@keyframes afa-gust {
+  0% { transform: var(--T) translate(0px, 0px) scale(0.8); opacity: 0; }
+  25% { opacity: 0.9; }
+  75% { opacity: 0.75; }
+  100% { transform: var(--T) translate(var(--tx), var(--ty)) scale(1.05); opacity: 0; }
+}
+.afa .k-gust { animation: afa-gust var(--d) ease-out var(--dl) infinite; }
+
+/* An explosion: bursts open in a flash, then nothing until the next one. */
+@keyframes afa-blast {
+  0% { transform: var(--T) scale(0.15); opacity: 0; }
+  3% { opacity: 1; }
+  28%, 100% { transform: var(--T) scale(1.15); opacity: 0; }
+}
+.afa .k-blast { animation: afa-blast var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) var(--dl) infinite; }
+
+/* Smoke after a blast: swells and fades. */
+@keyframes afa-smoke {
+  0% { transform: var(--T) scale(0.4); opacity: 0; }
+  6% { opacity: 0.75; }
+  60%, 100% { transform: var(--T) scale(1.5); opacity: 0; }
+}
+.afa .k-smoke { animation: afa-smoke var(--d) ease-out var(--dl) infinite; }
+
+/* A ripple spreading outwards from the rim to --sc and fading. */
+@keyframes afa-ripple {
+  from { transform: var(--T) scale(1); opacity: 0.7; }
+  to { transform: var(--T) scale(var(--sc)); opacity: 0; }
+}
+.afa .k-ripple { animation: afa-ripple var(--d) ease-out var(--dl) infinite; }
+
+@keyframes afa-pulse {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+.afa .k-pulse { animation: afa-pulse var(--d) ease-in-out var(--dl) infinite alternate; }
+
+/* Cat ears: still most of the time, then a quick double twitch. */
+@keyframes afa-twitch {
+  0%, 68%, 100% { transform: var(--T) rotate(0deg); }
+  72% { transform: var(--T) rotate(var(--ang)); }
+  77% { transform: var(--T) rotate(0deg); }
+  81% { transform: var(--T) rotate(calc(var(--ang) * 0.6)); }
+  86% { transform: var(--T) rotate(0deg); }
+}
+.afa .k-twitch { animation: afa-twitch var(--d) ease-in-out var(--dl) infinite; }
+
+/* Roses and crystals: breathe between a closed and an open size. */
+@keyframes afa-bloom {
+  from { transform: var(--T) scale(var(--sc)); }
+  to { transform: var(--T) scale(1); }
+}
+.afa .k-bloom { animation: afa-bloom var(--d) ease-in-out var(--dl) infinite alternate; }
+
+/* Matrix rain: a column falls to (--tx, --ty) at constant speed. */
+@keyframes afa-drip {
+  0% { transform: var(--T) translate(0px, 0px); opacity: 0; }
+  8% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: var(--T) translate(var(--tx), var(--ty)); opacity: 0; }
+}
+.afa .k-drip { animation: afa-drip var(--d) linear var(--dl) infinite; }
+
+/* A glyph that changes shape: two copies take turns being visible. */
+@keyframes afa-glyph {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.afa .k-glyph { animation: afa-glyph var(--d) steps(1, end) var(--dl) infinite; }
+
+/* Retro on/off. */
+@keyframes afa-blink {
+  0% { opacity: 1; }
+  50% { opacity: 0.12; }
+}
+.afa .k-blink { animation: afa-blink var(--d) steps(1, end) var(--dl) infinite; }
+
+/* Retro hop: up in stepped frames, down again. */
+@keyframes afa-hop {
+  0%, 100% { transform: var(--T) translate(0px, 0px); }
+  50% { transform: var(--T) translate(0px, var(--ty)); }
+}
+.afa .k-hop { animation: afa-hop var(--d) steps(3, end) var(--dl) infinite; }
+
+/* A spinning coin: squeezes edge-on and back. */
+@keyframes afa-coin {
+  0%, 100% { transform: var(--T) scale(1, 1); }
+  50% { transform: var(--T) scale(0.15, 1); }
+}
+.afa .k-coin { animation: afa-coin var(--d) steps(4, end) var(--dl) infinite; }
+
+/* A highlight sweeping across (then resting off the shape). */
+@keyframes afa-glint {
+  0% { transform: var(--T) translate(0px, 0px); }
+  55%, 100% { transform: var(--T) translate(var(--tx), 0px); }
+}
+.afa .k-glint { animation: afa-glint var(--d) ease-in-out var(--dl) infinite; }
+
+/* Butterfly wings: fold towards the body and open. */
+@keyframes afa-flutter {
+  0%, 100% { transform: var(--T) scale(1, 1); }
+  50% { transform: var(--T) scale(0.48, 1); }
+}
+.afa .k-flutter { animation: afa-flutter var(--d) ease-in-out var(--dl) infinite; }
+
+/* HUD readouts: bars growing and shrinking from their left end. */
+@keyframes afa-bar {
+  from { transform: var(--T) scale(0.25, 1); }
+  to { transform: var(--T) scale(1, 1); }
+}
+.afa .k-bar { animation: afa-bar var(--d) steps(5, end) var(--dl) infinite alternate; }
+
+/* HUD glitch: a ghost copy jumping sideways for a frame or two. */
+@keyframes afa-glitch {
+  0%, 100% { transform: var(--T) translate(0px, 0px); opacity: 0; }
+  40% { transform: var(--T) translate(-3px, 0px); opacity: 0.9; }
+  44% { transform: var(--T) translate(2px, 1px); opacity: 0.7; }
+  48% { transform: var(--T) translate(0px, 0px); opacity: 0; }
+  80% { transform: var(--T) translate(3px, -1px); opacity: 0.8; }
+  83% { transform: var(--T) translate(0px, 0px); opacity: 0; }
+}
+.afa .k-glitch { animation: afa-glitch var(--d) steps(1, end) var(--dl) infinite; }
+
+/* The whole HUD dropping out for a frame now and then. */
+@keyframes afa-dropout {
+  0%, 100% { opacity: 1; }
+  61% { opacity: 0.35; }
+  63% { opacity: 1; }
+  64% { opacity: 0.55; }
+  66% { opacity: 1; }
+}
+.afa .k-dropout { animation: afa-dropout var(--d) steps(1, end) var(--dl) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .afa [class*='k-'] {
+    animation: none !important;
+  }
+  /* Orbits hold the angle their loop would have started at, so bodies spread out. */
+  .afa .k-turn { transform: var(--T) rotate(var(--still, 0deg)); }
+  .afa .k-counter { transform: var(--T) rotate(calc(var(--still, 0deg) * -1)); }
+}

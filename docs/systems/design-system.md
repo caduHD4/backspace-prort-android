@@ -486,6 +486,22 @@ Use `ProfileAvatar` when the avatar is the primary way to reach that person's pr
 
 The middle step matters: an inert picture on the preview card is a dead end that forces the user down to the *View Full Profile* link. What it must never do is reopen the card itself — that is the drift bug from issue #37.
 
+### Avatar frames
+
+The frame a user wears (`users.avatarFrame`, an id from `AVATAR_FRAMES`) is drawn by `AvatarFrameOverlay` in `Avatar.tsx`, before the status dot so the dot paints on top. There are two families; the settings picker (`AvatarFramePicker`) shows them as two labelled groups.
+
+| Family | Where | Contract |
+|---|---|---|
+| Classic | `avatarFrames.css` | A `.af` span just outside the avatar box: a masked conic-gradient ring (`::before`) plus an optional `::after` layer, thickness `--af-w` (`avatarFrameWidth`). |
+| Elaborate | `avatarFrameArt.tsx` + `avatarFrameArt.css` (`ART_FRAMES`) | An inline `<svg class="afa" viewBox="0 0 200 200">` twice the avatar's size, centred on it (`left/top: -50%`, `overflow: visible`, `pointer-events: none`). In viewBox units the picture is the circle at (100,100), r = 50; art (wings, crowns, horns, orbits...) lives outside it and may only touch the rim, because the overlay paints above the picture. |
+
+Rules for elaborate frames:
+- **Transform/opacity only, no filters.** CSS keyframes on SVG groups animating `transform` and `opacity`; no SVG filters, no CSS `filter`, no script loops. (Chromium still repaints an inline SVG whose children animate, so keep each scene lean: most are 35–70 nodes, the busiest about 115 counting gradient stops.) Glows are radial gradients (`RimGlow`). Animated parts carry `.p`, which places them through `--x/--y/--r/--s`; every keyframe starts with `var(--T)` so motion adds to the placement. Timing comes from `--d`/`--dl` (negative delays, so loops never sync).
+- **Ids are per instance.** Gradient, clip and `<use>` ids are prefixed with a sanitised `useId()`, so any number of avatars can share a page.
+- **Still pose.** Under `prefers-reduced-motion` every animation is dropped; each element's base placement and `opacity` attribute is the still image.
+- **Small avatars.** Below 48 px outer size (`ART_FRAME_MIN_SIZE`) the art spans twice the avatar and would cover the text beside it in lists and messages, so a plain `.af` ring in the frame's accent colour (`ART_FRAME_ACCENTS`, `data-accent`) is drawn instead.
+- **Containers.** The art extends up to half the avatar's size beyond each edge; a surface that shows framed avatars must not clip that area (the picker pads its elaborate tiles for this).
+
 ### Floating placement
 
 Every floating surface places itself with `computeFloatingPosition` (`hooks/useFloatingPosition.ts`): preferred side → flip when it would overflow → clamp into the viewport, with an 8px viewport padding.

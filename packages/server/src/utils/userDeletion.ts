@@ -283,6 +283,7 @@ export function tombstoneUser(uid: string, options?: TombstoneOptions): string[]
       customStatus: null,
       accentColor: null,
       avatarColor: null,
+      avatarFrame: null,
       replicatedInstances: '[]',
       isDeleted: 1,
       status: 'offline',

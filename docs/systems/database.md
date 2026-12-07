@@ -27,6 +27,7 @@ IDs: Snowflake text, permissions: bigint decimal strings
 | banner | text | | Upload filename |
 | accentColor | text | | Hex color |
 | avatarColor | text | | Hex color |
+| avatarFrame | text | | Id of the animated frame around the profile picture (`AVATAR_FRAMES` in `@backspace/shared`; null = none). A durable profile field: written by `PATCH /api/users/@me` (validated with `isAvatarFrame`, else `400 avatar_frame_invalid`), stamps `profileUpdatedAt`, and travels in `profile_update` and the by-home-id answer. Migration `0045_avatar_frame`. The art is client-side, in two families: "classic" CSS rings (`avatarFrames.css`) and "elaborate" SVG scenes (`ART_FRAMES` in `avatarFrameArt.tsx`); see design-system.md "Avatar frames". An id a client does not know draws nothing |
 | bio | text | | |
 | isDeleted | integer | 0 | Soft-delete flag |
 | discoverable | integer | 1 | Visible in user directory |

@@ -1,4 +1,4 @@
-import { ownsChosenStatus, type User, type ReplicatedInstance } from '@backspace/shared';
+import { isAvatarFrame, ownsChosenStatus, type User, type ReplicatedInstance } from '@backspace/shared';
 import { schema } from '../db/index.js';
 
 export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = false): User {
@@ -12,6 +12,7 @@ export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = fal
       banner: null,
       accentColor: null,
       avatarColor: null,
+      avatarFrame: null,
       bio: null,
       status: 'offline',
       customStatus: null,
@@ -44,6 +45,7 @@ export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = fal
     banner: row.banner ?? null,
     accentColor: row.accentColor ?? null,
     avatarColor: (row.avatarColor as User['avatarColor']) ?? null,
+    avatarFrame: isAvatarFrame(row.avatarFrame) ? row.avatarFrame : null,
     bio: row.bio ?? null,
     // The owner is told an 'invisible' choice; everyone else reads the row's
     // live status, which is 'offline' while invisible.

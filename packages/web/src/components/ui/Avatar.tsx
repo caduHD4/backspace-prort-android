@@ -1,8 +1,10 @@
 import React from 'react';
-import type { User } from '@backspace/shared';
+import { isAvatarFrame, type AvatarFrame, type User } from '@backspace/shared';
 import { getAvatarGradient, getSpaceGradient } from '../../utils/gradients';
 import { useStaticAvatar } from '../../utils/staticAvatar';
 import { PresenceIndicator } from './PresenceIndicator';
+import { AvatarFrameArt, ART_FRAME_ACCENTS, isArtFrame } from './avatarFrameArt';
+import './avatarFrames.css';
 
 interface AvatarProps {
   src?: string | null;
@@ -28,6 +30,54 @@ interface AvatarProps {
    * is independent of `status`, which controls the dot.
    */
   frameStatus?: 'online' | 'idle' | 'dnd' | 'offline' | null;
+  /**
+   * The animated decorative frame. Left out, it is the one `user` wears; pass
+   * `null` to draw none even for a user who has one (the settings preview
+   * does, to show an unsaved choice).
+   */
+  frame?: AvatarFrame | null;
+}
+
+/** Ring thickness for a frame around an avatar of `size` px. */
+export function avatarFrameWidth(size: number): number {
+  return Math.max(2, Math.min(5, Math.round(size * 0.075)));
+}
+
+/**
+ * Below this outer size an elaborate frame's art is not drawn: it spans twice the
+ * avatar, so beside a 32-40px avatar in a list it would cover the name next to it.
+ * A plain ring in its accent colour is drawn instead.
+ */
+const ART_FRAME_MIN_SIZE = 48;
+
+/**
+ * The decorative frame itself. Classic frames are CSS rings
+ * (`avatarFrames.css`); elaborate ones are SVG scenes twice the avatar's size
+ * (`avatarFrameArt.tsx`). Either way it is absolutely positioned around the
+ * avatar box, so it never changes the layout around it.
+ */
+export function AvatarFrameOverlay({ frame, size }: { frame: AvatarFrame; size: number }) {
+  if (isArtFrame(frame)) {
+    if (size >= ART_FRAME_MIN_SIZE) return <AvatarFrameArt frame={frame} />;
+    return (
+      <span
+        aria-hidden="true"
+        className="af"
+        data-accent=""
+        data-small=""
+        style={{ '--af-w': `${avatarFrameWidth(size)}px`, '--af-accent': ART_FRAME_ACCENTS[frame] } as React.CSSProperties}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="af"
+      data-frame={frame}
+      data-small={size < ART_FRAME_MIN_SIZE ? '' : undefined}
+      style={{ '--af-w': `${avatarFrameWidth(size)}px` } as React.CSSProperties}
+    />
+  );
 }
 
 /**
@@ -62,7 +112,7 @@ function getDotMetrics(avatarSize: number, ringWidth: number = 0) {
   return { dot, gap, inset: avatarInset + ringWidth };
 }
 
-export function Avatar({ src, name, size = 40, status, className = '', onClick, user, userId, ring, avatarColor, palette = 'user', animate = false, frameStatus }: AvatarProps) {
+export function Avatar({ src, name, size = 40, status, className = '', onClick, user, userId, ring, avatarColor, palette = 'user', animate = false, frameStatus, frame }: AvatarProps) {
   const imageUrl = src ? ((src.startsWith('http') || src.startsWith('blob:') || src.startsWith('data:') || src.startsWith('/')) ? src : `/api/uploads/${src}`) : null;
   const displayedSrc = useStaticAvatar(imageUrl, animate || palette === 'space');
   const initials = name.charAt(0).toUpperCase();
@@ -70,6 +120,9 @@ export function Avatar({ src, name, size = 40, status, className = '', onClick, 
   const gradient = palette === 'space'
     ? getSpaceGradient(userId, name, avatarColor)
     : getAvatarGradient(userId ?? user?.homeUserId ?? user?.id, name, avatarColor ?? user?.avatarColor);
+
+  const frameId = frame !== undefined ? frame : user?.avatarFrame;
+  const activeFrame = isAvatarFrame(frameId) ? frameId : null;
 
   const ringWidth = ring?.width ?? 0;
   const outerSize = size + ringWidth * 2;
@@ -123,6 +176,7 @@ export function Avatar({ src, name, size = 40, status, className = '', onClick, 
           {initials}
         </div>
       </div>
+      {activeFrame && <AvatarFrameOverlay frame={activeFrame} size={outerSize} />}
       {/* Status dot — outside the masked div so it isn't clipped */}
       {status && (
         <span

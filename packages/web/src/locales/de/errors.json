@@ -59,6 +59,7 @@
   "banner_url_invalid": "Die Adresse des Bannerbilds ist ungültig.",
   "accent_color_invalid": "Die Akzentfarbe muss ein Hex-Farbwert wie #ff0000 sein.",
   "avatar_color_invalid": "Diese Avatarfarbe gehört nicht zu den verfügbaren Farben.",
+  "avatar_frame_invalid": "Dieser Avatarrahmen existiert nicht.",
   "status_invalid": "Dieser Status ist nicht verfügbar.",
   "no_fields_to_update": "Es gibt nichts zu speichern.",
   "registry_conflict": "Deine Verbindungen wurden woanders geändert. Lade neu und versuche es noch einmal.",

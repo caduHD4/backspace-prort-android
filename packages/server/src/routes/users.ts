@@ -6,7 +6,7 @@ import { getDb, schema } from '../db/index.js';
 import { authenticate, verifyPassword, hashPassword, signJwt } from '../utils/auth.js';
 import { connectionManager } from '../ws/handler.js';
 import type { UpdateUserRequest, VerifyPasswordRequest, VerifyPasswordResponse, ChangePasswordRequest, ChangePasswordResponse, DeleteAccountRequest, FederationCredentialRequest, FederationCredentialResponse, ReplicatedInstance, SpaceLayoutItem, SpaceFolder, FederationIdentityDeleteRequest, FederationIdentityDeleteResponse, FederationIdentityDeleteResult, FederationProfileUpdatePayload } from '@backspace/shared';
-import { AVATAR_COLORS, isChosenUserStatus, type ChosenUserStatus } from '@backspace/shared';
+import { AVATAR_COLORS, isAvatarFrame, isChosenUserStatus, type ChosenUserStatus } from '@backspace/shared';
 import { PASSWORD_MIN_LENGTH } from '@backspace/shared/src/constants.js';
 import { sanitizeUser } from '../utils/sanitize.js';
 import { applyChosenStatus } from '../ws/presence.js';
@@ -225,7 +225,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.patch<{ Body: UpdateUserRequest }>('/api/users/@me', { preHandler: authenticate }, async (request, reply) => {
-    const { displayName, avatarCrop, bannerCrop, accentColor, avatarColor, bio, customStatus, status, replicatedInstances, homeUserId, profileUpdatedAt, discoverable, showActivity } = request.body;
+    const { displayName, avatarCrop, bannerCrop, accentColor, avatarColor, avatarFrame, bio, customStatus, status, replicatedInstances, homeUserId, profileUpdatedAt, discoverable, showActivity } = request.body;
     // Either may be replaced below by the cropped copy of an animated upload.
     let { avatar, banner } = request.body;
     const db = getDb();
@@ -235,7 +235,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     // Fetch the current user row upfront — used for:
     // 1. Write-protection guard (replicated users can't update durable fields)
     // 2. Change detection (only relay if values actually differ)
-    const DURABLE_PROFILE_FIELDS = ['displayName', 'avatar', 'banner', 'accentColor', 'avatarColor', 'bio'] as const;
+    const DURABLE_PROFILE_FIELDS = ['displayName', 'avatar', 'banner', 'accentColor', 'avatarColor', 'avatarFrame', 'bio'] as const;
     const preUpdateUser = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
     if (!preUpdateUser) {
       return sendError(reply, 404, 'user_not_found');
@@ -351,6 +351,18 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       }
     }
 
+    if (avatarFrame !== undefined) {
+      if (typeof avatarFrame === 'string' && avatarFrame.trim().length > 0) {
+        const trimmed = avatarFrame.trim();
+        if (!isAvatarFrame(trimmed)) {
+          return sendError(reply, 400, 'avatar_frame_invalid');
+        }
+        updateData.avatarFrame = trimmed;
+      } else {
+        updateData.avatarFrame = null;
+      }
+    }
+
     if (bio !== undefined) {
       if (bio && typeof bio === 'string') {
         const trimmed = bio.trim();
@@ -450,6 +462,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
               ? `${origin}/api/uploads/${preUpdateUser.banner}`
               : preUpdateUser.banner,
             accentColor: preUpdateUser.accentColor,
+            avatarFrame: preUpdateUser.avatarFrame,
             avatarColor: preUpdateUser.avatarColor,
             bio: preUpdateUser.bio,
           };
@@ -502,7 +515,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     }
 
     // Detect profile changes and stamp timestamp
-    const hasProfileChange = ['displayName', 'avatar', 'banner', 'accentColor', 'avatarColor', 'bio', 'customStatus'].some(f => f in updateData);
+    const hasProfileChange = ['displayName', 'avatar', 'banner', 'accentColor', 'avatarColor', 'avatarFrame', 'bio', 'customStatus'].some(f => f in updateData);
     const hasDurableChange = DURABLE_PROFILE_FIELDS.some(f => f in updateData);
     if (hasDurableChange) {
       (updateData as Record<string, unknown>).profileUpdatedAt = Date.now();
@@ -613,6 +626,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
             ? `${origin}/api/uploads/${updatedUser!.banner}`
             : updatedUser!.banner,
           accentColor: updatedUser!.accentColor,
+          avatarFrame: updatedUser!.avatarFrame,
           avatarColor: updatedUser!.avatarColor,
           bio: updatedUser!.bio,
         };

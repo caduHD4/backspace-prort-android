@@ -59,6 +59,7 @@
   "banner_url_invalid": "O endereço da imagem do banner não é válido.",
   "accent_color_invalid": "A cor de destaque deve ser uma cor hexadecimal, como #ff0000.",
   "avatar_color_invalid": "Essa cor de avatar não é uma das cores disponíveis.",
+  "avatar_frame_invalid": "Essa moldura de avatar não existe.",
   "status_invalid": "Esse status não está disponível.",
   "no_fields_to_update": "Não há nada para salvar.",
   "registry_conflict": "Suas conexões foram alteradas em outro lugar. Recarregue e tente novamente.",

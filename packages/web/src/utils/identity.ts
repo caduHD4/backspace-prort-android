@@ -293,7 +293,7 @@ export function ownRowAt<T extends IdentityFields>(session: T, origin: string, r
 // ─── Applying a user_updated row ─────────────────────────────────────────────
 
 /** The fields of a user row that describe the person rather than the row. */
-export type ProfileFields = Pick<User, 'displayName' | 'avatar' | 'banner' | 'accentColor' | 'avatarColor' | 'bio' | 'customStatus' | 'status'>;
+export type ProfileFields = Pick<User, 'displayName' | 'avatar' | 'banner' | 'accentColor' | 'avatarColor' | 'avatarFrame' | 'bio' | 'customStatus' | 'status'>;
 
 /** The profile fields of `user`, for a row of the same person that is not `user` itself. */
 export function profileFieldsOf(user: ProfileFields): ProfileFields {
@@ -303,6 +303,7 @@ export function profileFieldsOf(user: ProfileFields): ProfileFields {
     banner: user.banner,
     accentColor: user.accentColor,
     avatarColor: user.avatarColor,
+    avatarFrame: user.avatarFrame,
     bio: user.bio,
     customStatus: user.customStatus,
     status: user.status,

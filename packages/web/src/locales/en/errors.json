@@ -59,6 +59,7 @@
   "banner_url_invalid": "The banner image address is not valid.",
   "accent_color_invalid": "The accent colour must be a hex colour like #ff0000.",
   "avatar_color_invalid": "That avatar colour is not one of the available colours.",
+  "avatar_frame_invalid": "That avatar frame does not exist.",
   "status_invalid": "That status is not available.",
   "no_fields_to_update": "There is nothing to save.",
   "registry_conflict": "Your connections were changed elsewhere. Reload and try again.",

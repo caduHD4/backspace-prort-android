@@ -1740,7 +1740,7 @@ Profile data is synced server-to-server. The home instance is authoritative — 
 - `homeUserId`, `homeInstance`, `profileUpdatedAt` (monotonic version)
 - `username` — the home user's canonical handle (without `@domain`). Receivers apply `displayName ?? username` when writing the stub's displayName, so stubs whose home user has no displayName show the real handle instead of getting clobbered to null. Username itself is immutable on the home instance, so the receiver does NOT rewrite the stub's username column on profile_update.
 - `displayName`, `avatar` (absolute URL or null), `banner` (absolute URL or null)
-- `accentColor`, `avatarColor`, `bio`
+- `accentColor`, `avatarColor`, `avatarFrame` (optional: an older peer omits it and the stored one is kept; an id this build does not know is stored as none), `bio`
 
 **Targeting:** Broadcast; see [Who gets a broadcast](#event-queuing-federationoutboxtsqueueoutboxevent). Peers silently accept if they have no replica.
 

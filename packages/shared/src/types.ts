@@ -10,6 +10,30 @@ export const MAX_MESSAGE_LENGTH = 4000;
 export const AVATAR_COLORS = ['mint', 'sky', 'lavender', 'coral', 'rose', 'teal', 'amber'] as const;
 export type AvatarColor = (typeof AVATAR_COLORS)[number];
 
+/**
+ * The animated frames a profile picture can wear. The id is the whole value
+ * that travels (database, API, federation); the artwork lives in the web
+ * client: "classic" frames are CSS rings in `avatarFrames.css`, "elaborate"
+ * ones (`ART_FRAMES` there) are illustrated SVG scenes in `avatarFrameArt.tsx`.
+ * Adding a frame is one id here and its artwork there. An id a client does
+ * not know draws no frame.
+ */
+export const AVATAR_FRAMES = [
+  'neon', 'rainbow', 'aurora', 'fire', 'ice',
+  'gold', 'sakura', 'electric', 'galaxy', 'glitch',
+  'hearts', 'toxic', 'sunset', 'matrix', 'halo',
+  'angel', 'demon', 'thunder', 'storm', 'phoenix',
+  'royal', 'neko', 'frost', 'cosmos', 'butterflies',
+  'spirit', 'cyber', 'thorns', 'horns', 'pixel',
+  'blocks', 'bluemaid', 'pinkmaid', 'bomb', 'chains', 'matrixrain',
+  'bluegirl', 'redgirl',
+] as const;
+export type AvatarFrame = (typeof AVATAR_FRAMES)[number];
+
+export function isAvatarFrame(value: unknown): value is AvatarFrame {
+  return typeof value === 'string' && (AVATAR_FRAMES as readonly string[]).includes(value);
+}
+
 export interface User {
   id: string;
   username: string;
@@ -18,6 +42,8 @@ export interface User {
   banner: string | null;
   accentColor: string | null;
   avatarColor: AvatarColor | null;
+  /** The animated frame around the profile picture; absent or null for none. */
+  avatarFrame?: AvatarFrame | null;
   bio: string | null;
   status: UserStatus;
   customStatus: string | null;
@@ -961,6 +987,8 @@ export interface UpdateUserRequest {
   bannerCrop?: ImageCropRegion;
   accentColor?: string;
   avatarColor?: string;
+  /** One of `AVATAR_FRAMES`, or an empty string / null to remove the frame. */
+  avatarFrame?: string | null;
   bio?: string;
   customStatus?: string;
   status?: ChosenUserStatus;
@@ -1795,6 +1823,8 @@ export interface FederationProfileUpdatePayload {
   banner: string | null;
   accentColor: string | null;
   avatarColor: string | null;
+  /** Optional: peers that predate frames do not send it, and the stored one is kept. */
+  avatarFrame?: string | null;
   bio: string | null;
 }
 
@@ -2007,6 +2037,7 @@ export interface FederationUserLookupProfile {
   // applied like a `profile_update`. Absent from older homes.
   profileUpdatedAt?: number | null;
   accentColor?: string | null;
+  avatarFrame?: string | null;
 }
 
 export type FederationUserLookupResponse =

@@ -6,6 +6,7 @@ import { useUIStore } from '../../../stores/uiStore';
 import { useInstanceStore } from '../../../stores/instanceStore';
 import { useSpaceStore } from '../../../stores/spaceStore';
 import { Avatar } from '../../ui/Avatar';
+import { AvatarFramePicker } from '../../ui/AvatarFramePicker';
 import { PresenceIndicator } from '../../ui/PresenceIndicator';
 import { ImageCropModal } from '../../ui/ImageCropModal';
 import { DeleteAccountModal } from '../DeleteAccountModal';
@@ -16,9 +17,9 @@ import { isAnimatedImageFile, isGifFile, profileImageFileName } from '../../../u
 import { cropImage } from '../../../utils/cropImage';
 import { CHOSEN_STATUS_OPTIONS } from '../../../utils/statusOptions';
 import { getAvatarGradient, adjustColor, mutedGradient, AVATAR_GRADIENT_MAP, BANNER_COLOR_PRESETS } from '../../../utils/gradients';
-import { AVATAR_COLORS, detachedHomeOf } from '@backspace/shared';
+import { AVATAR_COLORS, detachedHomeOf, isAvatarFrame } from '@backspace/shared';
 import { PASSWORD_MIN_LENGTH } from '@backspace/shared/src/constants';
-import type { User, ChosenUserStatus, AvatarColor, ImageCropRegion } from '@backspace/shared';
+import type { User, ChosenUserStatus, AvatarColor, AvatarFrame, ImageCropRegion } from '@backspace/shared';
 import { describeError } from '../../../i18n/errors';
 
 const BIO_MAX_LENGTH = 190;
@@ -39,6 +40,7 @@ export function AccountPanel() {
   const [accentColor, setAccentColor] = useState<string | null>(user?.accentColor ?? null);
   const [avatarColorState, setAvatarColorState] = useState<AvatarColor | null>(user?.avatarColor ?? null);
   const [customHex, setCustomHex] = useState(user?.accentColor ?? '');
+  const [avatarFrameState, setAvatarFrameState] = useState<AvatarFrame | null>(isAvatarFrame(user?.avatarFrame) ? user.avatarFrame : null);
 
   // Avatar upload state
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -72,6 +74,7 @@ export function AccountPanel() {
       setBio(user.bio ?? '');
       setAccentColor(user.accentColor ?? null);
       setAvatarColorState(user.avatarColor ?? null);
+      setAvatarFrameState(isAvatarFrame(user.avatarFrame) ? user.avatarFrame : null);
       setCustomHex(user.accentColor ?? '');
       // Reset upload state
       if (avatarPreview) URL.revokeObjectURL(avatarPreview);
@@ -81,7 +84,7 @@ export function AccountPanel() {
       setBannerPreview(null);
       setBannerFilename(null);
     }
-  }, [user?.displayName, user?.customStatus, savedStatus, user?.bio, user?.accentColor, user?.avatarColor, user?.avatar, user?.banner]);
+  }, [user?.displayName, user?.customStatus, savedStatus, user?.bio, user?.accentColor, user?.avatarColor, user?.avatarFrame, user?.avatar, user?.banner]);
 
   // Password change state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -162,6 +165,7 @@ export function AccountPanel() {
     bio !== (user.bio ?? '') ||
     accentColor !== (user.accentColor ?? null) ||
     avatarColorState !== (user.avatarColor ?? null) ||
+    avatarFrameState !== (isAvatarFrame(user.avatarFrame) ? user.avatarFrame : null) ||
     avatarFilename !== null ||
     bannerFilename !== null;
 
@@ -364,6 +368,7 @@ export function AccountPanel() {
       if (bio !== (user.bio ?? '')) updates.bio = bio.trim();
       if (accentColor !== (user.accentColor ?? null)) updates.accentColor = accentColor ?? '';
       if (avatarColorState !== (user.avatarColor ?? null)) updates.avatarColor = avatarColorState ?? '';
+      if (avatarFrameState !== (isAvatarFrame(user.avatarFrame) ? user.avatarFrame : null)) updates.avatarFrame = avatarFrameState;
       if (avatarFilename !== null) updates.avatar = avatarFilename;
       if (bannerFilename !== null) updates.banner = bannerFilename;
       // A GIF's region goes with the upload it belongs to.
@@ -412,6 +417,7 @@ export function AccountPanel() {
     setBio(user.bio ?? '');
     setAccentColor(user.accentColor ?? null);
     setAvatarColorState(user.avatarColor ?? null);
+    setAvatarFrameState(isAvatarFrame(user.avatarFrame) ? user.avatarFrame : null);
     setCustomHex(user.accentColor ?? '');
     if (avatarPreview) URL.revokeObjectURL(avatarPreview);
     if (bannerPreview) URL.revokeObjectURL(bannerPreview);
@@ -473,6 +479,7 @@ export function AccountPanel() {
               size={56}
               userId={user.homeUserId ?? user.id}
               user={{ ...user, avatarColor: effectiveAvatarColor } as User}
+              frame={avatarFrameState}
               ring={{ width: 4, color: 'var(--color-surface-channel, #1e1e2a)' }}
               className="mt-[-32px] mb-2"
             />
@@ -646,6 +653,18 @@ export function AccountPanel() {
                 );
               })}
             </div>
+          </div>
+
+          {/* Avatar Frame */}
+          <div>
+            <label className="block text-xs text-txt-secondary mb-1.5">{t('settings:account.profile.avatarFrame.label')}</label>
+            <AvatarFramePicker
+              user={user}
+              avatarSrc={avatarPreview ?? (avatarFilename === '' ? null : user.avatar)}
+              name={effectiveDisplayName}
+              value={avatarFrameState}
+              onChange={setAvatarFrameState}
+            />
           </div>
 
           {/* Banner Color */}

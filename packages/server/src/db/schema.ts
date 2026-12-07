@@ -25,6 +25,7 @@ export const users = sqliteTable('users', {
   banner: text('banner'),
   accentColor: text('accent_color'),
   avatarColor: text('avatar_color'),
+  avatarFrame: text('avatar_frame'),
   bio: text('bio'),
   isDeleted: integer('is_deleted').default(0),
   discoverable: integer('discoverable').default(1),

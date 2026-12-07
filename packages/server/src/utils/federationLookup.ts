@@ -14,11 +14,12 @@ const LOOKUP_TIMEOUT_MS = 10_000;
  * null is left out (unknown, the stored one is kept).
  */
 function versionedProfileOf(profile: FederationUserLookupProfile): FederationUserLookupProfile {
-  const { profileUpdatedAt, accentColor, ...rest } = profile;
+  const { profileUpdatedAt, accentColor, avatarFrame, ...rest } = profile;
   return {
     ...rest,
     profileUpdatedAt: typeof profileUpdatedAt === 'number' && Number.isFinite(profileUpdatedAt) ? profileUpdatedAt : null,
     ...(typeof accentColor === 'string' || accentColor === null ? { accentColor } : {}),
+    ...(typeof avatarFrame === 'string' || avatarFrame === null ? { avatarFrame } : {}),
   };
 }
 
