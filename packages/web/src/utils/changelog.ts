@@ -21,6 +21,7 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   // A release with nothing new to tell (a fix) still gets an entry with no items,
   // so its version is known and the releases before it are still listed.
+  { version: '1.21.2', items: [] },
   { version: '1.21.1', items: [] },
   { version: '1.21.0', items: ['avatarFrames', 'blueGirlRedGirl'] },
   { version: '1.20.0', items: ['whisper'] },
