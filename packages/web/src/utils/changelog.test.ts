@@ -31,6 +31,14 @@ describe('changelogToShow', () => {
     expect(versions('1.0.0', '1.4.0')).toEqual(['1.4.0', '1.3.0', '1.2.0']);
   });
 
+  it('skips releases with no items', () => {
+    const withFix: readonly ChangelogEntry[] = [{ version: '1.5.0', items: [] }, ...E];
+    const shown = (seen: string | null): string[] => changelogToShow(seen, '1.5.0', withFix).map((e) => e.version);
+    expect(shown('1.4.0')).toEqual([]);
+    expect(shown('1.3.0')).toEqual(['1.4.0']);
+    expect(shown(null)).toEqual([]);
+  });
+
   it('treats a rollback as news of the running release only', () => {
     expect(versions('1.4.0', '1.2.0')).toEqual(['1.2.0']);
   });

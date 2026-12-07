@@ -19,6 +19,9 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  // A release with nothing new to tell (a fix) still gets an entry with no items,
+  // so its version is known and the releases before it are still listed.
+  { version: '1.21.1', items: [] },
   { version: '1.21.0', items: ['avatarFrames', 'blueGirlRedGirl'] },
   { version: '1.20.0', items: ['whisper'] },
 ];
@@ -30,6 +33,7 @@ export const MAX_CHANGELOG_ENTRIES = 3;
  * The entries to tell a user who last saw `seenVersion` and now runs `version`.
  *
  * - The running version has no entry (a fork, a dev build): nothing.
+ * - Entries with no items are skipped; if nothing is left, nothing is shown.
  * - The seen version is unknown or not older than the running one (first sight,
  *   a rollback, a fork's own numbering): only the running version's entry.
  * - Otherwise every release in between, newest first, up to
@@ -44,8 +48,8 @@ export function changelogToShow(
   const current = entries.findIndex((e) => e.version === version);
   if (current === -1) return [];
   const seen = seenVersion === null ? -1 : entries.findIndex((e) => e.version === seenVersion);
-  const first = entries[current];
-  if (first === undefined) return [];
-  if (seen === -1 || seen <= current) return [first];
-  return entries.slice(current, Math.min(seen, current + MAX_CHANGELOG_ENTRIES));
+  const range = seen === -1 || seen <= current
+    ? entries.slice(current, current + 1)
+    : entries.slice(current, Math.min(seen, current + MAX_CHANGELOG_ENTRIES));
+  return range.filter((e) => e.items.length > 0);
 }
