@@ -58,5 +58,25 @@
     "security": "Reportar um problema de segurança",
     "contributors": "Colaboradores",
     "source": "Código-fonte no GitHub"
+  },
+  "whatsNewModal": {
+    "title": "Novidades",
+    "updatedTo": "O Backspace foi atualizado para a {{version}}",
+    "gotIt": "Entendi",
+    "fullNotes": "Notas completas da versão",
+    "items": {
+      "avatarFrames": {
+        "title": "Molduras de avatar",
+        "body": "Vista sua foto de perfil com uma moldura animada. Escolha em Configurações → Conta; todos veem, inclusive pessoas de outras instâncias."
+      },
+      "blueGirlRedGirl": {
+        "title": "BlueGirl e RedGirl",
+        "body": "Duas novas molduras de personagem: maria-chiquinhas azul-turquesa com gravata listrada e cachos vermelhos em funil com um fio de cabelo curvo."
+      },
+      "whisper": {
+        "title": "Sussurre para uma pessoa",
+        "body": "Segure o botão esquerdo do mouse sobre alguém em um canal de voz para falar só com essa pessoa."
+      }
+    }
   }
 }

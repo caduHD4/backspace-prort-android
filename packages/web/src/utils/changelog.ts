@@ -1,0 +1,51 @@
+/**
+ * What shipped in each release, as the in-app "What's new" dialog tells it.
+ *
+ * The data lives in the app, not on GitHub: the dialog opens right after an
+ * update and must work offline and on an instance nobody lets reach github.com
+ * (see docs/systems/project-hub.md). An entry names its items by id; the text
+ * is `project:whatsNewModal.items.<id>.title` / `.body` in every language, so
+ * adding a release is one entry here plus those strings.
+ *
+ * Newest first. Only releases with something a user can see belong here.
+ */
+/** Every item id a changelog entry can list; each has a title and body in `project:whatsNewModal.items`. */
+export type ChangelogItemId = 'avatarFrames' | 'blueGirlRedGirl' | 'whisper';
+
+export interface ChangelogEntry {
+  version: string;
+  /** Item ids, in the order they are listed. */
+  items: readonly ChangelogItemId[];
+}
+
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  { version: '1.21.0', items: ['avatarFrames', 'blueGirlRedGirl'] },
+  { version: '1.20.0', items: ['whisper'] },
+];
+
+/** The most releases one dialog lists, so a long absence stays readable. */
+export const MAX_CHANGELOG_ENTRIES = 3;
+
+/**
+ * The entries to tell a user who last saw `seenVersion` and now runs `version`.
+ *
+ * - The running version has no entry (a fork, a dev build): nothing.
+ * - The seen version is unknown or not older than the running one (first sight,
+ *   a rollback, a fork's own numbering): only the running version's entry.
+ * - Otherwise every release in between, newest first, up to
+ *   `MAX_CHANGELOG_ENTRIES`.
+ */
+export function changelogToShow(
+  seenVersion: string | null,
+  version: string | null,
+  entries: readonly ChangelogEntry[] = CHANGELOG,
+): readonly ChangelogEntry[] {
+  if (version === null) return [];
+  const current = entries.findIndex((e) => e.version === version);
+  if (current === -1) return [];
+  const seen = seenVersion === null ? -1 : entries.findIndex((e) => e.version === seenVersion);
+  const first = entries[current];
+  if (first === undefined) return [];
+  if (seen === -1 || seen <= current) return [first];
+  return entries.slice(current, Math.min(seen, current + MAX_CHANGELOG_ENTRIES));
+}

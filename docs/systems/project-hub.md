@@ -22,7 +22,8 @@ Source files:
 - `packages/web/src/hooks/useHubUpdateState.ts` - the hook every dot and the What's new card read
 - `packages/web/src/hooks/useHomeInstanceInfo.ts` - the shared reader of `GET /api/instance/info` (version, `supportCardEnabled`); `invalidateHomeInstanceInfo` after an admin save marks the value stale and rereads it, keeping the old value on screen until the answer replaces it (and keeping it if the reread fails)
 - `packages/web/src/utils/homeNav.ts` - `activeHomeNavItem`, which of Friends, Explore and Backspace is selected
-- `packages/web/src/components/projectHub/` - `ProjectHubPage`, `HubCard`, `WhatsNewCard`, `CommunityCard`, `ReportCard`, `InstanceSection`, `BackspaceMark`, `HubUpdateDot`
+- `packages/web/src/utils/changelog.ts` - `CHANGELOG` (what each release shipped, newest first, items by id) and `changelogToShow`, the pure choice of entries for a seen/running pair
+- `packages/web/src/components/projectHub/` - `ProjectHubPage`, `HubCard`, `WhatsNewCard`, `WhatsNewModal`, `CommunityCard`, `ReportCard`, `InstanceSection`, `BackspaceMark`, `HubUpdateDot`
 - `packages/web/src/components/layout/ChannelSidebar.tsx` - the sidebar item; `MobileYouScreen.tsx` - the row; `MobileShell.tsx` - `MobileBackspaceScreen`; `MobileBottomNav.tsx` - the You tab dot
 - `packages/web/src/locales/*/project.json` - the `project` namespace
 - `packages/web/dev-project-hub.html`, `packages/web/src/dev/project-hub-preview.tsx` - the design workbench
@@ -105,6 +106,26 @@ takes a `className` for placement), on both the desktop sidebar item and the
 mobile You-screen row. The mobile You tab in the bottom nav keeps its red
 aggregate dot, which also lights for pending friend requests and instance
 updates.
+
+---
+
+## What's new dialog
+
+`WhatsNewModal` (mounted in `AppLayout`, desktop and mobile) opens by itself
+the first time a user is on a new version: `useHubUpdateState` says `updated`
+and the running version has an entry in `CHANGELOG`. It lists that release's
+items, plus the releases skipped since the version the user last saw, newest
+first, at most three (`changelogToShow`). An unknown seen version, a rollback
+or a fork's own numbering shows the running release alone; a running version
+with no entry shows nothing. Closing it (Got it, backdrop, Escape) records the
+version as seen, which clears the dialog, the sidebar dot and the card's
+"Updated to" line together; visiting the Backspace page does the same.
+
+The text is bundled with the app (no request, so it works offline and on an
+instance that never contacts github.com). To announce a release: add an entry
+to `CHANGELOG`, add any new id to `ChangelogItemId`, and write
+`project:whatsNewModal.items.<id>.title` and `.body` in every language. "Full
+release notes" links to the GitHub release like the card does.
 
 ---
 

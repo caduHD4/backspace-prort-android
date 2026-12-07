@@ -58,5 +58,25 @@
     "security": "Report a security issue",
     "contributors": "Contributors",
     "source": "Source code on GitHub"
+  },
+  "whatsNewModal": {
+    "title": "What's new",
+    "updatedTo": "Backspace was updated to {{version}}",
+    "gotIt": "Got it",
+    "fullNotes": "Full release notes",
+    "items": {
+      "avatarFrames": {
+        "title": "Avatar frames",
+        "body": "Dress your profile picture with an animated frame. Pick one in Settings → Account; everyone sees it, including people on other instances."
+      },
+      "blueGirlRedGirl": {
+        "title": "BlueGirl and RedGirl",
+        "body": "Two new character frames: teal twin tails with a striped tie, and red drill curls with a curly ahoge."
+      },
+      "whisper": {
+        "title": "Whisper to one person",
+        "body": "Hold the left mouse button on someone in a voice channel to talk to just them."
+      }
+    }
   }
 }

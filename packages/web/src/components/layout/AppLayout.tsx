@@ -35,6 +35,7 @@ import { DetachedCallWindow } from '../voice/DetachedCallWindow';
 import { SoundController } from '../voice/SoundController';
 import { GlobalAudioRenderer } from '../voice/GlobalAudioRenderer';
 import { WhisperIntroModal } from '../voice/WhisperIntroModal';
+import { WhatsNewModal } from '../projectHub/WhatsNewModal';
 import { NotificationController } from '../NotificationController';
 import { UserProfilePopoutLayer } from '../ui/UserProfilePopoutLayer';
 import { ToastContainer } from '../ui/ToastContainer';
@@ -454,6 +455,7 @@ export function AppLayout() {
         <SoundController />
         <GlobalAudioRenderer />
 <WhisperIntroModal />
+<WhatsNewModal />
         <NotificationController />
         <FriendRequestNotifications />
         <UpdateToast />
@@ -506,6 +508,7 @@ export function AppLayout() {
       <SoundController />
       <GlobalAudioRenderer />
 <WhisperIntroModal />
+<WhatsNewModal />
       <NotificationController />
         <FriendRequestNotifications />
       <UpdateToast />

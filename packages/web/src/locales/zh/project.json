@@ -58,5 +58,25 @@
     "security": "报告安全问题",
     "contributors": "贡献者",
     "source": "GitHub 上的源代码"
+  },
+  "whatsNewModal": {
+    "title": "新功能",
+    "updatedTo": "Backspace 已更新到 {{version}}",
+    "gotIt": "知道了",
+    "fullNotes": "完整更新说明",
+    "items": {
+      "avatarFrames": {
+        "title": "头像边框",
+        "body": "为你的头像添加动态边框。在 设置 → 账户 中选择；所有人都能看到，包括其他实例上的用户。"
+      },
+      "blueGirlRedGirl": {
+        "title": "BlueGirl 和 RedGirl",
+        "body": "两款新的角色边框：青绿色双马尾配条纹领带，以及红色漏斗卷发配弯曲呆毛。"
+      },
+      "whisper": {
+        "title": "悄悄话",
+        "body": "在语音频道中按住鼠标左键点击某人，即可只与对方交谈。"
+      }
+    }
   }
 }

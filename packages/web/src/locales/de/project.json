@@ -58,5 +58,25 @@
     "security": "Sicherheitsproblem melden",
     "contributors": "Mitwirkende",
     "source": "Quellcode auf GitHub"
+  },
+  "whatsNewModal": {
+    "title": "Neuigkeiten",
+    "updatedTo": "Backspace wurde auf {{version}} aktualisiert",
+    "gotIt": "Verstanden",
+    "fullNotes": "Alle Versionshinweise",
+    "items": {
+      "avatarFrames": {
+        "title": "Avatar-Rahmen",
+        "body": "Schmücke dein Profilbild mit einem animierten Rahmen. Wähle ihn unter Einstellungen → Konto; alle sehen ihn, auch Leute auf anderen Instanzen."
+      },
+      "blueGirlRedGirl": {
+        "title": "BlueGirl und RedGirl",
+        "body": "Zwei neue Charakter-Rahmen: türkisfarbene Zöpfe mit gestreifter Krawatte und rote Trichterlocken mit geschwungener Haarsträhne."
+      },
+      "whisper": {
+        "title": "Flüstern",
+        "body": "Halte in einem Sprachkanal die linke Maustaste auf jemandem gedrückt, um nur mit dieser Person zu sprechen."
+      }
+    }
   }
 }
