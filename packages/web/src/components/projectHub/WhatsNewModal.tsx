@@ -33,7 +33,7 @@ export function WhatsNewModal(): JSX.Element | null {
   return (
     <div ref={dialogRef} className="fixed inset-0 z-modal flex items-center justify-center animate-fade-in">
       <div className="absolute inset-0 bg-black/50" onClick={close} />
-      <div className="glass-modal relative max-w-md w-full mx-4 p-5 rounded-xl flex flex-col gap-4 animate-slide-up max-h-[85vh]">
+      <div className="glass-modal relative max-w-md w-full mx-4 p-5 rounded-xl flex flex-col gap-4 animate-slide-up max-h-[calc(85*var(--app-vh))]">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-bold text-txt-primary">{t('whatsNewModal.title')}</h2>
           <p className="text-sm text-txt-secondary">{t('whatsNewModal.updatedTo', { version })}</p>

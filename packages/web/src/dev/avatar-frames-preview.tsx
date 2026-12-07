@@ -17,7 +17,7 @@ function cellPadding(frame: AvatarFrame, size: number): number {
 
 function Workbench() {
   return (
-    <div style={{ height: '100vh', overflowY: 'auto', boxSizing: 'border-box', background: 'rgb(var(--bg-chat))', padding: 40, display: 'flex', flexDirection: 'column', gap: 28 }}>
+    <div style={{ height: 'calc(100 * var(--app-vh))', overflowY: 'auto', boxSizing: 'border-box', background: 'rgb(var(--bg-chat))', padding: 40, display: 'flex', flexDirection: 'column', gap: 28 }}>
       <h1 style={{ fontSize: 16, fontWeight: 600, color: 'rgb(var(--text-primary))' }}>Avatar frames — design workbench</h1>
       {AVATAR_FRAMES.map((frame) => (
         <div key={frame} data-row={frame} style={{ display: 'flex', alignItems: 'center', gap: 20 }}>

@@ -59,13 +59,13 @@ export function AvatarFramePicker({ user, avatarSrc, name, value, onChange }: Av
     <div role="radiogroup" aria-label={t('account.profile.avatarFrame.label')} className="flex flex-col gap-4">
       <section className="flex flex-col gap-2">
         <h4 className="text-ui-caption font-semibold uppercase tracking-wide text-txt-tertiary">{t('account.profile.avatarFrame.groups.classic')}</h4>
-        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+        <div className="grid grid-cols-5 gap-2">
           {CLASSIC_OPTIONS.map((frame) => renderOption(frame, false))}
         </div>
       </section>
       <section className="flex flex-col gap-2">
         <h4 className="text-ui-caption font-semibold uppercase tracking-wide text-txt-tertiary">{t('account.profile.avatarFrame.groups.elaborate')}</h4>
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-x-3 gap-y-2 px-3">
+        <div className="grid grid-cols-3 gap-x-3 gap-y-2 px-3">
           {ART_FRAMES.map((frame) => renderOption(frame, true))}
         </div>
       </section>
