@@ -8,7 +8,7 @@ import { formatters, useFormatters } from '../../i18n/formatters';
 import type { MessageWithUser, Embed, Reaction, User } from '@backspace/shared';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { InlineMessageText } from './InlineMessageText';
-import { Avatar } from '../ui/Avatar';
+import { Avatar, avatarFrameRoom } from '../ui/Avatar';
 import { ProfileAvatar } from '../ui/ProfileAvatar';
 import { menuPositionFor, useContextMenuStore } from '../../stores/contextMenuStore';
 import { buildMessageMenuItems } from './messageMenuItems';
@@ -448,6 +448,9 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
   // loaded member list carries. A DM has no roster.
   const spaceMemberOf = (userId: string) => (isDmMessage ? undefined : members.find(m => m.userId === userId));
   const displayName = spaceMemberName(spaceMemberOf(message.userId), displayIdentity);
+  // An author wearing an illustrated frame gets a wider gutter so the art does
+  // not land on the message text; every row of the group shares it.
+  const avatarRoom = avatarFrameRoom(displayIdentity.avatarFrame, 40);
 
   const getMemberDisplayColor = (userId: string) => {
     if (isDmMessage) return { color: 'rgb(var(--text-message))' };
@@ -541,7 +544,10 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
       )}
 
       {/* Avatar or timestamp column */}
-      <div className="w-10 flex-shrink-0 flex items-start justify-start">
+      <div
+        className="w-10 flex-shrink-0 flex items-start justify-start"
+        style={avatarRoom > 0 ? { width: 40 + avatarRoom * 2 } : undefined}
+      >
         {isFirstInGroup || message.replyTo ? (
           <div className="mt-0.5 relative" data-poke-user={message.userId} onContextMenu={handleAuthorMenu}>
             <ProfileAvatar

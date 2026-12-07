@@ -2274,7 +2274,7 @@ const ART: Record<ArtFrame, (ids: Ids) => ReactElement> = {
  * One elaborate frame. Absolutely positioned at twice the size of its
  * (relatively positioned) parent and centred on it, so it never affects layout.
  */
-export function AvatarFrameArt({ frame }: { frame: ArtFrame }) {
+export function AvatarFrameArt({ frame, motion = 'always' }: { frame: ArtFrame; motion?: 'always' | 'hover' }) {
   const uid = `afa${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const ids: Ids = {
     id: (name) => `${uid}-${name}`,
@@ -2282,7 +2282,7 @@ export function AvatarFrameArt({ frame }: { frame: ArtFrame }) {
   };
   const Scene = ART[frame];
   return (
-    <svg className="afa" data-frame={frame} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <svg className="afa" data-frame={frame} data-motion={motion} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
       <Scene {...ids} />
     </svg>
   );

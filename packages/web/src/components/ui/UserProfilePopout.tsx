@@ -196,8 +196,9 @@ export function UserProfilePopout({ user: propUser, origin, onClose, anchor, pla
           className="mt-[-44px] mb-3"
         />
 
-        {/* Name & info */}
-        <div>
+        {/* Name & info. Positioned so it paints above the avatar frame's art,
+            which hangs below the picture. */}
+        <div className="relative">
           <ProfileSpaceNickname member={member} />
           <span className="text-ui-lead font-semibold leading-tight">{displayName}</span>
           <div className="text-ui-label text-txt-tertiary">

@@ -43,12 +43,15 @@ function ActivityFriendRow({
   return (
     <div data-icon-motion="press"
       onClick={(e) => onClickFriend(e, friend)}
+      data-avatar-row=""
       className={rowClass}
     >
       <Avatar
         src={canonical.avatar}
         name={friendDisplayName}
         size={32}
+        user={canonical}
+        frameMotion="hover"
         status={isOffline ? 'offline' : canonical.status}
         className={isOffline ? 'opacity-60' : undefined}
         userId={canonical.homeUserId ?? canonical.id}

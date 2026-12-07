@@ -292,7 +292,8 @@ export function UserProfileModal() {
             className="mt-[-52px] mb-2"
           />
 
-          <div className="mb-3">
+          {/* Positioned so it paints above the avatar frame's art, which hangs below the picture. */}
+          <div className="mb-3 relative">
             <ProfileSpaceNickname member={memberContext} />
             <span className="text-[20px] font-bold leading-tight">{displayName}</span>
             <div className="text-ui-body text-txt-tertiary mt-0.5">

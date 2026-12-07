@@ -36,6 +36,12 @@ interface AvatarProps {
    * does, to show an unsaved choice).
    */
   frame?: AvatarFrame | null;
+  /**
+   * When the frame moves. `hover` (lists of people) keeps it still until the
+   * pointer is over the avatar or over the nearest ancestor marked
+   * `data-avatar-row`, so a column of frames does not animate all at once.
+   */
+  frameMotion?: 'always' | 'hover';
 }
 
 /** Ring thickness for a frame around an avatar of `size` px. */
@@ -44,11 +50,33 @@ export function avatarFrameWidth(size: number): number {
 }
 
 /**
- * Below this outer size an elaborate frame's art is not drawn: it spans twice the
- * avatar, so beside a 32-40px avatar in a list it would cover the name next to it.
- * A plain ring in its accent colour is drawn instead.
+ * Below this outer size an elaborate frame's art is not drawn: it would be
+ * smaller than a thumbnail. A plain ring in its accent colour is drawn
+ * instead. Above it the whole scene is drawn, whatever the surface.
  */
-const ART_FRAME_MIN_SIZE = 48;
+const ART_FRAME_MIN_SIZE = 24;
+
+/**
+ * Below this outer size the avatar sits in a list row or a message gutter,
+ * where the art (it spans twice the avatar) would land on the text beside it.
+ * Such an avatar makes room for it instead; see `avatarFrameRoom`.
+ */
+const ART_FRAME_ROOM_BELOW = 48;
+
+/** Below this outer size a classic ring drops its decorative second layer. */
+const CLASSIC_FULL_MIN_SIZE = 48;
+
+/**
+ * The horizontal room, in px on each side, a small avatar wearing an elaborate
+ * frame keeps clear so the art does not cover the name next to it. Zero for no
+ * frame, a classic ring, a tiny avatar (ring only) and a large avatar (a
+ * profile picture, which has its own space around it).
+ */
+export function avatarFrameRoom(frame: string | null | undefined, outerSize: number): number {
+  if (!isAvatarFrame(frame) || !isArtFrame(frame)) return 0;
+  if (outerSize < ART_FRAME_MIN_SIZE || outerSize >= ART_FRAME_ROOM_BELOW) return 0;
+  return Math.round(outerSize / 2);
+}
 
 /**
  * The decorative frame itself. Classic frames are CSS rings
@@ -56,15 +84,16 @@ const ART_FRAME_MIN_SIZE = 48;
  * (`avatarFrameArt.tsx`). Either way it is absolutely positioned around the
  * avatar box, so it never changes the layout around it.
  */
-export function AvatarFrameOverlay({ frame, size }: { frame: AvatarFrame; size: number }) {
+export function AvatarFrameOverlay({ frame, size, motion = 'always' }: { frame: AvatarFrame; size: number; motion?: 'always' | 'hover' }) {
   if (isArtFrame(frame)) {
-    if (size >= ART_FRAME_MIN_SIZE) return <AvatarFrameArt frame={frame} />;
+    if (size >= ART_FRAME_MIN_SIZE) return <AvatarFrameArt frame={frame} motion={motion} />;
     return (
       <span
         aria-hidden="true"
         className="af"
         data-accent=""
         data-small=""
+        data-motion={motion}
         style={{ '--af-w': `${avatarFrameWidth(size)}px`, '--af-accent': ART_FRAME_ACCENTS[frame] } as React.CSSProperties}
       />
     );
@@ -74,7 +103,8 @@ export function AvatarFrameOverlay({ frame, size }: { frame: AvatarFrame; size: 
       aria-hidden="true"
       className="af"
       data-frame={frame}
-      data-small={size < ART_FRAME_MIN_SIZE ? '' : undefined}
+      data-small={size < CLASSIC_FULL_MIN_SIZE ? '' : undefined}
+      data-motion={motion}
       style={{ '--af-w': `${avatarFrameWidth(size)}px` } as React.CSSProperties}
     />
   );
@@ -112,7 +142,7 @@ function getDotMetrics(avatarSize: number, ringWidth: number = 0) {
   return { dot, gap, inset: avatarInset + ringWidth };
 }
 
-export function Avatar({ src, name, size = 40, status, className = '', onClick, user, userId, ring, avatarColor, palette = 'user', animate = false, frameStatus, frame }: AvatarProps) {
+export function Avatar({ src, name, size = 40, status, className = '', onClick, user, userId, ring, avatarColor, palette = 'user', animate = false, frameStatus, frame, frameMotion = 'always' }: AvatarProps) {
   const imageUrl = src ? ((src.startsWith('http') || src.startsWith('blob:') || src.startsWith('data:') || src.startsWith('/')) ? src : `/api/uploads/${src}`) : null;
   const displayedSrc = useStaticAvatar(imageUrl, animate || palette === 'space');
   const initials = name.charAt(0).toUpperCase();
@@ -126,6 +156,7 @@ export function Avatar({ src, name, size = 40, status, className = '', onClick, 
 
   const ringWidth = ring?.width ?? 0;
   const outerSize = size + ringWidth * 2;
+  const room = avatarFrameRoom(activeFrame, outerSize);
 
   // Only compute mask when status dot is visible
   const cutoutMask = status ? buildCutoutMask(size, ringWidth) : undefined;
@@ -140,7 +171,7 @@ export function Avatar({ src, name, size = 40, status, className = '', onClick, 
       data-avatar
       data-frame-status={frameStatus ?? undefined}
       className={`relative inline-flex flex-shrink-0 ${onClick ? 'cursor-pointer' : ''} ${className}`}
-      style={{ width: outerSize, height: outerSize }}
+      style={{ width: outerSize, height: outerSize, ...(room > 0 ? { marginLeft: room, marginRight: room } : undefined) }}
       onClick={onClick}
     >
       {/* Inner masked circle — ring background + avatar content */}
@@ -176,7 +207,7 @@ export function Avatar({ src, name, size = 40, status, className = '', onClick, 
           {initials}
         </div>
       </div>
-      {activeFrame && <AvatarFrameOverlay frame={activeFrame} size={outerSize} />}
+      {activeFrame && <AvatarFrameOverlay frame={activeFrame} size={outerSize} motion={frameMotion} />}
       {/* Status dot — outside the masked div so it isn't clipped */}
       {status && (
         <span

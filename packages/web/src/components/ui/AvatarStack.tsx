@@ -136,6 +136,7 @@ function AvatarTile({
         size={innerSize}
         userId={canonical.homeUserId ?? canonical.id}
         user={canonical}
+        frame={null}
       />
     </div>
   );

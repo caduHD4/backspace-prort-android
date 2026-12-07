@@ -70,12 +70,14 @@ function MemberSidebarRow({
       tabIndex={0}
       aria-haspopup="menu"
       data-context-menu
+      data-avatar-row=""
       className={rowClass}
     >
       <Avatar
         src={canonical.avatar}
         name={displayName}
         size={32}
+        frameMotion="hover"
         status={isOffline ? 'offline' : canonical.status}
         className={isOffline ? 'opacity-60' : undefined}
         user={canonical}

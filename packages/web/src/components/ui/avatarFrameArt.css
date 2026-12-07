@@ -366,6 +366,18 @@
 }
 .afa .k-dropout { animation: afa-dropout var(--d) steps(1, end) var(--dl) infinite; }
 
+/* Frames in lists of people: still until the avatar or its row is hovered. */
+.afa[data-motion='hover'],
+.afa[data-motion='hover'] * {
+  animation-play-state: paused !important;
+}
+[data-avatar-row]:hover .afa[data-motion='hover'],
+[data-avatar-row]:hover .afa[data-motion='hover'] *,
+[data-avatar]:hover .afa[data-motion='hover'],
+[data-avatar]:hover .afa[data-motion='hover'] * {
+  animation-play-state: running !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .afa [class*='k-'] {
     animation: none !important;

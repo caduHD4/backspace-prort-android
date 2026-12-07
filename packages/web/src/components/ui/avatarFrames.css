@@ -50,6 +50,21 @@
   display: none;
 }
 
+/* Frames in lists of people: still until the avatar or its row is hovered. */
+.af[data-motion='hover'],
+.af[data-motion='hover']::before,
+.af[data-motion='hover']::after {
+  animation-play-state: paused;
+}
+[data-avatar-row]:hover .af[data-motion='hover'],
+[data-avatar-row]:hover .af[data-motion='hover']::before,
+[data-avatar-row]:hover .af[data-motion='hover']::after,
+[data-avatar]:hover .af[data-motion='hover'],
+[data-avatar]:hover .af[data-motion='hover']::before,
+[data-avatar]:hover .af[data-motion='hover']::after {
+  animation-play-state: running;
+}
+
 @keyframes af-spin { to { transform: rotate(360deg); } }
 @keyframes af-spin-rev { to { transform: rotate(-360deg); } }
 @keyframes af-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
