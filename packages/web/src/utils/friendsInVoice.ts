@@ -16,14 +16,17 @@ export function groupFriendsInVoice(friends: readonly TaggedFriend[], voiceUsers
     if (!space) continue;
     const seen = new Set<string>();
     const members: TaggedFriend[] = [];
+    // Each friend's id on the channel's instance, the id its voice state and
+    // stream previews are keyed by (a friend's row may carry another one).
+    const channelUserIds: string[] = [];
     for (const id of ids) {
       const friend = friendsByRow.get(`${deliveringHost(channel.origin)}:${id}`);
       if (!friend) continue;
       const key = userKey(friend, friend._instanceOrigin);
       if (seen.has(key)) continue;
-      seen.add(key); members.push(friend);
+      seen.add(key); members.push(friend); channelUserIds.push(id);
     }
-    if (members.length) groups.push({ channelId, channelName: channel.name, space, friends: members });
+    if (members.length) groups.push({ channelId, channelName: channel.name, space, friends: members, channelUserIds });
   }
   return groups.sort((a, b) => a.space.name.localeCompare(b.space.name) || a.channelName.localeCompare(b.channelName));
 }

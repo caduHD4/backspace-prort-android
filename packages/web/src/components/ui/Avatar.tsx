@@ -3,7 +3,7 @@ import { isAvatarFrame, type AvatarFrame, type User } from '@backspace/shared';
 import { getAvatarGradient, getSpaceGradient } from '../../utils/gradients';
 import { useStaticAvatar } from '../../utils/staticAvatar';
 import { PresenceIndicator } from './PresenceIndicator';
-import { AvatarFrameArt, ART_FRAME_ACCENTS, isArtFrame } from './avatarFrameArt';
+import { AvatarFrameArt, isArtFrame } from './avatarFrameArt';
 import './avatarFrames.css';
 
 interface AvatarProps {
@@ -50,53 +50,29 @@ export function avatarFrameWidth(size: number): number {
 }
 
 /**
- * Below this outer size an elaborate frame's art is not drawn: it would be
- * smaller than a thumbnail. A plain ring in its accent colour is drawn
- * instead. Above it the whole scene is drawn, whatever the surface.
+ * Below this outer size an elaborate frame is not drawn at all. Its art spans
+ * twice the avatar, so in a list row or a message gutter it either lands on
+ * the text beside it or has to push that text sideways, which breaks the
+ * column every other row lines up on; and a plain ring in its accent colour
+ * read as a speaking indicator. Those surfaces show the picture alone, and
+ * the frame is seen where the avatar is large: the profile card and modal,
+ * camera-off voice tiles, the picker.
  */
-const ART_FRAME_MIN_SIZE = 24;
-
-/**
- * Below this outer size the avatar sits in a list row or a message gutter,
- * where the art (it spans twice the avatar) would land on the text beside it.
- * Such an avatar makes room for it instead; see `avatarFrameRoom`.
- */
-const ART_FRAME_ROOM_BELOW = 48;
+const ART_FRAME_MIN_SIZE = 48;
 
 /** Below this outer size a classic ring drops its decorative second layer. */
 const CLASSIC_FULL_MIN_SIZE = 48;
 
 /**
- * The horizontal room, in px on each side, a small avatar wearing an elaborate
- * frame keeps clear so the art does not cover the name next to it. Zero for no
- * frame, a classic ring, a tiny avatar (ring only) and a large avatar (a
- * profile picture, which has its own space around it).
- */
-export function avatarFrameRoom(frame: string | null | undefined, outerSize: number): number {
-  if (!isAvatarFrame(frame) || !isArtFrame(frame)) return 0;
-  if (outerSize < ART_FRAME_MIN_SIZE || outerSize >= ART_FRAME_ROOM_BELOW) return 0;
-  return Math.round(outerSize / 2);
-}
-
-/**
  * The decorative frame itself. Classic frames are CSS rings
  * (`avatarFrames.css`); elaborate ones are SVG scenes twice the avatar's size
- * (`avatarFrameArt.tsx`). Either way it is absolutely positioned around the
- * avatar box, so it never changes the layout around it.
+ * (`avatarFrameArt.tsx`), drawn only from `ART_FRAME_MIN_SIZE` up. Either
+ * way it is absolutely positioned around the avatar box, so it never changes
+ * the layout around it.
  */
 export function AvatarFrameOverlay({ frame, size, motion = 'always' }: { frame: AvatarFrame; size: number; motion?: 'always' | 'hover' }) {
   if (isArtFrame(frame)) {
-    if (size >= ART_FRAME_MIN_SIZE) return <AvatarFrameArt frame={frame} motion={motion} />;
-    return (
-      <span
-        aria-hidden="true"
-        className="af"
-        data-accent=""
-        data-small=""
-        data-motion={motion}
-        style={{ '--af-w': `${avatarFrameWidth(size)}px`, '--af-accent': ART_FRAME_ACCENTS[frame] } as React.CSSProperties}
-      />
-    );
+    return size >= ART_FRAME_MIN_SIZE ? <AvatarFrameArt frame={frame} motion={motion} /> : null;
   }
   return (
     <span
@@ -156,7 +132,6 @@ export function Avatar({ src, name, size = 40, status, className = '', onClick, 
 
   const ringWidth = ring?.width ?? 0;
   const outerSize = size + ringWidth * 2;
-  const room = avatarFrameRoom(activeFrame, outerSize);
 
   // Only compute mask when status dot is visible
   const cutoutMask = status ? buildCutoutMask(size, ringWidth) : undefined;
@@ -171,7 +146,7 @@ export function Avatar({ src, name, size = 40, status, className = '', onClick, 
       data-avatar
       data-frame-status={frameStatus ?? undefined}
       className={`relative inline-flex flex-shrink-0 ${onClick ? 'cursor-pointer' : ''} ${className}`}
-      style={{ width: outerSize, height: outerSize, ...(room > 0 ? { marginLeft: room, marginRight: room } : undefined) }}
+      style={{ width: outerSize, height: outerSize }}
       onClick={onClick}
     >
       {/* Inner masked circle — ring background + avatar content */}

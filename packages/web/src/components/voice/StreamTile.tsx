@@ -4,6 +4,7 @@ import { userSocialMenuItems } from '../layout/memberMenu/memberSocialActions';
 import { useStreamFullscreen } from '../../hooks/useStreamFullscreen';
 import { useStreamPreviews } from '../../utils/streamPreviews';
 import { StreamLiveBadge } from './StreamLiveBadge';
+import { streamsOnlyMenuItem } from './voiceMenuItems';
 import React, { useRef, useEffect, useLayoutEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatters } from '../../i18n/formatters';
@@ -566,6 +567,8 @@ export function StreamTile({ tile, large, stats, borderless = false, chromeRevea
           render: () => React.createElement(StreamAttenuationItem),
         });
       }
+
+      items.push({ key: 'grid-sep', type: 'separator' }, streamsOnlyMenuItem());
 
       openContextMenu({ x: e.clientX, y: e.clientY }, items);
     },

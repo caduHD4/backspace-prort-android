@@ -124,3 +124,18 @@ describe('buildVoiceModMenuItems role hierarchy', () => {
     expect(keysFor('senior')).toEqual(expect.arrayContaining(['space-mute', 'space-deafen', 'disconnect', 'move-to']));
   });
 });
+
+describe('streamsOnlyMenuItem', () => {
+  it('is the grid switch every tile menu ends with, bound to the store', async () => {
+    const { streamsOnlyMenuItem } = await import('./voiceMenuItems');
+    const { useVoiceStore } = await import('../../stores/voiceStore');
+    useVoiceStore.getState().setStreamsOnly(false);
+    const item = streamsOnlyMenuItem();
+    if (item.type !== 'checkbox') throw new Error('Expected a checkbox');
+    expect(item.getChecked()).toBe(false);
+    item.onChange(true);
+    expect(useVoiceStore.getState().streamsOnly).toBe(true);
+    expect(item.getChecked()).toBe(true);
+    item.onChange(false);
+  });
+});

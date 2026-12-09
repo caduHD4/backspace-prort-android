@@ -135,7 +135,7 @@ export function VoiceUserRow({
         )}
         {/* Screen sharing LIVE badge */}
         {isScreenSharing && (
-          <StreamLiveBadge userId={userId} />
+          <StreamLiveBadge userId={userId} preview={false} />
         )}
         {/* Locally muted — volume X icon */}
         {isLocallyMuted && (

@@ -118,6 +118,24 @@ export function buildVoiceModMenuItems(targetUserId: string, channelId: string):
 // ── Shared custom menu item components ────────────────────────────────────
 
 /**
+ * The call grid's "Show only streams" switch. It belongs to the grid, not to
+ * one person, but a right click on a tile opens that tile's own menu and
+ * stops the event, so the switch is appended to every grid menu: the empty
+ * space around the tiles (`VoiceGrid`), a person tile (`VoiceUser`) and a
+ * stream tile (`StreamTile`).
+ */
+export function streamsOnlyMenuItem(): ContextMenuItem {
+  return {
+    key: 'streams-only',
+    type: 'checkbox',
+    label: i18n.t('voice:grid.streamsOnly'),
+    subscribe: useVoiceStore.subscribe,
+    getChecked: () => useVoiceStore.getState().streamsOnly,
+    onChange: (checked) => useVoiceStore.getState().setStreamsOnly(checked),
+  };
+}
+
+/**
  * Volume slider for a voice participant, used as a `custom` context menu item.
  * Must be a component (not a plain function) because it subscribes to store state.
  */

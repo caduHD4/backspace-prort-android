@@ -37,6 +37,8 @@ import type {
   JoinSpaceRequest,
   UpdateMemberRequest,
   LiveKitTokenResponse,
+  StreamPreviewUpload,
+  StreamPreviewsResponse,
   CreateDmRequest,
   AddDmMemberRequest,
   CreateGroupDmRequest,
@@ -373,6 +375,10 @@ export class BackspaceApiClient {
   readonly livekit: {
     token: (channelId: string) => Promise<LiveKitTokenResponse>;
     dmToken: (dmChannelId: string) => Promise<LiveKitTokenResponse>;
+    /** Hand the instance hosting `channelId` this sharer's latest preview frame (or withdraw it). */
+    putStreamPreview: (channelId: string, data: StreamPreviewUpload) => Promise<{ success: boolean }>;
+    /** The preview frames of everyone sharing in `channelId`, keyed by their id on that instance. */
+    streamPreviews: (channelId: string) => Promise<StreamPreviewsResponse>;
   };
 
   readonly settings: {
@@ -936,6 +942,10 @@ export class BackspaceApiClient {
         request<LiveKitTokenResponse>('POST', '/livekit/token', { channelId }),
       dmToken: (dmChannelId: string) =>
         request<LiveKitTokenResponse>('POST', '/livekit/token', { dmChannelId }),
+      putStreamPreview: (channelId, data) =>
+        request<{ success: boolean }>('PUT', `/channels/${encodeURIComponent(channelId)}/stream-preview`, data),
+      streamPreviews: (channelId) =>
+        request<StreamPreviewsResponse>('GET', `/channels/${encodeURIComponent(channelId)}/stream-previews`),
     };
 
     this.settings = {

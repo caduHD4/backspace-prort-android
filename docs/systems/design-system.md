@@ -488,7 +488,7 @@ The middle step matters: an inert picture on the preview card is a dead end that
 
 ### Avatar frames
 
-The frame a user wears (`users.avatarFrame`, an id from `AVATAR_FRAMES`) is drawn by `AvatarFrameOverlay` in `Avatar.tsx`, before the status dot so the dot paints on top. There are two families; the settings picker (`AvatarFramePicker`) shows them as two labelled groups.
+The frame a user wears (`users.avatarFrame`, an id from `AVATAR_FRAMES`) is drawn by `AvatarFrameOverlay` in `Avatar.tsx`, before the status dot so the dot paints on top. There are two families. Account settings shows the frame the profile holds in a card that opens the frame shop (`AvatarFrameShop`, a `Modal`): a fitting room with the picture at 96 px wearing the frame being looked at, and a shelf of every frame (tabs All, Classic, Elaborate) as cards with a 48 px sample, the name and a "Free" tag. Looking at a card only changes the fitting room; Equip hands the choice to the profile form, which saves it with the rest of the profile.
 
 | Family | Where | Contract |
 |---|---|---|
@@ -499,10 +499,10 @@ Rules for elaborate frames:
 - **Transform/opacity only, no filters.** CSS keyframes on SVG groups animating `transform` and `opacity`; no SVG filters, no CSS `filter`, no script loops. (Chromium still repaints an inline SVG whose children animate, so keep each scene lean: most are 35–70 nodes, the busiest about 115 counting gradient stops.) Glows are radial gradients (`RimGlow`). Animated parts carry `.p`, which places them through `--x/--y/--r/--s`; every keyframe starts with `var(--T)` so motion adds to the placement. Timing comes from `--d`/`--dl` (negative delays, so loops never sync).
 - **Ids are per instance.** Gradient, clip and `<use>` ids are prefixed with a sanitised `useId()`, so any number of avatars can share a page.
 - **Still pose.** Under `prefers-reduced-motion` every animation is dropped; each element's base placement and `opacity` attribute is the still image.
-- **Small avatars.** Below 24 px outer size (`ART_FRAME_MIN_SIZE`) a plain `.af` ring in the frame's accent colour (`ART_FRAME_ACCENTS`, `data-accent`) is drawn instead of the art. From 24 px up the whole scene is drawn. Between 24 and 48 px (list rows, message gutters) the art would land on the text beside it, so `Avatar` adds `avatarFrameRoom` (half its size) of horizontal margin on both sides when it wears an elaborate frame; `Message` widens its gutter by the same amount. Group-DM stack tiles pass `frame={null}` (group identity wins).
+- **Small avatars.** Below 48 px outer size (`ART_FRAME_MIN_SIZE`) an elaborate frame draws nothing: list rows (DM list, member list, Active now, voice rows) and message gutters show the picture alone. The art spans twice the avatar, so there it either covers the text beside it or, given horizontal room, pushes framed rows off the column unframed rows line up on; a plain accent-colour ring was tried before that and read as a speaking indicator. The frame is seen where the avatar is large (profile card and modal, camera-off voice tiles, the frame shop). Classic `.af` rings still draw at every size: they are absolutely positioned and never move layout. Group-DM stack tiles pass `frame={null}` (group identity wins).
 - **Text over art.** In the profile card and modal the name block is `relative`, so it paints above the art that hangs below the picture.
 - **Hover-only motion.** `Avatar`'s `frameMotion="hover"` (member list, Active now) pauses every frame animation (`animation-play-state`) until the avatar or its nearest `data-avatar-row` ancestor is hovered. Both families honour it (`data-motion` on `.af` / `.afa`).
-- **Containers.** The art extends up to half the avatar's size beyond each edge; a surface that shows framed avatars must not clip that area (the picker pads its elaborate tiles for this).
+- **Containers.** The art extends up to half the avatar's size beyond each edge; a surface that shows framed avatars must not clip that area (the frame shop pads its cards and fitting room for this).
 
 ### Floating placement
 

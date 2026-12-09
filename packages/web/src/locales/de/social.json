@@ -72,6 +72,8 @@
       "mutualSpaces": "Gemeinsame Spaces"
     },
     "aboutMe": "Über mich",
+    "editAboutMe": "Über mich bearbeiten",
+    "addAboutMe": "Erzähl etwas über dich",
     "roles": "Rollen",
     "memberSince": "Mitglied seit",
     "sendMessage": "Nachricht senden",
@@ -81,6 +83,7 @@
     "playingNow": "Spielt gerade"
   },
   "activity": {
+    "watchStream": "Beitreten, um die Übertragung von {{name}} anzusehen",
     "openSpace": "Zum Server",
     "joinChannel": "Kanal beitreten",
     "channelOptions": "Optionen für {{channel}}",

@@ -8,8 +8,11 @@ import { getCanonicalUserView } from '../../utils/userViewLookup';
 import { useSelfIdInChannel } from '../../utils/channelUser';
 import { useContextMenuStore, type ContextMenuItem } from '../../stores/contextMenuStore';
 import { buildVoiceModMenuItems, VolumeSliderItem } from './voiceMenuItems';
+import { memberRolesMenuItems } from '../layout/memberMenu/memberRolesMenu';
 import { VoiceUserRow } from './VoiceUserRow';
 import { WhisperHoldArea } from './WhisperHoldArea';
+import { StreamPreviewHoverCard } from './StreamPreviewCard';
+import { Tooltip } from '../ui/Tooltip';
 import { useTranslation } from 'react-i18next';
 import { useFormatters } from '../../i18n/formatters';
 import { useSharedSecondBeat } from '../../hooks/useSharedSecondBeat';
@@ -121,6 +124,7 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
         onClick: () => useUIStore.getState().openUserProfile(user, getChannelOrigin(channelId), anchor, 'right', spaceId ? { spaceId, userId } : undefined),
       }] : [];
       if (user) items.push(...userSocialMenuItems(user, getChannelOrigin(channelId)));
+      if (spaceId) items.push(...memberRolesMenuItems(spaceId, userId));
       // Build moderation items
       const modItems = buildVoiceModMenuItems(userId, channelId);
 
@@ -259,8 +263,15 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
             const isBeingDragged = userDrag?.isBeingDragged ?? false;
 
             return (
-              <div data-icon-motion="press"
+              // A sharer's row shows their stream's preview on hover, in the
+              // call or not (`StreamPreviewHoverCard`).
+              <Tooltip
                 key={userId}
+                position="right"
+                delay={350}
+                content={isScreenSharing ? <StreamPreviewHoverCard channelId={channelId} userId={userId} name={displayName} /> : null}
+              >
+              <div data-icon-motion="press"
                 className={`px-[10px] py-1 rounded-[6px] hover:bg-interactive-hover transition-colors ${
                   isDraggable ? 'cursor-grab active:cursor-grabbing' : ''
                 } ${isBeingDragged ? 'opacity-50' : ''}`}
@@ -299,6 +310,7 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
                 />
                 </WhisperHoldArea>
               </div>
+              </Tooltip>
             );
           })}
         </div>

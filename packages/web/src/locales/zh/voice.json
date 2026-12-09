@@ -80,6 +80,10 @@
     "expand": "展开聊天",
     "collapse": "收起聊天"
   },
+  "streamPreview": {
+    "unavailable": "暂无预览",
+    "label": "{{name}} 的直播"
+  },
   "badges": {
     "mutedNoPermission": "已静音（无发言权限）",
     "spaceMuted": "已被空间静音",
@@ -196,7 +200,7 @@
     "previewNormal": "正常",
     "previewBlurred": "模糊",
     "previewHidden": "无图像",
-    "previewHint": "设置观看前显示的缩略图，不改变直播视频。",
+    "previewHint": "设置观看前显示的缩略图，所有能看到该频道的人都能看到，无论是否在通话中。不会改变直播画面。",
     "title": "推流设置",
     "hostLimits": "限制由 {{host}} 设定",
     "resolution": "分辨率",

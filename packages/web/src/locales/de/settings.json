@@ -274,7 +274,26 @@
       "bio": {
         "label": "Über mich",
         "placeholder": "Erzähl der Welt etwas über dich…",
-        "counter": "{{used}}/{{max}}"
+        "counter": "{{used}}/{{max}}",
+        "write": "Schreiben",
+        "preview": "Vorschau",
+        "toolbar": "Formatierung",
+        "tools": {
+          "bold": "Fett",
+          "italic": "Kursiv",
+          "strike": "Durchgestrichen",
+          "code": "Code",
+          "link": "Link",
+          "list": "Liste",
+          "quote": "Zitat"
+        },
+        "placeholders": {
+          "text": "Text",
+          "link": "Linktext",
+          "code": "Code"
+        },
+        "emptyPreview": "Noch nichts zur Vorschau.",
+        "markdownHint": "Markdown wird unterstützt"
       },
       "avatarFrame": {
         "label": "Avatarrahmen",
@@ -282,6 +301,24 @@
         "groups": {
           "classic": "Klassisch",
           "elaborate": "Aufwendig"
+        },
+        "shop": {
+          "title": "Rahmen-Shop",
+          "subtitle": "Hier ist alles kostenlos. Probiere einen Rahmen an und lege ihn dann an.",
+          "open": "Shop öffnen",
+          "current": "Aktueller Rahmen",
+          "count_one": "{{count}} Rahmen im Shop",
+          "count_other": "{{count}} Rahmen im Shop",
+          "free": "Gratis",
+          "equip": "Anlegen",
+          "equipped": "Angelegt",
+          "remove": "Rahmen entfernen",
+          "saveHint": "Speichere dein Profil, um ihn zu übernehmen.",
+          "fittingRoom": "Anprobe",
+          "shelf": "Rahmen",
+          "tabs": {
+            "all": "Alle"
+          }
         },
         "names": {
           "neon": "Neon",

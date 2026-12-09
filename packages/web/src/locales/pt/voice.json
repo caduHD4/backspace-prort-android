@@ -82,6 +82,10 @@
     "expand": "Expandir chat",
     "collapse": "Recolher chat"
   },
+  "streamPreview": {
+    "unavailable": "Sem prévia ainda",
+    "label": "Transmissão de {{name}}"
+  },
   "badges": {
     "mutedNoPermission": "Silenciado (sem permissão para falar)",
     "spaceMuted": "Silenciado no espaço",
@@ -198,7 +202,7 @@
     "previewNormal": "Normal",
     "previewBlurred": "Desfocada",
     "previewHidden": "Sem imagem",
-    "previewHint": "Define a miniatura exibida antes de assistir. Não altera o vídeo da transmissão.",
+    "previewHint": "Define a miniatura exibida antes de assistir, para todos que podem ver o canal, estejam na call ou não. Não altera o vídeo da transmissão.",
     "title": "Configurações da transmissão",
     "hostLimits": "Limites definidos por {{host}}",
     "resolution": "Resolução",

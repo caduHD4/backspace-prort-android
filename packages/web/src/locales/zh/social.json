@@ -70,6 +70,8 @@
       "mutualSpaces": "共同空间"
     },
     "aboutMe": "关于我",
+    "editAboutMe": "编辑关于我",
+    "addAboutMe": "添加一些关于你的介绍",
     "roles": "身份组",
     "memberSince": "注册时间",
     "sendMessage": "发送消息",
@@ -79,6 +81,7 @@
     "playingNow": "正在玩"
   },
   "activity": {
+    "watchStream": "加入并观看 {{name}} 的直播",
     "openSpace": "打开服务器",
     "joinChannel": "加入频道",
     "channelOptions": "{{channel}}的选项",

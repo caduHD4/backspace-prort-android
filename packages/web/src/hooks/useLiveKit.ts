@@ -956,6 +956,11 @@ export function useLiveKit() {
         subscribe: (change) => useVoiceStore.subscribe((state, previous) => {
           if (state.screenShareConfig.previewMode !== previous.screenShareConfig.previewMode) change();
         }),
+        // Space channels relay the frame through their instance so people
+        // outside the call can see it; a DM call's screen stays in the call.
+        relay: isDm || hostOrigin === null
+          ? undefined
+          : (preview) => getApiForOrigin(getChannelOrigin(channelId)).livekit.putStreamPreview(channelId, preview),
       }));
       // This room's own tracker. Its handlers use it directly, and act only
       // while the room is current: a replaced room's late events belong to

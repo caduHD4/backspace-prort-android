@@ -220,7 +220,9 @@ describe('UserProfilePopout', () => {
     );
 
     expect(getByText('praying 🙏')).toBeInTheDocument();
-    // Inline code stays literal: the bio shows what was typed between the backticks.
-    expect(getByText('-Catholic 🇻🇦 ☦️ and :smile:')).toBeInTheDocument();
+    // Inline code stays literal (the bio shows what was typed between the
+    // backticks) and is set as code.
+    expect(getByText((_, element) => element?.tagName === 'P' && element.textContent === '-Catholic 🇻🇦 ☦️ and :smile:')).toBeInTheDocument();
+    expect(getByText(':smile:').tagName).toBe('CODE');
   });
 });

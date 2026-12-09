@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import { Room, RoomEvent, Track, type RemoteParticipant, type TrackPublication } from 'livekit-client';
+import { isStreamPreviewImage, isStreamPreviewMode, STREAM_PREVIEW_MAX_IMAGE_LENGTH, type StreamPreviewMode, type StreamPreviewUpload } from '@backspace/shared';
 
 const TOPIC = 'backspace.stream-preview.v1';
 export const PREVIEW_INTERVAL = 30_000;
 const MAX_PACKET = 14_000;
-export type StreamPreviewMode = 'normal' | 'blurred' | 'hidden';
+export type { StreamPreviewMode };
 interface Preview { trackSid: string; image: string; mode: StreamPreviewMode; receivedAt: number }
 export const useStreamPreviews = create<{ room: Room | null; images: Record<string, Preview>; identities: Record<string, string> }>(() => ({ room: null, images: {}, identities: {} }));
 
@@ -13,15 +14,28 @@ export function parseStreamPreview(payload: Uint8Array): { trackSid: string; ima
   try {
     const value = JSON.parse(new TextDecoder().decode(payload));
     if (value?.type !== TOPIC || typeof value.trackSid !== 'string' || value.trackSid.length > 128
-      || (value.image !== null && (typeof value.image !== 'string' || !/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(value.image)))
-      || !['normal', 'blurred', 'hidden'].includes(value.mode ?? 'normal')
+      || (value.image !== null && !isStreamPreviewImage(value.image))
+      || !isStreamPreviewMode(value.mode ?? 'normal')
       || (value.mode === 'hidden' && value.image !== null)) return null;
     return { trackSid: value.trackSid, image: value.image, mode: value.mode ?? 'normal' };
   } catch { return null; }
 }
 
+interface StreamPreviewOptions {
+  getMode: () => StreamPreviewMode;
+  subscribe: (change: () => void) => () => void;
+  /**
+   * Hands the local share's frame to the instance hosting the voice channel,
+   * for people outside the call (`useOutsideStreamPreviews`); `image: null`
+   * withdraws it. Space channels only: a DM call passes none. With a relay
+   * the frame is taken even while nobody else is in the room, since someone
+   * outside it may be looking.
+   */
+  relay?: (preview: StreamPreviewUpload) => Promise<unknown>;
+}
+
 /** Small still images over room-scoped data, never a video/audio subscription. */
-export function startStreamPreviews(room: Room, options?: { getMode: () => StreamPreviewMode; subscribe: (change: () => void) => () => void }): () => void {
+export function startStreamPreviews(room: Room, options?: StreamPreviewOptions): () => void {
   useStreamPreviews.setState({ room, images: {}, identities: {} });
   let video: HTMLVideoElement | null = null;
   let trackId = '';
@@ -30,6 +44,16 @@ export function startStreamPreviews(room: Room, options?: { getMode: () => Strea
   let busy = false;
   let mode = options?.getMode() ?? 'normal';
   let revision = 0;
+  const relay = options?.relay;
+  /** What the relay last holds: a frame, or nothing. Saves repeated withdrawals. */
+  let relayHolds = false;
+  const relayFrame = (preview: StreamPreviewUpload) => {
+    if (!relay) return;
+    relayHolds = preview.image !== null;
+    // A thumbnail must never interrupt the share; a refused frame is retried on the next interval.
+    void relay(preview).catch(() => undefined);
+  };
+  const withdrawRelay = () => { if (relayHolds) relayFrame({ image: null, mode }); };
   const current = () => !stopped && useStreamPreviews.getState().room === room;
   const remove = (identity: string) => {
     if (!current()) return;
@@ -45,14 +69,14 @@ export function startStreamPreviews(room: Room, options?: { getMode: () => Strea
   const detach = () => { clearTimeout(frameTimeout); frameTimeout = undefined; if (video) { video.onloadeddata = null; video.pause(); video.srcObject = null; video = null; } trackId = ''; };
   const capture = async () => {
     if (!current() || busy) return;
-    if (room.remoteParticipants?.size === 0) { detach(); return; }
+    if (room.remoteParticipants?.size === 0 && !relay) { detach(); return; }
     const publication = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
     const track = publication?.track?.mediaStreamTrack;
     if (!track || track.readyState !== 'live' || publication.isMuted) {
-      detach(); remove(room.localParticipant.identity); return;
+      detach(); remove(room.localParticipant.identity); withdrawRelay(); return;
     }
     const capturedRevision = revision;
-    if (mode === 'hidden') { detach(); remove(room.localParticipant.identity); return; }
+    if (mode === 'hidden') { detach(); remove(room.localParticipant.identity); withdrawRelay(); return; }
     busy = true;
     try {
       if (!video || trackId !== track.id) {
@@ -79,16 +103,17 @@ export function startStreamPreviews(room: Room, options?: { getMode: () => Strea
         if (mode === 'blurred' && context.filter !== 'blur(16px)') return;
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         image = canvas.toDataURL('image/webp', 0.45);
-        if (image.length <= 12_000) break;
+        if (image.length <= STREAM_PREVIEW_MAX_IMAGE_LENGTH) break;
       }
-      if (!current() || capturedRevision !== revision || image.length > 12_000 || room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.trackSid !== publication.trackSid) return;
+      if (!current() || capturedRevision !== revision || image.length > STREAM_PREVIEW_MAX_IMAGE_LENGTH || room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.trackSid !== publication.trackSid) return;
       // Only sample one frame; never play this full-rate track between samples.
       detach();
       const preview = { trackSid: publication.trackSid, image, mode };
       const payload = new TextEncoder().encode(JSON.stringify({ type: TOPIC, ...preview }));
       if (payload.byteLength > MAX_PACKET) return;
       put(room.localParticipant.identity, preview);
-      await room.localParticipant.publishData(payload, { reliable: true, topic: TOPIC });
+      relayFrame({ image, mode });
+      if (room.remoteParticipants?.size !== 0) await room.localParticipant.publishData(payload, { reliable: true, topic: TOPIC });
     } catch { /* A thumbnail must never interrupt the actual share. */ }
     finally { if (video?.videoWidth) detach(); busy = false; if (capturedRevision !== revision) void capture(); }
   };
@@ -104,10 +129,10 @@ export function startStreamPreviews(room: Room, options?: { getMode: () => Strea
   const unpublished = (publication: TrackPublication, participant: { identity: string }) => {
     if (publication.source === Track.Source.ScreenShare) {
       remove(participant.identity);
-      if (participant.identity === room.localParticipant.identity) detach();
+      if (participant.identity === room.localParticipant.identity) { detach(); withdrawRelay(); }
     }
   };
-  const left = (participant: RemoteParticipant) => { remove(participant.identity); if (room.remoteParticipants?.size === 0) detach(); };
+  const left = (participant: RemoteParticipant) => { remove(participant.identity); if (room.remoteParticipants?.size === 0 && !relay) detach(); };
   const peerJoined = (participant: RemoteParticipant) => {
     const preview = useStreamPreviews.getState().images[room.localParticipant.identity];
     if (!current()) return;
@@ -121,6 +146,8 @@ export function startStreamPreviews(room: Room, options?: { getMode: () => Strea
     mode = next; revision++;
     remove(room.localParticipant.identity);
     if (mode === 'hidden') detach();
+    // The relayed frame was taken in the old mode: withdraw it before the next one.
+    withdrawRelay();
     const publication = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
     if (publication) {
       // Withdraw the previous thumbnail immediately, including when capture is busy.
@@ -144,6 +171,9 @@ export function startStreamPreviews(room: Room, options?: { getMode: () => Strea
   room.on(RoomEvent.ParticipantDisconnected, left);
   room.on(RoomEvent.ParticipantConnected, peerJoined);
   const cleanup = () => {
+    // Leaving voice clears the frame on the server too; this covers a room
+    // replaced while the share's channel stays the same.
+    withdrawRelay();
     stopped = true; unsubscribeMode?.(); clearInterval(timer); detach();
     room.off(RoomEvent.DataReceived, received);
     room.off(RoomEvent.LocalTrackPublished, capture);

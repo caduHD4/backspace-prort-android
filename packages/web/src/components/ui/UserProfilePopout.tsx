@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import type { User } from '@backspace/shared';
 import { Avatar } from '../ui/Avatar';
 import { Username } from '../ui/Username';
-import { ProfileBio } from './ProfileBio';
+import { ProfileAboutMe } from './ProfileAboutMe';
 import { useSpaceStore } from '../../stores/spaceStore';
 import { api } from '../../api/client';
 import { useSelfIdentity } from '../../stores/authStore';
@@ -210,15 +210,10 @@ export function UserProfilePopout({ user: propUser, origin, onClose, anchor, pla
         <ProfileActivities activities={activities} skipCustom={!!user.customStatus} />
 
         {/* Bio */}
-        {user.bio && (
+        {(user.bio || isYou) && (
           <>
             <div className="border-t border-wash/[0.06] my-3" />
-            <div>
-              <span className="text-ui-caption uppercase tracking-wide font-semibold text-txt-tertiary">
-                {t('social:profile.aboutMe')}
-              </span>
-              <ProfileBio bio={user.bio} />
-            </div>
+            <ProfileAboutMe bio={user.bio} isYou={isYou} />
           </>
         )}
 

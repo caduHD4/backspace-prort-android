@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { ProfileAvatar } from '../ui/ProfileAvatar';
 import { useVoiceStore } from '../../stores/voiceStore';
 import { useContextMenuStore, type ContextMenuItem } from '../../stores/contextMenuStore';
-import { buildVoiceModMenuItems, VolumeSliderItem } from './voiceMenuItems';
+import { buildVoiceModMenuItems, streamsOnlyMenuItem, VolumeSliderItem } from './voiceMenuItems';
+import { memberRolesMenuItems } from '../layout/memberMenu/memberRolesMenu';
 import { useSpaceStore } from '../../stores/spaceStore';
 import { useVoiceParticipantMeta } from '../../hooks/useVoiceParticipantMeta';
 import { getActiveRoom, setCameraSubscription } from '../../hooks/useLiveKit';
@@ -83,7 +84,10 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
       // Build moderation items
       const modItems = channelId ? buildVoiceModMenuItems(targetUserId, channelId) : [];
 
-      const items: ContextMenuItem[] = [...modItems, ...(user ? userSocialMenuItems(user, userOrigin) : [])];
+      // A space call: the person's roles in that space, when it is the one on screen.
+      const callSpaceId = channelId ? useSpaceStore.getState().channelToSpaceMap.get(channelId) : undefined;
+      const roleItems = callSpaceId ? memberRolesMenuItems(callSpaceId, targetUserId) : [];
+      const items: ContextMenuItem[] = [...modItems, ...(user ? userSocialMenuItems(user, userOrigin) : []), ...roleItems];
 
       // Separator after mod items
       if (modItems.length > 0) {
@@ -141,6 +145,8 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
         type: 'custom',
         render: () => React.createElement(VolumeSliderItem, { userId: targetUserId }),
       });
+
+      items.push({ key: 'grid-sep', type: 'separator' }, streamsOnlyMenuItem());
 
       openContextMenu({ x: e.clientX, y: e.clientY }, items);
     },

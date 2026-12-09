@@ -9,8 +9,44 @@ import { useContextMenuStore } from '../../stores/contextMenuStore';
 import { joinVoiceChannel } from '../../utils/voice';
 import { resolveAssetUrl } from '../../utils/assetUrls';
 import type { groupFriendsInVoice } from '../../utils/friendsInVoice';
+import { StreamPreviewImage } from '../voice/StreamPreviewCard';
+import { parseFederatedUsername } from '../../utils/identity';
 
 type VoiceGroup = ReturnType<typeof groupFriendsInVoice>[number];
+
+/** At most this many friends' streams are previewed in one card; the panel is narrow. */
+const MAX_STREAM_PREVIEWS = 3;
+
+/**
+ * Previews of the friends in this channel who are sharing their screen, read
+ * from the channel's instance while the card is on screen. Clicking one joins
+ * the channel, where the stream can be watched.
+ */
+function FriendStreamPreviews({ group, onWatch }: { group: VoiceGroup; onWatch: () => void }) {
+  const { t } = useTranslation(['social', 'voice']);
+  const voiceUserStates = useVoiceStore((s) => s.voiceUserStates);
+  const sharers = group.friends
+    .map((friend, index) => ({ friend, userId: group.channelUserIds[index] }))
+    .filter((entry): entry is { friend: VoiceGroup['friends'][number]; userId: string } =>
+      !!entry.userId && voiceUserStates.get(entry.userId)?.isScreenSharing === true)
+    .slice(0, MAX_STREAM_PREVIEWS);
+  if (sharers.length === 0) return null;
+  return <div className="mt-1 space-y-2">
+    {sharers.map(({ friend, userId }) => {
+      const name = friend.displayName ?? parseFederatedUsername(friend.username).baseName;
+      return <button key={userId} data-icon-motion="press" type="button" onClick={onWatch}
+        aria-label={t('social:activity.watchStream', { name })} title={t('social:activity.watchStream', { name })}
+        className="block w-full rounded-lg p-1 text-left hover:bg-interactive-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary">
+        <StreamPreviewImage channelId={group.channelId} userId={userId} name={name} />
+        <span className="mt-1.5 flex min-w-0 items-center gap-1.5">
+          <span className="flex-shrink-0 rounded bg-accent-rose px-1 text-[9px] font-bold leading-[14px] text-white">{t('voice:badges.live')}</span>
+          <span className="truncate text-ui-caption font-medium text-txt-primary">{name}</span>
+        </span>
+      </button>;
+    })}
+  </div>;
+}
+
 export function FriendsVoiceCard({ group, children }: { group: VoiceGroup; children: ReactNode }) {
   const { t } = useTranslation('social');
   const navigate = useNavigate();
@@ -42,5 +78,6 @@ export function FriendsVoiceCard({ group, children }: { group: VoiceGroup; child
       </span>
       <span className="flex flex-wrap items-center gap-1 pt-2">{children}</span>
     </button>
+    <FriendStreamPreviews group={group} onWatch={enterChannel} />
   </div>;
 }

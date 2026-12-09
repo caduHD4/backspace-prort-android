@@ -76,6 +76,8 @@
       "mutualSpaces": "Общие пространства"
     },
     "aboutMe": "Обо мне",
+    "editAboutMe": "Изменить «Обо мне»",
+    "addAboutMe": "Расскажите о себе",
     "roles": "Роли",
     "memberSince": "Участник с",
     "sendMessage": "Написать сообщение",
@@ -85,6 +87,7 @@
     "playingNow": "Сейчас играет"
   },
   "activity": {
+    "watchStream": "Присоединиться и смотреть трансляцию {{name}}",
     "openSpace": "Открыть сервер",
     "joinChannel": "Войти в канал",
     "channelOptions": "Действия для {{channel}}",

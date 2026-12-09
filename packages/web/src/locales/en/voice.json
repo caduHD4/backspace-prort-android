@@ -81,6 +81,10 @@
     "expand": "Expand chat",
     "collapse": "Collapse chat"
   },
+  "streamPreview": {
+    "unavailable": "No preview yet",
+    "label": "{{name}}'s stream"
+  },
   "badges": {
     "mutedNoPermission": "Muted (No Speak Permission)",
     "spaceMuted": "Space Muted",
@@ -197,7 +201,7 @@
     "previewNormal": "Normal",
     "previewBlurred": "Blurred",
     "previewHidden": "No image",
-    "previewHint": "Controls the thumbnail shown before watching. Does not change the stream video.",
+    "previewHint": "Sets the thumbnail shown before watching, to everyone who can see the channel, in the call or not. Does not change the stream's video.",
     "title": "Stream Settings",
     "hostLimits": "Limits set by {{host}}",
     "resolution": "Resolution",

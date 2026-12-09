@@ -274,7 +274,26 @@
       "bio": {
         "label": "About Me",
         "placeholder": "Tell the world about yourself…",
-        "counter": "{{used}}/{{max}}"
+        "counter": "{{used}}/{{max}}",
+        "write": "Write",
+        "preview": "Preview",
+        "toolbar": "Formatting",
+        "tools": {
+          "bold": "Bold",
+          "italic": "Italic",
+          "strike": "Strikethrough",
+          "code": "Code",
+          "link": "Link",
+          "list": "List",
+          "quote": "Quote"
+        },
+        "placeholders": {
+          "text": "text",
+          "link": "link text",
+          "code": "code"
+        },
+        "emptyPreview": "Nothing to preview yet.",
+        "markdownHint": "Markdown supported"
       },
       "avatarFrame": {
         "label": "Avatar Frame",
@@ -282,6 +301,24 @@
         "groups": {
           "classic": "Classic",
           "elaborate": "Elaborate"
+        },
+        "shop": {
+          "title": "Frame shop",
+          "subtitle": "Everything here is free. Try a frame on, then equip it.",
+          "open": "Open shop",
+          "current": "Current frame",
+          "count_one": "{{count}} frame in the shop",
+          "count_other": "{{count}} frames in the shop",
+          "free": "Free",
+          "equip": "Equip",
+          "equipped": "Equipped",
+          "remove": "Take frame off",
+          "saveHint": "Save your profile to apply it.",
+          "fittingRoom": "Fitting room",
+          "shelf": "Frames",
+          "tabs": {
+            "all": "All"
+          }
         },
         "names": {
           "neon": "Neon",

@@ -394,6 +394,13 @@ POST /livekit/token  { channelId | dmChannelId } → { token, url }
 ```
 Permissions checked: CONNECT, SPEAK, STREAM (space channels). DM calls: always full grants.
 
+### Stream previews (`routes/streamPreviews.ts`) — auth required
+```
+PUT /channels/:channelId/stream-preview   { image: string | null, mode: 'normal' | 'blurred' | 'hidden' } → { success: true }
+GET /channels/:channelId/stream-previews  → { previews: Record<userId, { image, mode, updatedAt }> }
+```
+Space voice channels only (anything else: 404 `channel_not_found`). `PUT` is the sharer handing its latest preview frame to the instance for people outside the call: the caller must be in that channel's room (403 `forbidden`) and hold STREAM there; `image` is a base64 WebP data URL of at most 12 000 characters (`isStreamPreviewImage`), `null` withdraws, and `hidden` must carry `null` (400 `validation_failed`). One frame per sharer and mode per 5 s (429 `rate_limited`). `GET` needs VIEW_CHANNEL (otherwise 404 `channel_not_found`) and returns the frames of the sharers currently in the room with `isScreenSharing` set, at most 75 s old, keyed by their id on this instance; `Cache-Control: no-store`. Kept in memory only. See voice.md, "Stream previews".
+
 ## Instance (`routes/instance.ts`) — public
 ```
 GET /instance/info → { name, version, registrationOpen, federatedRegistrationOpen, instanceId, sourceCodeUrl, commit, directoryConfigured, directoryAvailable, directoryEnabled, supportCardEnabled }

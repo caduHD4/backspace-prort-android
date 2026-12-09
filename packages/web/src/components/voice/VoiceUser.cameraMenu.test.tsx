@@ -10,7 +10,7 @@ vi.mock('../../audio/AudioManager', () => ({ AudioManager: { getInstance: () => 
 vi.mock('../../hooks/useLiveKit', () => ({ getActiveRoom: () => mocks.room, setCameraSubscription: mocks.subscribe }));
 vi.mock('../../hooks/useVoiceParticipantMeta', () => ({ useVoiceParticipantMeta: () => ({ displayName: 'Friend', avatar: null }) }));
 vi.mock('../ui/ProfileAvatar', () => ({ ProfileAvatar: () => null }));
-vi.mock('./voiceMenuItems', () => ({ buildVoiceModMenuItems: () => [], VolumeSliderItem: () => null }));
+vi.mock('./voiceMenuItems', () => ({ buildVoiceModMenuItems: () => [], streamsOnlyMenuItem: () => ({ key: 'streams-only', type: 'separator' }), VolumeSliderItem: () => null }));
 afterEach(() => { cleanup(); useContextMenuStore.getState().close(); });
 
 it('lets a private-call viewer stop and resume a webcam without a server channel', () => {

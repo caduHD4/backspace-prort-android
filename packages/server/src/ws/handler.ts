@@ -1,4 +1,5 @@
 import { generateSnowflake } from '../utils/snowflake.js';
+import { dropStreamPreview } from '../utils/streamPreviewStore.js';
 import { dmSystemContent } from '../utils/dmSystemMessages.js';
 import type { CallHistoryEvent } from '@backspace/shared/src/dmSystemEvents.js';
 import type { DmMessageWithUser } from '@backspace/shared';
@@ -1275,6 +1276,8 @@ class ConnectionManager implements ReplicaSessionHost {
 
   setVoiceUserStatus(userId: string, isMuted: boolean, isDeafened: boolean, isCameraOn: boolean, isScreenSharing: boolean): void {
     this.voiceUserStates.set(userId, { isMuted, isDeafened, isCameraOn, isScreenSharing });
+    // A share that ended takes its relayed preview frame with it.
+    if (!isScreenSharing) dropStreamPreview(userId);
   }
 
   getVoiceUserStatus(userId: string): { isMuted: boolean; isDeafened: boolean; isCameraOn: boolean; isScreenSharing: boolean } | undefined {
@@ -1283,6 +1286,7 @@ class ConnectionManager implements ReplicaSessionHost {
 
   clearVoiceUserStatus(userId: string): void {
     this.voiceUserStates.delete(userId);
+    dropStreamPreview(userId);
   }
 
   // ─── Voice WebSocket Binding ───────────────────────────────────────────────

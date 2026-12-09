@@ -274,7 +274,26 @@
       "bio": {
         "label": "关于我",
         "placeholder": "向大家介绍一下您自己吧…",
-        "counter": "{{used}}/{{max}}"
+        "counter": "{{used}}/{{max}}",
+        "write": "编辑",
+        "preview": "预览",
+        "toolbar": "格式",
+        "tools": {
+          "bold": "粗体",
+          "italic": "斜体",
+          "strike": "删除线",
+          "code": "代码",
+          "link": "链接",
+          "list": "列表",
+          "quote": "引用"
+        },
+        "placeholders": {
+          "text": "文本",
+          "link": "链接文字",
+          "code": "代码"
+        },
+        "emptyPreview": "暂无可预览的内容。",
+        "markdownHint": "支持 Markdown"
       },
       "avatarFrame": {
         "label": "头像框",
@@ -282,6 +301,23 @@
         "groups": {
           "classic": "经典",
           "elaborate": "精致"
+        },
+        "shop": {
+          "title": "头像框商店",
+          "subtitle": "这里的一切都是免费的。先试戴，再装备。",
+          "open": "打开商店",
+          "current": "当前头像框",
+          "count_other": "商店中共有 {{count}} 个头像框",
+          "free": "免费",
+          "equip": "装备",
+          "equipped": "已装备",
+          "remove": "取下头像框",
+          "saveHint": "保存个人资料后生效。",
+          "fittingRoom": "试戴间",
+          "shelf": "头像框",
+          "tabs": {
+            "all": "全部"
+          }
         },
         "names": {
           "neon": "霓虹",

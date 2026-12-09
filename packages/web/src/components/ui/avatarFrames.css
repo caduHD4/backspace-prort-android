@@ -1,7 +1,7 @@
 /*
  * Animated profile-picture frames, the "classic" family. One id per frame
  * (`AVATAR_FRAMES` in @backspace/shared); the "elaborate" ids are SVG scenes in
- * avatarFrameArt.tsx and only use the accent ring below on tiny avatars.
+ * avatarFrameArt.tsx and draw nothing on avatars too small for their art.
  *
  * Everything is CSS: a rotating, masked conic-gradient ring (::before) and an
  * optional second layer (::after), so a frame costs no image, no canvas and no
@@ -249,14 +249,6 @@
   border: calc(var(--af-w) * 0.7) solid #ffe27a;
   box-shadow: 0 0 6px 1px rgb(255 226 122 / 0.8), inset 0 0 4px rgb(255 226 122 / 0.6);
   animation: af-bob 2.6s ease-in-out infinite;
-}
-
-/*
- * An elaborate frame (avatarFrameArt.tsx) on an avatar too small for its art:
- * a plain ring in the frame's accent colour, `--af-accent`.
- */
-.af[data-accent]::before {
-  background: var(--af-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,6 +10,7 @@ import type { ParticipantInfo, GridTile } from '../../hooks/useLiveKit';
 import { useTrackStats } from '../../hooks/useTrackStats';
 import { VOICE_CHROME_ATTR } from '../../hooks/usePointerReveal';
 import { useContextMenuStore } from '../../stores/contextMenuStore';
+import { streamsOnlyMenuItem } from './voiceMenuItems';
 
 interface VoiceGridProps {
   participants: ParticipantInfo[];
@@ -34,22 +35,14 @@ export function VoiceGrid({ participants, fullscreen = false, chromeRevealed = f
   );
 
   // Right-click on the grid itself (empty space, or a tile that has no menu of
-  // its own: user and stream tiles open theirs and stop the event first).
+  // its own, such as your own camera tile). User and stream tiles open their
+  // own menu and stop the event; they end with the same switch.
   const handleGridContextMenu = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
-      openContextMenu({ x: e.clientX, y: e.clientY }, [
-        {
-          key: 'streams-only',
-          type: 'checkbox',
-          label: t('voice:grid.streamsOnly'),
-          subscribe: useVoiceStore.subscribe,
-          getChecked: () => useVoiceStore.getState().streamsOnly,
-          onChange: (checked) => useVoiceStore.getState().setStreamsOnly(checked),
-        },
-      ]);
+      openContextMenu({ x: e.clientX, y: e.clientY }, [streamsOnlyMenuItem()]);
     },
-    [openContextMenu, t],
+    [openContextMenu],
   );
   const shouldCollectStreamStats = tiles.some((tile) =>
     tile.kind === 'stream'

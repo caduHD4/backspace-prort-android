@@ -31,34 +31,6 @@ export function isArtFrame(frame: AvatarFrame): frame is ArtFrame {
   return (ART_FRAMES as readonly string[]).includes(frame);
 }
 
-/** The colour of the plain ring an art frame falls back to on tiny avatars. */
-export const ART_FRAME_ACCENTS: Record<ArtFrame, string> = {
-  angel: '#fde68a',
-  demon: '#dc2626',
-  thunder: '#60a5fa',
-  storm: '#94a3b8',
-  phoenix: '#f97316',
-  royal: '#fbbf24',
-  neko: '#f9a8d4',
-  frost: '#7dd3fc',
-  cosmos: '#a78bfa',
-  butterflies: '#c084fc',
-  spirit: '#5eead4',
-  cyber: '#22d3ee',
-  thorns: '#e11d48',
-  horns: '#ef4444',
-  pixel: '#f472b6',
-  glitch: '#ff2d6f',
-  blocks: '#6abe30',
-  bluemaid: '#60a5fa',
-  pinkmaid: '#f9a8d4',
-  bomb: '#fb923c',
-  chains: '#b91c1c',
-  matrixrain: '#00ff41',
-  bluegirl: '#2dd4bf',
-  redgirl: '#ef4444',
-};
-
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 interface Ids {

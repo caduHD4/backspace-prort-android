@@ -8,6 +8,7 @@ import { wsSend } from '../../hooks/useWebSocket';
 import { resolveChannelUser } from '../../utils/channelUser';
 import { spaceMemberName } from '../../utils/identity';
 import { insertComposerMention } from './useComposerMention';
+import { memberRolesMenuItems } from '../layout/memberMenu/memberRolesMenu';
 
 interface Options {
   /** The channel or DM the message is in. */
@@ -41,6 +42,9 @@ interface Options {
  *   name them.
  * - Poke: space channels only, where the space's instance offered pokes in
  *   its `ready`.
+ * - Roles: space channels only, the space's "Roles" submenu when the viewer
+ *   may edit the author's roles (`memberRolesMenuItems`). Unlike the two
+ *   above it does not need `canSend`.
  *
  * With neither item it does nothing, so the right click reaches the message
  * row and opens the message menu.
@@ -49,17 +53,17 @@ export function useAuthorMenu({ channelId, authorId, origin, isDm, canSend, isAu
   const { t } = useTranslation('chat');
   const pokeSupported = useChannelPokeStore(s => s.hosts[origin] === true);
   return (event: MouseEvent | KeyboardEvent) => {
-    if (!canSend || !channelId || isAuthor) return;
+    if (!channelId || isAuthor) return;
     const items: ContextMenuItem[] = [];
     const author = resolveChannelUser(channelId, authorId);
-    if (author) items.push(...userSocialMenuItems(author.user, origin));
-    if (author) {
+    if (canSend && author) {
+      items.push(...userSocialMenuItems(author.user, origin));
       items.push({
         type: 'action', key: 'mention-author', label: '@' + spaceMemberName(author.member, author.user),
         onClick: () => insertComposerMention(channelId, authorId),
       });
     }
-    if (!isDm && pokeSupported) {
+    if (canSend && !isDm && pokeSupported) {
       items.push({
         type: 'action', key: 'poke-author', label: t('poke.action'),
         onClick: () => {
@@ -68,6 +72,12 @@ export function useAuthorMenu({ channelId, authorId, origin, isDm, canSend, isAu
           }
         },
       });
+    }
+    // Managing the author's roles does not depend on writing in the channel.
+    if (!isDm && author?.member) {
+      const roles = memberRolesMenuItems(author.member.spaceId, author.member.userId);
+      if (roles.length && items.length) items.push({ type: 'separator', key: 'roles-separator' });
+      items.push(...roles);
     }
     if (items.length === 0) return;
     event.preventDefault();

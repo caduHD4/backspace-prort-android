@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import type { User, Activity } from '@backspace/shared';
 import { Avatar } from '../ui/Avatar';
 import { Username } from '../ui/Username';
-import { ProfileBio } from '../ui/ProfileBio';
+import { ProfileAboutMe } from '../ui/ProfileAboutMe';
 import { useUIStore, type ProfileMemberContext } from '../../stores/uiStore';
 import { useSpaceStore, getApiForOrigin } from '../../stores/spaceStore';
 import { api } from '../../api/client';
@@ -334,14 +334,7 @@ export function UserProfileModal() {
               <ProfileActivities activities={activities} skipCustom={!!user.customStatus} />
 
               {/* Bio */}
-              {user.bio && (
-                <div>
-                  <span className="text-ui-caption uppercase tracking-wide font-semibold text-txt-tertiary">
-                    {t('social:profile.aboutMe')}
-                  </span>
-                  <ProfileBio bio={user.bio} />
-                </div>
-              )}
+              <ProfileAboutMe bio={user.bio} isYou={isYou} />
 
               <ProfileRoles roles={roles} />
 

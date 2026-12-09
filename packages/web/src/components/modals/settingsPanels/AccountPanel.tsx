@@ -6,7 +6,9 @@ import { useUIStore } from '../../../stores/uiStore';
 import { useInstanceStore } from '../../../stores/instanceStore';
 import { useSpaceStore } from '../../../stores/spaceStore';
 import { Avatar } from '../../ui/Avatar';
-import { AvatarFramePicker } from '../../ui/AvatarFramePicker';
+import { AvatarFrameShop } from '../../ui/AvatarFrameShop';
+import { BioEditor } from '../../ui/BioEditor';
+import { ProfileBio } from '../../ui/ProfileBio';
 import { PresenceIndicator } from '../../ui/PresenceIndicator';
 import { ImageCropModal } from '../../ui/ImageCropModal';
 import { DeleteAccountModal } from '../DeleteAccountModal';
@@ -22,7 +24,6 @@ import { PASSWORD_MIN_LENGTH } from '@backspace/shared/src/constants';
 import type { User, ChosenUserStatus, AvatarColor, AvatarFrame, ImageCropRegion } from '@backspace/shared';
 import { describeError } from '../../../i18n/errors';
 
-const BIO_MAX_LENGTH = 190;
 
 export function AccountPanel() {
   const { t } = useTranslation(['settings', 'common']);
@@ -490,8 +491,8 @@ export function AccountPanel() {
             </div>
             <div className="text-ui-caption text-txt-tertiary">@{user.username}</div>
             {bio.trim() && (
-              <div className="text-ui-caption text-txt-secondary mt-1.5 whitespace-pre-wrap break-words line-clamp-3">
-                {bio.trim()}
+              <div className="mt-0.5 max-h-[5.5em] overflow-hidden">
+                <ProfileBio bio={bio.trim()} />
               </div>
             )}
           </div>
@@ -658,7 +659,7 @@ export function AccountPanel() {
           {/* Avatar Frame */}
           <div>
             <label className="block text-xs text-txt-secondary mb-1.5">{t('settings:account.profile.avatarFrame.label')}</label>
-            <AvatarFramePicker
+            <AvatarFrameShop
               user={user}
               avatarSrc={avatarPreview ?? (avatarFilename === '' ? null : user.avatar)}
               name={effectiveDisplayName}
@@ -727,21 +728,12 @@ export function AccountPanel() {
           {/* Bio */}
           <div>
             <label className="block text-xs text-txt-secondary mb-1.5">{t('settings:account.profile.bio.label')}</label>
-            <div className="relative">
-              <textarea
-                value={bio}
-                onChange={(e) => {
-                  if (e.target.value.length <= BIO_MAX_LENGTH) setBio(e.target.value);
-                }}
-                rows={3}
-                placeholder={t('settings:account.profile.bio.placeholder')}
-                className="input-standard w-full resize-none"
-                maxLength={BIO_MAX_LENGTH}
-              />
-              <span className="absolute bottom-2 right-2 text-ui-micro text-txt-tertiary">
-                {t('settings:account.profile.bio.counter', { used: bio.length, max: BIO_MAX_LENGTH })}
-              </span>
-            </div>
+            <BioEditor
+              value={bio}
+              onChange={setBio}
+              label={t('settings:account.profile.bio.label')}
+              placeholder={t('settings:account.profile.bio.placeholder')}
+            />
           </div>
         </div>
       </div>

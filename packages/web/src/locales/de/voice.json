@@ -81,6 +81,10 @@
     "expand": "Chat erweitern",
     "collapse": "Chat verkleinern"
   },
+  "streamPreview": {
+    "unavailable": "Noch keine Vorschau",
+    "label": "Übertragung von {{name}}"
+  },
   "badges": {
     "mutedNoPermission": "Stummgeschaltet (keine Sprechberechtigung)",
     "spaceMuted": "Im Space stummgeschaltet",
@@ -197,7 +201,7 @@
     "previewNormal": "Normal",
     "previewBlurred": "Unscharf",
     "previewHidden": "Kein Bild",
-    "previewHint": "Legt das Vorschaubild vor dem Zuschauen fest. Das Stream-Video bleibt unverändert.",
+    "previewHint": "Legt das Vorschaubild fest, das vor dem Zuschauen angezeigt wird, für alle, die den Kanal sehen können, ob im Anruf oder nicht. Ändert das Video der Übertragung nicht.",
     "title": "Stream-Einstellungen",
     "hostLimits": "Vorgaben von {{host}}",
     "resolution": "Auflösung",

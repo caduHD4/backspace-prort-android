@@ -274,7 +274,26 @@
       "bio": {
         "label": "Обо мне",
         "placeholder": "Расскажите о себе…",
-        "counter": "{{used}}/{{max}}"
+        "counter": "{{used}}/{{max}}",
+        "write": "Текст",
+        "preview": "Просмотр",
+        "toolbar": "Форматирование",
+        "tools": {
+          "bold": "Жирный",
+          "italic": "Курсив",
+          "strike": "Зачёркнутый",
+          "code": "Код",
+          "link": "Ссылка",
+          "list": "Список",
+          "quote": "Цитата"
+        },
+        "placeholders": {
+          "text": "текст",
+          "link": "текст ссылки",
+          "code": "код"
+        },
+        "emptyPreview": "Пока нечего показать.",
+        "markdownHint": "Поддерживается Markdown"
       },
       "avatarFrame": {
         "label": "Рамка аватара",
@@ -282,6 +301,26 @@
         "groups": {
           "classic": "Классические",
           "elaborate": "Детализированные"
+        },
+        "shop": {
+          "title": "Магазин рамок",
+          "subtitle": "Здесь всё бесплатно. Примерьте рамку, а затем наденьте её.",
+          "open": "Открыть магазин",
+          "current": "Текущая рамка",
+          "count_one": "{{count}} рамка в магазине",
+          "count_few": "{{count}} рамки в магазине",
+          "count_many": "{{count}} рамок в магазине",
+          "count_other": "{{count}} рамки в магазине",
+          "free": "Бесплатно",
+          "equip": "Надеть",
+          "equipped": "Надета",
+          "remove": "Снять рамку",
+          "saveHint": "Сохраните профиль, чтобы применить.",
+          "fittingRoom": "Примерочная",
+          "shelf": "Рамки",
+          "tabs": {
+            "all": "Все"
+          }
         },
         "names": {
           "neon": "Неон",

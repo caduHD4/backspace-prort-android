@@ -274,7 +274,26 @@
       "bio": {
         "label": "Sobre mim",
         "placeholder": "Conte ao mundo sobre você…",
-        "counter": "{{used}}/{{max}}"
+        "counter": "{{used}}/{{max}}",
+        "write": "Escrever",
+        "preview": "Visualizar",
+        "toolbar": "Formatação",
+        "tools": {
+          "bold": "Negrito",
+          "italic": "Itálico",
+          "strike": "Tachado",
+          "code": "Código",
+          "link": "Link",
+          "list": "Lista",
+          "quote": "Citação"
+        },
+        "placeholders": {
+          "text": "texto",
+          "link": "texto do link",
+          "code": "código"
+        },
+        "emptyPreview": "Nada para visualizar ainda.",
+        "markdownHint": "Aceita Markdown"
       },
       "avatarFrame": {
         "label": "Moldura do avatar",
@@ -282,6 +301,25 @@
         "groups": {
           "classic": "Clássicas",
           "elaborate": "Elaboradas"
+        },
+        "shop": {
+          "title": "Loja de molduras",
+          "subtitle": "Tudo aqui é grátis. Prove uma moldura e depois equipe.",
+          "open": "Abrir loja",
+          "current": "Moldura atual",
+          "count_one": "{{count}} moldura na loja",
+          "count_many": "{{count}} molduras na loja",
+          "count_other": "{{count}} molduras na loja",
+          "free": "Grátis",
+          "equip": "Equipar",
+          "equipped": "Equipada",
+          "remove": "Tirar moldura",
+          "saveHint": "Salve o perfil para aplicar.",
+          "fittingRoom": "Provador",
+          "shelf": "Molduras",
+          "tabs": {
+            "all": "Todas"
+          }
         },
         "names": {
           "neon": "Neon",

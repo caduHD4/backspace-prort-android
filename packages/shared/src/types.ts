@@ -2372,3 +2372,54 @@ export interface SoundboardPack {
   canManage: boolean;
   sounds: SoundboardSound[];
 }
+
+// ─── Stream previews ────────────────────────────────────────────────────────
+
+/**
+ * What a sharer lets others see of a running screen share before they watch
+ * it (`ScreenShareConfig.previewMode` in the web client): the frame, a
+ * blurred frame, or nothing.
+ */
+export type StreamPreviewMode = 'normal' | 'blurred' | 'hidden';
+
+/** The longest preview image accepted, as a data URL, in characters. */
+export const STREAM_PREVIEW_MAX_IMAGE_LENGTH = 12_000;
+
+const STREAM_PREVIEW_IMAGE = /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/;
+
+export function isStreamPreviewMode(value: unknown): value is StreamPreviewMode {
+  return value === 'normal' || value === 'blurred' || value === 'hidden';
+}
+
+/**
+ * A preview image as it may travel: a base64 WebP data URL no longer than
+ * `STREAM_PREVIEW_MAX_IMAGE_LENGTH`. The same check guards the in-call data
+ * channel and the server relay, so neither accepts what the other refuses.
+ */
+export function isStreamPreviewImage(value: unknown): value is string {
+  return typeof value === 'string'
+    && value.length <= STREAM_PREVIEW_MAX_IMAGE_LENGTH
+    && STREAM_PREVIEW_IMAGE.test(value);
+}
+
+/**
+ * `PUT /api/channels/:channelId/stream-preview`: the sharer's latest frame,
+ * or `image: null` to withdraw it (always the case for `mode: 'hidden'`).
+ */
+export interface StreamPreviewUpload {
+  image: string | null;
+  mode: StreamPreviewMode;
+}
+
+/** One sharer's preview as `GET /api/channels/:channelId/stream-previews` returns it. */
+export interface StreamPreviewSnapshot {
+  image: string;
+  mode: Exclude<StreamPreviewMode, 'hidden'>;
+  /** Epoch ms the server received the image. */
+  updatedAt: number;
+}
+
+/** `GET /api/channels/:channelId/stream-previews`, keyed by the sharer's user id on the channel's instance. */
+export interface StreamPreviewsResponse {
+  previews: Record<string, StreamPreviewSnapshot>;
+}
