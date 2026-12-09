@@ -76,6 +76,34 @@
       "whisper": {
         "title": "Flüstern",
         "body": "Halte in einem Sprachkanal die linke Maustaste auf jemandem gedrückt, um nur mit dieser Person zu sprechen."
+      },
+      "frameShop": {
+        "title": "Rahmen-Shop 🛍️",
+        "body": "Erst anprobieren, dann anlegen. Alles kostet 0,00 €. Einstellungen → Konto."
+      },
+      "aboutMe": {
+        "title": "Über mich mit Markdown",
+        "body": "Fett, Listen, Links und Code. Direkt im Profil bearbeiten: einfach auf den Stift."
+      },
+      "streamPeek": {
+        "title": "Kurz in den Stream schauen 👀",
+        "body": "Fahr mit der Maus über jemanden, der überträgt, und sieh den Bildschirm, ohne beizutreten."
+      },
+      "activeNowStreams": {
+        "title": "Jetzt aktiv, live",
+        "body": "Die Streams deiner Freunde erscheinen mit Vorschau. Ein Klick und du bist drin."
+      },
+      "quickRoles": {
+        "title": "Rollen per Rechtsklick",
+        "body": "Im Chat, in der Sprachliste oder im Anruf: Rechtsklick → Rollen. Fertig."
+      },
+      "streamsOnly": {
+        "title": "Nur die Streams, bitte",
+        "body": "„Nur Übertragungen anzeigen“ gibt es jetzt auch per Rechtsklick auf jede Person im Raster."
+      },
+      "tidyLists": {
+        "title": "Aufgeräumte Listen",
+        "body": "Illustrierte Rahmen bleiben im Profil und im Anruf; Listen und Chat sind wieder bündig."
       }
     }
   }

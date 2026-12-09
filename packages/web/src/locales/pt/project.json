@@ -76,6 +76,34 @@
       "whisper": {
         "title": "Sussurre para uma pessoa",
         "body": "Segure o botão esquerdo do mouse sobre alguém em um canal de voz para falar só com essa pessoa."
+      },
+      "frameShop": {
+        "title": "Loja de molduras 🛍️",
+        "body": "Prove antes de equipar. Preço de tudo: R$ 0,00. Em Configurações → Conta."
+      },
+      "aboutMe": {
+        "title": "Sobre mim com Markdown",
+        "body": "Negrito, listas, links e código. Edite direto no seu perfil, é só clicar no lápis."
+      },
+      "streamPeek": {
+        "title": "Espiadinha na live 👀",
+        "body": "Passe o mouse em quem está transmitindo e veja a tela, sem entrar na call."
+      },
+      "activeNowStreams": {
+        "title": "Ativos agora, ao vivo",
+        "body": "As lives dos seus amigos aparecem com prévia. Um clique e você entra."
+      },
+      "quickRoles": {
+        "title": "Cargos no clique direito",
+        "body": "No chat, na lista de voz ou na call: botão direito → Cargos. Pronto."
+      },
+      "streamsOnly": {
+        "title": "Só as lives, por favor",
+        "body": "\"Mostrar apenas transmissões\" agora também no clique direito em qualquer pessoa da grade."
+      },
+      "tidyLists": {
+        "title": "Listas alinhadas",
+        "body": "Molduras ilustradas ficam no perfil e na call; listas e chat voltaram a ficar retinhos."
       }
     }
   }

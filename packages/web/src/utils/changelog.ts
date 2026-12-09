@@ -10,7 +10,23 @@
  * Newest first. Only releases with something a user can see belong here.
  */
 /** Every item id a changelog entry can list; each has a title and body in `project:whatsNewModal.items`. */
-export type ChangelogItemId = 'avatarFrames' | 'blueGirlRedGirl' | 'whisper';
+export type ChangelogItemId =
+  | 'avatarFrames' | 'blueGirlRedGirl' | 'whisper'
+  | 'frameShop' | 'aboutMe' | 'streamPeek' | 'activeNowStreams' | 'quickRoles' | 'streamsOnly' | 'tidyLists';
+
+/**
+ * A screenshot shown under an item's text, served from `public/` (so bundled
+ * with the app, like the text). Optional: an item without one is text only.
+ * Keep them small WebP files, about 900 px wide.
+ */
+export const CHANGELOG_ITEM_IMAGES: Partial<Record<ChangelogItemId, string>> = {
+  frameShop: '/changelog/1.22.0/frame-shop.webp',
+  aboutMe: '/changelog/1.22.0/about-me.webp',
+  streamPeek: '/changelog/1.22.0/stream-hover.webp',
+  activeNowStreams: '/changelog/1.22.0/active-now-streams.webp',
+  quickRoles: '/changelog/1.22.0/roles-menu.webp',
+  streamsOnly: '/changelog/1.22.0/streams-only.webp',
+};
 
 export interface ChangelogEntry {
   version: string;
@@ -21,6 +37,7 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   // A release with nothing new to tell (a fix) still gets an entry with no items,
   // so its version is known and the releases before it are still listed.
+  { version: '1.22.0', items: ['frameShop', 'aboutMe', 'streamPeek', 'activeNowStreams', 'quickRoles', 'streamsOnly', 'tidyLists'] },
   { version: '1.21.2', items: [] },
   { version: '1.21.1', items: [] },
   { version: '1.21.0', items: ['avatarFrames', 'blueGirlRedGirl'] },

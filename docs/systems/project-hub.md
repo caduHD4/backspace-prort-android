@@ -124,8 +124,13 @@ version as seen, which clears the dialog, the sidebar dot and the card's
 The text is bundled with the app (no request, so it works offline and on an
 instance that never contacts github.com). To announce a release: add an entry
 to `CHANGELOG`, add any new id to `ChangelogItemId`, and write
-`project:whatsNewModal.items.<id>.title` and `.body` in every language. "Full
-release notes" links to the GitHub release like the card does.
+`project:whatsNewModal.items.<id>.title` and `.body` in every language. An
+item may also show a screenshot under its text: map its id to a file in
+`CHANGELOG_ITEM_IMAGES`, kept in `packages/web/public/changelog/<version>/` as
+a small WebP (about 900 px wide, a few tens of KB), so it ships with the app
+like the text and needs no request elsewhere. Images are not precached by the
+service worker (only js/css/html/wasm are) and load lazily when the dialog
+opens. "Full release notes" links to the GitHub release like the card does.
 
 ---
 

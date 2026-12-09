@@ -76,6 +76,34 @@
       "whisper": {
         "title": "Whisper to one person",
         "body": "Hold the left mouse button on someone in a voice channel to talk to just them."
+      },
+      "frameShop": {
+        "title": "Frame shop 🛍️",
+        "body": "Try before you equip. Everything costs $0.00. Settings → Account."
+      },
+      "aboutMe": {
+        "title": "About me, now with Markdown",
+        "body": "Bold, lists, links and code. Edit it right on your profile: hit the pencil."
+      },
+      "streamPeek": {
+        "title": "Peek at the stream 👀",
+        "body": "Hover over someone streaming to see their screen without joining the call."
+      },
+      "activeNowStreams": {
+        "title": "Active now, live",
+        "body": "Your friends' streams show up with a preview. One click and you're in."
+      },
+      "quickRoles": {
+        "title": "Roles on right-click",
+        "body": "In chat, the voice list or the call: right-click → Roles. Done."
+      },
+      "streamsOnly": {
+        "title": "Just the streams, please",
+        "body": "\"Show only streams\" is now in the right-click menu of anyone in the grid too."
+      },
+      "tidyLists": {
+        "title": "Tidy lists",
+        "body": "Illustrated frames stay on profiles and in calls; lists and chat line up again."
       }
     }
   }
