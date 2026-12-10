@@ -171,7 +171,7 @@ function SwitcherBody({ onClose }: { onClose: () => void }) {
         ref={listRef}
         role="listbox"
         aria-label={t('search:switcher.listLabel')}
-        className="max-h-[50vh] overflow-y-auto scrollbar-thin space-y-0.5 -mx-1 px-1"
+        className="max-h-[calc(50*var(--app-vh))] overflow-y-auto scrollbar-thin space-y-0.5 -mx-1 px-1"
       >
         {results.map((item, index) => (
           <li
