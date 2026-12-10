@@ -29,7 +29,7 @@ function recordPinAudit(
 ): void {
   const channel = getDb().select({ name: schema.channels.name }).from(schema.channels)
     .where(eq(schema.channels.id, message.channelId)).get();
-  recordAudit({
+  recordAudit(getDb(), {
     spaceId, actorId, action,
     targetType: 'message', targetId: message.id, targetLabel: auditUserLabelById(message.userId),
     details: { channelId: message.channelId, ...(channel ? { channelName: channel.name } : {}) },

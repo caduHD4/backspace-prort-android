@@ -78,7 +78,7 @@ function recordRoleGrantAudit(
 ): void {
   const role = getDb().select({ name: schema.roles.name }).from(schema.roles)
     .where(eq(schema.roles.id, roleId)).get();
-  recordAudit({
+  recordAudit(getDb(), {
     spaceId, actorId, action,
     targetType: 'user', targetId: memberId, targetLabel: auditUserLabelById(memberId),
     details: { roleId, roleName: role?.name },
@@ -641,7 +641,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
 
     const spaceChanges = changedFields(server, updates, SPACE_AUDIT_FIELDS);
     if (spaceChanges.length > 0) {
-      recordAudit({
+      recordAudit(getDb(), {
         spaceId: id, actorId: request.userId, action: 'space_update',
         targetType: 'space', targetId: id, targetLabel: updates.name ?? server.name,
         details: { changes: spaceChanges },
@@ -795,7 +795,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
 
     const inviteCode = generateInviteCode();
     db.update(schema.spaces).set({ inviteCode }).where(eq(schema.spaces.id, id)).run();
-    recordAudit({
+    recordAudit(getDb(), {
       spaceId: id, actorId: request.userId, action: 'invite_create',
       targetType: 'invite', targetId: inviteCode, targetLabel: inviteCode,
     });
@@ -980,7 +980,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
 
     // A removal by someone else is a kick; leaving on one's own is not logged.
     if (!isSelf) {
-      recordAudit({
+      recordAudit(getDb(), {
         spaceId: id, actorId: request.userId, action: 'member_kick',
         targetType: 'user', targetId: uid, targetLabel: auditUserLabelById(uid),
       });
@@ -1086,7 +1086,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 500, 'internal_error');
     }
 
-    recordAudit({
+    recordAudit(getDb(), {
       spaceId: id, actorId: request.userId, action: 'role_create',
       targetType: 'role', targetId: roleId, targetLabel: role.name,
     });
@@ -1220,14 +1220,14 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
 
     const roleChanges = changedFields(role, updates, ROLE_AUDIT_FIELDS);
     if (roleChanges.length > 0) {
-      recordAudit({
+      recordAudit(getDb(), {
         spaceId: id, actorId: request.userId, action: 'role_update',
         targetType: 'role', targetId: roleId, targetLabel: updated.name,
         details: { changes: roleChanges },
       });
     }
     if (position !== undefined && position !== (role.position ?? 0)) {
-      recordAudit({
+      recordAudit(getDb(), {
         spaceId: id, actorId: request.userId, action: 'role_reorder',
         targetType: 'role', targetId: roleId, targetLabel: updated.name,
       });
@@ -1295,7 +1295,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     });
     normalizeRolePositions(getRawDb(), id);
 
-    recordAudit({
+    recordAudit(getDb(), {
       spaceId: id, actorId: request.userId, action: 'role_delete',
       targetType: 'role', targetId: roleId, targetLabel: role.name,
     });
@@ -1394,7 +1394,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 500, 'ownership_transfer_failed');
     }
 
-    recordAudit({
+    recordAudit(getDb(), {
       spaceId: id, actorId: request.userId, action: 'space_ownership_transfer',
       targetType: 'user', targetId: newOwnerId, targetLabel: auditUserLabelById(newOwnerId),
     });
@@ -1548,7 +1548,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       )).run();
     });
 
-    recordAudit({
+    recordAudit(getDb(), {
       spaceId: id, actorId: request.userId, action: 'member_ban',
       targetType: 'user', targetId, targetLabel: auditUserLabelById(targetId),
       details: reason?.trim() ? { reason: reason.trim() } : null,
@@ -1591,7 +1591,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 404, 'ban_not_found');
     }
 
-    recordAudit({
+    recordAudit(getDb(), {
       spaceId: id, actorId: request.userId, action: 'member_unban',
       targetType: 'user', targetId: uid, targetLabel: auditUserLabelById(uid),
     });

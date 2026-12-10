@@ -160,6 +160,16 @@ describe('what is recorded', () => {
     expect(entries[0]?.details?.changes).toEqual(['name', 'topic']);
   });
 
+  it('records nothing for a channel or category update that changes no value', async () => {
+    expect((await app.inject({ method: 'PATCH', url: `/api/channels/${CHANNEL}`, payload: { name: 'general', slowmodeSeconds: 0 } })).statusCode).toBe(200);
+    currentUserId = 'owner';
+    const category = await app.inject({ method: 'POST', url: `/api/spaces/${SPACE}/categories`, payload: { name: 'Text' } });
+    const categoryId = category.json().id as string;
+    testDb.delete(schema.spaceAuditLog).run();
+    expect((await app.inject({ method: 'PATCH', url: `/api/categories/${categoryId}`, payload: { name: 'Text' } })).statusCode).toBe(200);
+    expect(rows()).toHaveLength(0);
+  });
+
   it('records a role delete with the role name kept after the role is gone', async () => {
     const res = await app.inject({ method: 'DELETE', url: `/api/spaces/${SPACE}/roles/lowrole` });
     expect(res.statusCode).toBe(200);

@@ -245,7 +245,7 @@ function recordMemberUpdateAudit(
       ...[...rolesBefore].filter(r => !after.has(r)).map(roleId => ({ roleId, action: 'member_role_remove' as const })),
     ];
     for (const { roleId, action } of changes) {
-      recordAudit({
+      recordAudit(getDb(), {
         spaceId, actorId, action,
         targetType: 'user', targetId, targetLabel,
         details: { roleId, roleName: roleNames.get(roleId) },
@@ -253,7 +253,7 @@ function recordMemberUpdateAudit(
     }
   }
   if (write.nickname !== undefined && actorId !== targetId && write.nickname !== nicknameBefore) {
-    recordAudit({
+    recordAudit(getDb(), {
       spaceId, actorId, action: 'member_update',
       targetType: 'user', targetId, targetLabel,
       details: { changes: ['nickname'] },

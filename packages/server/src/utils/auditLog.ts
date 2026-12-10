@@ -57,11 +57,11 @@ export function pruneAuditLog(db: AuditDb, spaceId: string, now: number = Date.n
 }
 
 /**
- * Appends one entry to a space's audit log. Call it after the mutation has
- * succeeded. A failure here is logged and swallowed: the log must never turn a
+ * Appends one entry to a space's audit log through `db` (the database or a
+ * transaction). Call it after the mutation has succeeded. A failure here is logged and swallowed: the log must never turn a
  * successful moderation action into an error for the caller.
  */
-export function recordAudit(entry: AuditEntryInput, db: AuditDb = getDb()): void {
+export function recordAudit(db: AuditDb, entry: AuditEntryInput): void {
   try {
     const now = Date.now();
     const details = entry.details && Object.keys(entry.details).length > 0 ? JSON.stringify(entry.details) : null;
@@ -112,7 +112,7 @@ export function recordMessageDeleteAudit(
   if (message.userId === actorId) return;
   const channel = getDb().select({ name: schema.channels.name }).from(schema.channels)
     .where(eq(schema.channels.id, message.channelId)).get();
-  recordAudit({
+  recordAudit(getDb(), {
     spaceId, actorId, action: 'message_delete',
     targetType: 'message', targetId: message.id, targetLabel: auditUserLabelById(message.userId),
     details: { channelId: message.channelId, ...(channel ? { channelName: channel.name } : {}) },
