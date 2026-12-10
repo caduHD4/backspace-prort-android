@@ -65,6 +65,15 @@ export const users = sqliteTable('users', {
   email: text('email'),
   /** When the current `email` was confirmed. Null while unconfirmed; reset when the address changes. */
   emailVerifiedAt: integer('email_verified_at'),
+  /**
+   * Who may open a 1-on-1 DM with this account (`DmPolicy` in shared):
+   * 'everyone' | 'friends_and_space_members' | 'friends'. Private to the
+   * account: returned only by `sanitizeUser(row, true)` and never relayed.
+   * Enforced on the instance holding the row (social.md, "Blocking & privacy").
+   */
+  dmPolicy: text('dm_policy').notNull().default('everyone'),
+  /** Who may send this account a friend request (`FriendRequestPolicy`): 'everyone' | 'mutual_spaces' | 'nobody'. Private, as `dmPolicy`. */
+  friendRequestPolicy: text('friend_request_policy').notNull().default('everyone'),
   createdAt: integer('created_at').notNull(),
 }, (table) => ({
   /** One account per address. SQLite treats NULLs as distinct, so accounts without one never collide. */
@@ -301,6 +310,27 @@ export const friends = sqliteTable('friends', {
   pk: primaryKey({ columns: [table.userId, table.friendId] }),
   userIdx: index('idx_friends_user_id').on(table.userId),
   friendIdx: index('idx_friends_friend_id').on(table.friendId),
+}));
+
+/**
+ * A person a local account blocked (social.md, "Blocking & privacy"). The
+ * blocked side is a federated identity, not a row id: `blocked_home_user_id`
+ * is their id on their home instance and `blocked_home_instance` that
+ * instance's bare lowercased hostname (`blockIdentityOf` in
+ * `utils/userBlocks.ts`; this instance's own users carry its origin's
+ * hostname). So a block holds for every row of the person on this instance,
+ * and survives their stub being deleted and minted again. Never relayed.
+ */
+export const userBlocks = sqliteTable('user_blocks', {
+  id: text('id').primaryKey(),
+  blockerId: text('blocker_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  blockedHomeUserId: text('blocked_home_user_id').notNull(),
+  blockedHomeInstance: text('blocked_home_instance').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, (table) => ({
+  blockerIdentityUnique: uniqueIndex('idx_user_blocks_blocker_identity').on(table.blockerId, table.blockedHomeUserId, table.blockedHomeInstance),
+  /** "Who blocked this person": the reverse lookup every DM and friend-request check makes. */
+  blockedIdentityIdx: index('idx_user_blocks_blocked_identity').on(table.blockedHomeUserId, table.blockedHomeInstance),
 }));
 
 export const friendRequests = sqliteTable('friend_requests', {

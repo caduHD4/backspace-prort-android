@@ -5,6 +5,7 @@ import { getDb, schema } from '../db/index.js';
 import { isDeadOneOnOne, isDmMember } from './permissions.js';
 import { dmMessageEditRefusal } from './dmSystemMessages.js';
 import { readSpoilerSelection } from './attachmentSpoilers.js';
+import { dmRefusal, oneOnOnePartner } from './userBlocks.js';
 
 /**
  * The rules for creating, editing and deleting a DM message, in one place.
@@ -76,6 +77,20 @@ export function isDmReplyTargetInChannel(dmChannelId: string, replyToId: string)
   return target !== undefined;
 }
 
+/**
+ * In a 1-on-1, a block either way or the partner's DM policy
+ * (`dmRefusal`, utils/userBlocks.ts); null in a group, which these rules do
+ * not cover (social.md, "Blocking & privacy").
+ */
+function oneOnOneContactRefusal(dmChannelId: string, userId: string): ErrorCode | null {
+  const db = getDb();
+  const partner = oneOnOnePartner(db, dmChannelId, userId);
+  if (!partner) return null;
+  const sender = db.select().from(schema.users).where(eq(schema.users.id, userId)).get();
+  if (!sender) return null;
+  return dmRefusal(db, sender, partner, dmChannelId);
+}
+
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === 'string');
 }
@@ -84,7 +99,8 @@ function isStringArray(value: unknown): value is string[] {
  * May `userId` post a message with `fields` into `dmChannelId`?
  *
  * Order: membership, the read-only rule for a 1-on-1 whose partner was
- * deleted (`recipient_deleted`), the shape of the fields, content, the reply
+ * deleted (`recipient_deleted`), a block or the partner's DM policy in a
+ * 1-on-1 (`user_blocked`, `dm_not_allowed`), the shape of the fields, content, the reply
  * target, then each attachment (unlinked and uploaded by the sender).
  */
 export function checkDmMessageCreate(
@@ -94,6 +110,8 @@ export function checkDmMessageCreate(
 ): DmMessageCheck<DmMessageCreateInput> {
   if (!isDmMember(dmChannelId, userId)) return refuse(403, 'not_dm_member');
   if (isDeadOneOnOne(dmChannelId, userId)) return refuse(403, 'recipient_deleted');
+  const contactRefusal = oneOnOneContactRefusal(dmChannelId, userId);
+  if (contactRefusal) return refuse(403, contactRefusal);
 
   const { content, attachments, spoilerAttachments, replyToId } = fields;
   if (content !== undefined && content !== null && typeof content !== 'string') return refuse(400, 'validation_failed');

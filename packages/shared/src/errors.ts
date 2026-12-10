@@ -66,6 +66,15 @@ export const ERROR_CODES = [
   'lookup_rate_limited',
   'not_authoritative_for_sender',
 
+  // Blocking and privacy settings (social.md, "Blocking & privacy"). The two
+  // refusals a blocked or filtered person meets are neutral on purpose: they
+  // read the same for a block as for a policy, so neither reveals a block.
+  'cannot_block_self',
+  'block_target_invalid',
+  'user_blocked',
+  'dm_not_allowed',
+  'friend_request_not_allowed',
+
   // Federation and peering
   'peer_rejected',
   'peer_pending',

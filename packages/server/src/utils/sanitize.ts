@@ -1,4 +1,4 @@
-import { isAvatarFrame, ownsChosenStatus, type User, type ReplicatedInstance } from '@backspace/shared';
+import { isAvatarFrame, isDmPolicy, isFriendRequestPolicy, ownsChosenStatus, type User, type ReplicatedInstance } from '@backspace/shared';
 import { schema } from '../db/index.js';
 
 export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = false): User {
@@ -66,6 +66,9 @@ export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = fal
           email: row.email ?? null,
           emailVerified: !!row.email && row.emailVerifiedAt !== null,
           customStatusExpiresAt: row.customStatus ? row.customStatusExpiresAt ?? null : null,
+          // Privacy settings: the owner's alone, never in the public projection.
+          dmPolicy: isDmPolicy(row.dmPolicy) ? row.dmPolicy : 'everyone',
+          friendRequestPolicy: isFriendRequestPolicy(row.friendRequestPolicy) ? row.friendRequestPolicy : 'everyone',
         }
       : {}),
   };

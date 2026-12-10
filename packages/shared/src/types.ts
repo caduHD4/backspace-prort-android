@@ -75,6 +75,44 @@ export interface User {
   emailVerified?: boolean;
   /** Self-view only: when `customStatus` clears itself (epoch ms), or null when it stays until changed. */
   customStatusExpiresAt?: number | null;
+  /** Self-view only: who may open a 1-on-1 DM with this account. */
+  dmPolicy?: DmPolicy;
+  /** Self-view only: who may send this account a friend request. */
+  friendRequestPolicy?: FriendRequestPolicy;
+}
+
+/**
+ * Who may open a 1-on-1 DM with an account (social.md, "Blocking & privacy").
+ * `friends_and_space_members` admits a friend or anyone sharing a space with
+ * the account on the instance that holds it.
+ */
+export const DM_POLICIES = ['everyone', 'friends_and_space_members', 'friends'] as const;
+export type DmPolicy = typeof DM_POLICIES[number];
+
+/** Who may send an account a friend request. `mutual_spaces` admits anyone sharing a space with it. */
+export const FRIEND_REQUEST_POLICIES = ['everyone', 'mutual_spaces', 'nobody'] as const;
+export type FriendRequestPolicy = typeof FRIEND_REQUEST_POLICIES[number];
+
+export function isDmPolicy(value: unknown): value is DmPolicy {
+  return typeof value === 'string' && (DM_POLICIES as readonly string[]).includes(value);
+}
+
+export function isFriendRequestPolicy(value: unknown): value is FriendRequestPolicy {
+  return typeof value === 'string' && (FRIEND_REQUEST_POLICIES as readonly string[]).includes(value);
+}
+
+/**
+ * A person the signed-in account blocked, as `GET /api/users/@me/blocks`
+ * lists it. The person is named by their federated identity: `homeUserId`
+ * is their id on their home instance and `homeInstance` that instance's bare
+ * lowercased hostname (no scheme, no port). `user` is the instance's row of
+ * them, sanitized, or null when it holds none any more.
+ */
+export interface UserBlock {
+  homeUserId: string;
+  homeInstance: string;
+  createdAt: number;
+  user: User | null;
 }
 
 export interface ReplicatedInstance {
@@ -870,7 +908,9 @@ export type ServerEvent =
   | { type: 'friend_request_cancelled'; requestId: string; userId: string }
   | { type: 'friend_request_declined'; requestId: string; userId: string }
   | { type: 'friend_request_sent'; request: FriendRequest }
-  | { type: 'friend_request_relay_failed'; requestId: string; reason: 'user_not_found' | 'peer_rejected'; message: string; targetHandle: string }
+  | { type: 'friend_request_relay_failed'; requestId: string; reason: 'user_not_found' | 'peer_rejected' | 'friend_request_not_allowed'; message: string; targetHandle: string }
+  | { type: 'user_block_added'; block: UserBlock }
+  | { type: 'user_block_removed'; homeUserId: string; homeInstance: string }
   | { type: 'channel_created'; channel: Channel; spaceId: string }
   | { type: 'channel_updated'; channel: Channel; spaceId: string }
   | { type: 'channel_deleted'; channelId: string; spaceId: string }
@@ -1068,6 +1108,8 @@ export interface UpdateUserRequest {
   profileUpdatedAt?: number;
   discoverable?: boolean;
   showActivity?: boolean;
+  dmPolicy?: DmPolicy;
+  friendRequestPolicy?: FriendRequestPolicy;
 }
 
 export interface UpdateMemberRequest {

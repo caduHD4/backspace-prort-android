@@ -6,6 +6,7 @@ import { authenticate } from '../utils/auth.js';
 import { generateSnowflake } from '../utils/snowflake.js';
 import { isDmMember } from '../utils/permissions.js';
 import { checkDmMessageCreate, checkDmMessageDelete, checkDmMessageEdit } from '../utils/dmMessageRules.js';
+import { dmRefusal, findOneOnOneId } from '../utils/userBlocks.js';
 import { consumeDmMessageCreate } from '../utils/dmMessageRateLimit.js';
 import { connectionManager } from '../ws/handler.js';
 import {
@@ -859,6 +860,15 @@ export async function dmRoutes(app: FastifyInstance): Promise<void> {
 
     if (targetUserId === request.userId) {
       return sendError(reply, 400, 'cannot_dm_self');
+    }
+
+    // The target's block or DM policy refuses opening the conversation
+    // (social.md, "Blocking & privacy"). A caller who blocked the target may
+    // still open it: their sends answer `user_blocked`, which the client
+    // shows in the composer.
+    const caller = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
+    if (caller && dmRefusal(db, caller, targetUser, findOneOnOneId(db, caller, targetUser)) === 'dm_not_allowed') {
+      return sendError(reply, 403, 'dm_not_allowed');
     }
 
     const opened = openOneOnOne(request.userId, targetUser, db);
