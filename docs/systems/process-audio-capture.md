@@ -235,3 +235,11 @@ a long game share started popping after some minutes until it was restarted.
 - **Browsers.** The helper now targets the oldest same-executable ancestor of the
   window's process. For Brave on Windows 10 19045 the window already belongs to the
   browser's main process (`INFO target-pid=18460 window-pid=18460`).
+- **Clipping (1.23.2).** A field log from a Fortnite share on Windows 10 19045 showed
+  0 discontinuities and exactly 48000 frames/s for 9 minutes while viewers heard
+  crackle and static that came and went: the data arrived whole, the damage was in
+  its content. The helper asked WASAPI for 16-bit PCM, so the engine's float mix was
+  clamped wherever the game went past full scale. It now captures float32 and limits
+  it (2 ms look-ahead, −1 dBFS, 80 ms release) before writing s16; `STATS` reports
+  `over_full_scale` (frames that would have clipped) and `limited`. 16-bit capture
+  remains the fallback when float is refused (`INFO float-capture-refused`).

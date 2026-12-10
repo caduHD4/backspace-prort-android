@@ -27,6 +27,10 @@ static_assert(sizeof(AUDIOCLIENT_ACTIVATION_PARAMS) == 12, "Windows SDK activati
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <cmath>
+#ifndef WAVE_FORMAT_IEEE_FLOAT
+#define WAVE_FORMAT_IEEE_FLOAT 0x0003
+#endif
 using Microsoft::WRL::ComPtr;
 class Activation final : public IActivateAudioInterfaceCompletionHandler, public IAgileObject {
     std::atomic<ULONG> references{1};
@@ -234,12 +238,125 @@ struct CaptureStats {
     unsigned long long discontinuities = 0;
     unsigned long long timestampErrors = 0;
     unsigned long long idleWaits = 0;
+    // Float capture only: frames whose samples went past full scale (each one a
+    // hard clip in a 16-bit capture) and frames the limiter turned down.
+    unsigned long long overFrames = 0;
+    unsigned long long limitedFrames = 0;
 };
 
 static void printStats(const CaptureStats& stats, unsigned long long seconds) {
-    std::fprintf(stderr, "STATS frames=%llu discontinuities=%llu timestamp_errors=%llu idle_waits=%llu seconds=%llu\n",
-        stats.frames, stats.discontinuities, stats.timestampErrors, stats.idleWaits, seconds);
+    std::fprintf(stderr, "STATS frames=%llu discontinuities=%llu timestamp_errors=%llu idle_waits=%llu seconds=%llu over_full_scale=%llu limited=%llu\n",
+        stats.frames, stats.discontinuities, stats.timestampErrors, stats.idleWaits, seconds, stats.overFrames, stats.limitedFrames);
     std::fflush(stderr);
+}
+
+// Look-ahead peak limiter for interleaved stereo float, 48 kHz.
+//
+// The Windows engine mixes in float, and a loud game (explosions, gunfire)
+// renders samples past full scale. Asking WASAPI for 16-bit PCM made the
+// engine's converter clamp them: a hard clip, heard as crackle and static that
+// comes and goes with the game's loudness. Captured as float, the peaks are
+// intact, and this brings them under the threshold smoothly instead:
+//   target  t[n] = threshold / peak  when the frame's peak exceeds it, else 1
+//   s[n]    minimum of t over the last N frames (monotonic deque)
+//   r[n]    follows s down at once and back up with a release time constant
+//   g[n]    average of r over the last N frames
+//   out     input delayed by N-1 frames, times g
+// Every r averaged into g for a frame comes from a window that contains that
+// frame, so g never exceeds the frame's own target: no sample leaves above the
+// threshold, and the gain ramps over the look-ahead instead of stepping.
+class PeakLimiter {
+public:
+    static constexpr int kLookahead = 96; // 2 ms at 48 kHz
+
+    explicit PeakLimiter(float threshold = 0.891f, double releaseSeconds = 0.08, double sampleRate = 48000.0)
+        : threshold_(threshold), release_(1.0 - std::exp(-1.0 / (releaseSeconds * sampleRate))) {
+        for (int i = 0; i < kLookahead; ++i) {
+            delayL_[i] = 0.f; delayR_[i] = 0.f; gains_[i] = 1.0; dequeIndex_[i] = 0; dequeValue_[i] = 1.0;
+        }
+        gainSum_ = kLookahead;
+    }
+
+    // One frame in, the frame from N-1 frames ago out. Returns true when the
+    // frame was over full scale; `limited` says whether the gain was below 1.
+    bool process(float inL, float inR, float* outL, float* outR, bool* limited) {
+        const float peak = std::fmax(std::fabs(inL), std::fabs(inR));
+        const double target = peak > threshold_ ? threshold_ / peak : 1.0;
+        const long long n = position_++;
+        // Sliding minimum of the targets over the last kLookahead frames.
+        while (dequeCount_ && dequeValue_[(dequeHead_ + dequeCount_ - 1) % kLookahead] >= target) --dequeCount_;
+        const int tail = (dequeHead_ + dequeCount_) % kLookahead;
+        dequeIndex_[tail] = n; dequeValue_[tail] = target; ++dequeCount_;
+        while (dequeIndex_[dequeHead_] <= n - kLookahead) { dequeHead_ = (dequeHead_ + 1) % kLookahead; --dequeCount_; }
+        const double windowMin = dequeValue_[dequeHead_];
+        // Instant attack to the window minimum, smooth release back up.
+        release_level_ = windowMin < release_level_ ? windowMin : release_level_ + (windowMin - release_level_) * release_;
+        // Box average over the look-ahead; recomputed exactly once a second so
+        // rounding in the running sum cannot accumulate.
+        const int slot = static_cast<int>(n % kLookahead);
+        gainSum_ += release_level_ - gains_[slot];
+        gains_[slot] = release_level_;
+        if (n % 48000 == 0) { gainSum_ = 0; for (int i = 0; i < kLookahead; ++i) gainSum_ += gains_[i]; }
+        const double gain = gainSum_ / kLookahead;
+        // Delay line: write this frame, read the one written kLookahead-1 frames ago.
+        delayL_[slot] = inL; delayR_[slot] = inR;
+        const int read = static_cast<int>((n + 1) % kLookahead);
+        *outL = static_cast<float>(delayL_[read] * gain);
+        *outR = static_cast<float>(delayR_[read] * gain);
+        *limited = gain < 0.9999;
+        return peak > 1.0f;
+    }
+
+private:
+    float threshold_;
+    double release_;
+    double release_level_ = 1.0;
+    long long position_ = 0;
+    float delayL_[kLookahead];
+    float delayR_[kLookahead];
+    double gains_[kLookahead];
+    double gainSum_ = 0;
+    long long dequeIndex_[kLookahead];
+    double dequeValue_[kLookahead];
+    int dequeHead_ = 0;
+    int dequeCount_ = 0;
+};
+
+static int16_t floatToPcm16(float value) {
+    if (!(value == value)) return 0; // NaN from a misbehaving source
+    if (value >= 1.0f) return 32767;
+    if (value <= -1.0f) return -32768;
+    return static_cast<int16_t>(std::lrint(value * 32767.0f));
+}
+
+static bool selfTestLimiter() {
+    PeakLimiter limiter;
+    const float threshold = 0.891f;
+    const double pi = 3.14159265358979323846;
+    float maxOut = 0.f, maxStep = 0.f, previous = 0.f;
+    bool limited = false;
+    // A 440 Hz sine at twice full scale must come out under the threshold, without steps.
+    for (int i = 0; i < 48000; ++i) {
+        const float in = static_cast<float>(2.0 * std::sin(2.0 * pi * 440.0 * i / 48000.0));
+        float l = 0.f, r = 0.f;
+        limiter.process(in, -in, &l, &r, &limited);
+        maxOut = std::fmax(maxOut, std::fmax(std::fabs(l), std::fabs(r)));
+        if (i > PeakLimiter::kLookahead) maxStep = std::fmax(maxStep, std::fabs(l - previous));
+        previous = l;
+    }
+    if (maxOut > threshold + 1e-4f || maxStep > 0.2f) return false;
+    // A quiet signal passes untouched once the gain has recovered (release ~80 ms).
+    PeakLimiter quiet;
+    for (int i = 0; i < 9600; ++i) {
+        const float in = static_cast<float>(0.5 * std::sin(2.0 * pi * 440.0 * i / 48000.0));
+        float l = 0.f, r = 0.f;
+        quiet.process(in, in, &l, &r, &limited);
+        const int source = i - (PeakLimiter::kLookahead - 1);
+        const float expected = source < 0 ? 0.f : static_cast<float>(0.5 * std::sin(2.0 * pi * 440.0 * source / 48000.0));
+        if (std::fabs(l - expected) > 1e-6f || limited) return false;
+    }
+    if (floatToPcm16(1.5f) != 32767 || floatToPcm16(-1.5f) != -32768 || floatToPcm16(0.5f) != 16384) return false;
+    return true;
 }
 
 static bool selfTestRootWalk() {
@@ -335,6 +452,29 @@ static bool printGeometry(HWND hwnd, bool includeProcess = false) {
     return true;
 }
 
+// Activates a process-loopback IAudioClient for `pid` (its tree included or
+// excluded). `stage` names the step that failed, for the ERROR line.
+static HRESULT activateProcessLoopback(DWORD pid, bool include, ComPtr<IAudioClient>& client, const char** stage) {
+    AUDIOCLIENT_ACTIVATION_PARAMS params{};
+    params.ActivationType = AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK;
+    params.ProcessLoopbackParams.TargetProcessId = pid;
+    params.ProcessLoopbackParams.ProcessLoopbackMode = include ? PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE : PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE;
+    PROPVARIANT variant{};
+    variant.vt = VT_BLOB;
+    variant.blob.cbSize = sizeof(params);
+    variant.blob.pBlobData = reinterpret_cast<BYTE*>(&params);
+    ComPtr<Activation> completion;
+    completion.Attach(new Activation());
+    if (!completion->done) { *stage = "CreateEvent"; return HRESULT_FROM_WIN32(GetLastError()); }
+    ComPtr<IActivateAudioInterfaceAsyncOperation> operation;
+    HRESULT hr = ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, __uuidof(IAudioClient), &variant, completion.Get(), &operation);
+    if (FAILED(hr)) { *stage = "ActivateAudioInterfaceAsync"; return hr; }
+    if (WaitForSingleObject(completion->done, 10000) != WAIT_OBJECT_0) { *stage = "activation-timeout"; return HRESULT_FROM_WIN32(ERROR_TIMEOUT); }
+    if (FAILED(completion->result)) { *stage = "activation-result"; return completion->result; }
+    client = completion->client;
+    return S_OK;
+}
+
 int wmain(int argc, wchar_t** argv) {
     enablePerMonitorDpiAwareness();
     if (argc == 2 && wcscmp(argv[1], L"--self-test") == 0) {
@@ -369,6 +509,10 @@ int wmain(int argc, wchar_t** argv) {
             std::fprintf(stderr, "SELF_TEST_FAIL process-name lookup\n");
             return 12;
         }
+        if (!selfTestLimiter()) {
+            std::fprintf(stderr, "SELF_TEST_FAIL limiter\n");
+            return 14;
+        }
         if (!selfTestRootWalk()) {
             std::fprintf(stderr, "SELF_TEST_FAIL root-pid walk\n");
             return 13;
@@ -383,7 +527,7 @@ int wmain(int argc, wchar_t** argv) {
         if (FAILED(hr)) return fail("self-test.IAgileObject", hr, 8);
         hr = completion.As(&marshaler);
         if (FAILED(hr)) return fail("self-test.IMarshal", hr, 8);
-        std::fprintf(stderr, "SELF_TEST_OK IAgileObject IMarshal JSON_ESCAPE UTF8_PROCESS_NAME WINDOW_PROCESS_LOOKUP ROOT_PID_WALK\n");
+        std::fprintf(stderr, "SELF_TEST_OK IAgileObject IMarshal JSON_ESCAPE UTF8_PROCESS_NAME WINDOW_PROCESS_LOOKUP ROOT_PID_WALK LIMITER\n");
         return 0;
     }
     // Window geometry for the borderless window-capture path: the renderer
@@ -435,26 +579,6 @@ int wmain(int argc, wchar_t** argv) {
     if (!pid) return 3;
     HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(hr)) return fail("CoInitializeEx", hr, 4);
-    AUDIOCLIENT_ACTIVATION_PARAMS params{};
-    params.ActivationType = AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK;
-    params.ProcessLoopbackParams.TargetProcessId = pid;
-    params.ProcessLoopbackParams.ProcessLoopbackMode = include ? PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE : PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE;
-    PROPVARIANT variant{};
-    variant.vt = VT_BLOB;
-    variant.blob.cbSize = sizeof(params);
-    variant.blob.pBlobData = reinterpret_cast<BYTE*>(&params);
-    ComPtr<Activation> completion;
-    completion.Attach(new Activation());
-    if (!completion->done) return fail("CreateEvent", HRESULT_FROM_WIN32(GetLastError()), 5);
-    ComPtr<IActivateAudioInterfaceAsyncOperation> operation;
-    hr = ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, __uuidof(IAudioClient), &variant, completion.Get(), &operation);
-    if (FAILED(hr)) return fail("ActivateAudioInterfaceAsync", hr, 5);
-    if (WaitForSingleObject(completion->done, 10000) != WAIT_OBJECT_0) return fail("activation-timeout", HRESULT_FROM_WIN32(ERROR_TIMEOUT), 5);
-    if (FAILED(completion->result)) return fail("activation-result", completion->result, 5);
-    auto client = completion->client;
-    WAVEFORMATEX format{};
-    format.wFormatTag = WAVE_FORMAT_PCM; format.nChannels = 2; format.nSamplesPerSec = 48000;
-    format.wBitsPerSample = 16; format.nBlockAlign = 4; format.nAvgBytesPerSec = 192000;
     // Event-driven: WASAPI signals when a packet is ready, so the pump sleeps in
     // the kernel instead of polling every few milliseconds. In shared mode the
     // engine period (about 10 ms) sets how often the event fires, so latency
@@ -463,8 +587,35 @@ int wmain(int argc, wchar_t** argv) {
     // The wait timeout below covers a process that goes quiet.
     HANDLE packetReady = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!packetReady) return fail("CreateEvent.packetReady", HRESULT_FROM_WIN32(GetLastError()), 5);
-    hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 1000000, 0, &format, nullptr);
-    if (FAILED(hr)) return fail("IAudioClient.Initialize", hr, 6);
+    // Float first: the engine mixes in float and a loud game goes past full
+    // scale, which a 16-bit capture clamps (PeakLimiter). 16-bit PCM remains the
+    // fallback for an engine that refuses float on this virtual device; either
+    // way stdout carries 48 kHz s16le stereo, the format every client reads.
+    // A refused Initialize leaves the client unusable, so the fallback activates
+    // a new one after releasing the first: Windows 10 refuses a second client
+    // for the same process while one is still open.
+    ComPtr<IAudioClient> client;
+    bool floatCapture = false;
+    for (int attempt = 0; attempt < 2 && !client; ++attempt) {
+        const bool wantFloat = attempt == 0;
+        ComPtr<IAudioClient> candidate;
+        const char* stage = "activation";
+        hr = activateProcessLoopback(pid, include, candidate, &stage);
+        if (FAILED(hr)) return fail(stage, hr, 5);
+        WAVEFORMATEX format{};
+        format.nChannels = 2; format.nSamplesPerSec = 48000;
+        if (wantFloat) { format.wFormatTag = WAVE_FORMAT_IEEE_FLOAT; format.wBitsPerSample = 32; }
+        else { format.wFormatTag = WAVE_FORMAT_PCM; format.wBitsPerSample = 16; }
+        format.nBlockAlign = static_cast<WORD>(format.nChannels * format.wBitsPerSample / 8);
+        format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+        hr = candidate->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 1000000, 0, &format, nullptr);
+        if (SUCCEEDED(hr)) { client = candidate; floatCapture = wantFloat; break; }
+        if (!wantFloat) return fail("IAudioClient.Initialize", hr, 6);
+        std::fprintf(stderr, "INFO float-capture-refused HRESULT=0x%08lx\n", static_cast<unsigned long>(hr));
+        std::fflush(stderr);
+    }
+    std::fprintf(stderr, "INFO format=%s\n", floatCapture ? "float32-limited" : "pcm16");
+    std::fflush(stderr);
     hr = client->SetEventHandle(packetReady);
     if (FAILED(hr)) return fail("IAudioClient.SetEventHandle", hr, 6);
     ComPtr<IAudioCaptureClient> capture;
@@ -479,6 +630,8 @@ int wmain(int argc, wchar_t** argv) {
     HANDLE mmcss = AvSetMmThreadCharacteristicsW(L"Audio", &mmcssTask);
     std::fprintf(stderr, "INFO mmcss=%s event-driven=1\n", mmcss ? "on" : "off");
     std::fprintf(stderr, "READY\n");std::fflush(stderr);
+    PeakLimiter limiter;
+    std::vector<int16_t> converted;
     std::vector<BYTE> silence;
     bool running = true;
     CaptureStats stats;
@@ -490,6 +643,7 @@ int wmain(int argc, wchar_t** argv) {
         return static_cast<unsigned long long>((now.QuadPart - started.QuadPart) / frequency.QuadPart);
     };
     unsigned long long nextReport = 30;
+    constexpr size_t outputBlockAlign = 4; // s16 stereo on stdout
     while (running) {
         // The timeout only bounds how long a dead stream goes unnoticed; packets
         // normally arrive every ~10 ms through the event.
@@ -505,9 +659,31 @@ int wmain(int argc, wchar_t** argv) {
             stats.frames += frames;
             if (flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY) ++stats.discontinuities;
             if (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) ++stats.timestampErrors;
-            const size_t count = static_cast<size_t>(frames) * format.nBlockAlign;
-            if (flags & AUDCLNT_BUFFERFLAGS_SILENT) { silence.assign(count, 0); bytes = silence.data(); }
-            const bool written = std::fwrite(bytes, 1, count, stdout) == count;
+            const bool silent = (flags & AUDCLNT_BUFFERFLAGS_SILENT) != 0;
+            const BYTE* out = bytes;
+            const size_t count = static_cast<size_t>(frames) * outputBlockAlign;
+            if (floatCapture) {
+                // Silent packets still go through the limiter: its look-ahead
+                // delay must stay continuous, or the tail of the previous packet
+                // would be lost.
+                converted.resize(static_cast<size_t>(frames) * 2);
+                const float* samples = reinterpret_cast<const float*>(bytes);
+                for (UINT32 i = 0; i < frames; ++i) {
+                    float l = 0.f, r = 0.f;
+                    bool limited = false;
+                    const float inL = silent ? 0.f : samples[i * 2];
+                    const float inR = silent ? 0.f : samples[i * 2 + 1];
+                    if (limiter.process(inL, inR, &l, &r, &limited)) ++stats.overFrames;
+                    if (limited) ++stats.limitedFrames;
+                    converted[i * 2] = floatToPcm16(l);
+                    converted[i * 2 + 1] = floatToPcm16(r);
+                }
+                out = reinterpret_cast<const BYTE*>(converted.data());
+            } else if (silent) {
+                silence.assign(count, 0);
+                out = silence.data();
+            }
+            const bool written = std::fwrite(out, 1, count, stdout) == count;
             capture->ReleaseBuffer(frames);
             if (!written) { running = false; break; }
         }
