@@ -474,6 +474,21 @@ All paths: insert `space_members`, register in `connectionManager`, broadcast `m
 
 **Unban:** `DELETE /api/spaces/:id/bans/:uid` — requires `BAN_MEMBERS`. 404 if no ban found.
 
+### Moderation: timeouts
+
+A member with `MODERATE_MEMBERS` can time out a member ranked below them for
+60 seconds, 5 or 10 minutes, an hour, a day or a week (the server takes any
+end up to 28 days ahead). Until it ends the member keeps reading and can join
+voice, but cannot send messages, react, speak, stream or create invites in
+the space. The owner, ADMINISTRATOR holders and instance admins are never
+timed out, and nobody times themselves out. Set and removed with
+`timedOutUntil` on `PATCH /api/spaces/:id/members/:uid` (api.md); stored on
+`space_members.timed_out_until` of the instance that hosts the space;
+enforced in `computePermissions`. The member list shows a clock on a
+timed-out member, the menu offers Time out or Remove timeout, and the
+member's own composer says until when. Rules, expiry and known limits:
+permissions.md, "Member timeouts".
+
 ### Ownership Transfer
 
 **Endpoint:** `PATCH /api/spaces/:id/transfer-ownership`
@@ -514,7 +529,7 @@ Both single-role routes apply the same checks as the replace route (not own role
 
 **Owner title.** The owner may replace the owner group's heading in the member list ("Owner") with a title of their own (`spaces.ownerTitle`), visible to every member. It is a heading, not a name: the owner's row under it, their messages, mentions, the typing line and the profile card name them by `spaceMemberName` like anyone else, and the settings Members panel keeps its "Owner" marker. `ownerGroupTitle` in `web/src/utils/memberGroups.ts` reads it for every surface that shows the heading, and `OwnerTitleHeading` renders it on the desktop member list and the phone members screen; a custom title keeps its own capitalization, the default stays uppercase like the other group headings. The heading shows only while the owner is online, because offline members are listed together under Offline. The owner gets a pencil beside it (a 44px tap target on the phone) that opens a dialog laid out like the nickname dialog: Save, Cancel, and Reset while a title is set. The dialog checks the value with `normalizeOwnerTitle` before sending, writes through `spaceStore.updateSpace` to the space's own instance, and changes the heading only from that instance's answer; other members get it through `space_updated`. Server rules: `PATCH /api/spaces/:id` above and api.md. Version mix: a client up to 1.10.0 ignores the field and shows "Owner"; on a space hosted by an instance up to 1.10.0 the field is absent, the heading stays "Owner" and the pencil is not offered (`hostKeepsOwnerTitle`), because that instance would answer 200 and drop the title. No federation event carries the title; each instance serves it for the spaces it hosts.
 
-**Member list right-click menu** (`layout/memberMenu/`, desktop member list). A right click, the menu key or Shift+F10 on a member row opens it; a left click, Enter or Space opens the profile. Items: View profile; Send message and the friend action that fits (add, cancel, accept or decline, remove), both through the origin-aware helpers (`openDirectMessage`, `friendRequestTarget`); Change space nickname; a Roles submenu of checkboxes; Kick and Ban, each after a confirmation. Which items show follows permissions.md, "Client gating". Writes go to the space's own instance (`getApiForOrigin(space._instanceOrigin)`) with the member's id there. A role checkbox changes only after the server accepts the write, and is disabled while one is in flight. The menu closes when the space changes. On a space hosted by a 1.9.x instance the nickname item is offered but the instance refuses the request, and the dialog shows its reason.
+**Member list right-click menu** (`layout/memberMenu/`, desktop member list). A right click, the menu key or Shift+F10 on a member row opens it; a left click, Enter or Space opens the profile. Items: View profile; Send message and the friend action that fits (add, cancel, accept or decline, remove), both through the origin-aware helpers (`openDirectMessage`, `friendRequestTarget`); Change space nickname; a Roles submenu of checkboxes; a Time out submenu of durations, or Remove timeout while one is in effect; Kick and Ban, each after a confirmation. Which items show follows permissions.md, "Client gating". Writes go to the space's own instance (`getApiForOrigin(space._instanceOrigin)`) with the member's id there. A role checkbox changes only after the server accepts the write, and is disabled while one is in flight. The menu closes when the space changes. On a space hosted by a 1.9.x instance the nickname item is offered but the instance refuses the request, and the dialog shows its reason.
 
 ---
 

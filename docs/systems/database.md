@@ -77,6 +77,7 @@ PK: (spaceId, userId)
 | userId | text NOT NULL | FK → users.id CASCADE |
 | nickname | text | Per-space display name |
 | joinedAt | integer NOT NULL | |
+| timedOutUntil | integer | `timed_out_until`, epoch ms the member's timeout ends; NULL when none. A past value is no timeout (checks compare it with now) and the expiry sweep sets it back to NULL. Index `idx_space_members_timed_out_until` (permissions.md, "Member timeouts") |
 
 ### channel_categories
 | Column | Type | Default | Notes |

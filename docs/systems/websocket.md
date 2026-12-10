@@ -327,15 +327,24 @@ the instance that serves the message and are never relayed (bookmarks.md).
 An old client ignores them.
 
 `member_updated` follows every successful `PATCH /spaces/:id/members/:uid`
-(a nickname, a role set or both) and carries the member row the route
-answered: `nickname`, and `roles` with display fields only (permissions.md,
-"Who receives role and override data"). The client applies it only when the
-space with that id and the origin of the socket that delivered it is the
-loaded space (`applySpaceMemberUpdate` in `stores/spaceMemberUpdates.ts`), and
-takes only `nickname` and `roles` from it; the user row and presence have
-their own events. The HTTP answer goes through the same function. Mixed
+(a nickname, a role set, a timeout or several) and the expiry of a timeout,
+and carries the member row the route answered: `nickname`, `timedOutUntil`
+(the end of a timeout still in effect, else null), and `roles` with display
+fields only (permissions.md, "Who receives role and override data"). The
+client applies it only when the space with that id and the origin of the
+socket that delivered it is the loaded space (`applySpaceMemberUpdate` in
+`stores/spaceMemberUpdates.ts`), and takes only `nickname`, `roles` and
+`timedOutUntil` from it; the user row and presence have their own events. The HTTP answer goes through the same function. Mixed
 versions: an older client ignores the event; an older server does not send
 it, and its role changes still arrive through `space_access_changed`.
+
+A member's timeout starting, being removed or running out sends
+`space_access_changed` to that member alone (one per connection, followed by
+the `space_voice_state` they can see), since only their permissions changed
+(permissions.md, "Member timeouts"). While a member is timed out, a refused
+`message_create` or `reaction_add` answers `{ type: 'error', code:
+'member_timed_out' }`; refused for missing permission otherwise, both answer
+`code: 'missing_permission'` with `details.permission`.
 
 `space_access_changed` follows any change to the space's roles or to a
 member's roles: `POST`, `PATCH`, `DELETE /spaces/:id/roles[/:rid]`,

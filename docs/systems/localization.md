@@ -358,6 +358,14 @@ override changed since the editor loaded it) and `role_permissions_conflict`
 (a role's permissions did). Their catalog text tells the user to review and
 save again; the editors reload before showing it.
 
+Member timeouts ([permissions.md](permissions.md), "Member timeouts") added
+four codes: `member_timeout_invalid` (`details.max`, in days),
+`member_timeout_self`, `member_timeout_exempt`, and `member_timed_out`, the
+refusal of a send or reaction while timed out. `member_timed_out` takes no
+placeholder; the composer shows the end itself. It is also a coded WebSocket
+refusal of `message_create` and `reaction_add`, which now answer
+`missing_permission` with `details.permission` when no timeout is the reason.
+
 One code is minted by the client and never by a route:
 `federation_different_password`, carried by `RemoteLoginRequiredError` when a
 remote instance refuses the credential the user's home issued for it (the same
@@ -433,8 +441,10 @@ routes' codes, from `utils/dmMessageRules.ts`; see
 (`dm_call_accept`; see [voice.md](voice.md#dm-call-state-machine)), every
 refusal of `channel_poke` (`validation_failed`, `channel_not_found`,
 `missing_permission`, `member_not_found`, `poke_target_no_access`,
-`rate_limited`; see [websocket.md](websocket.md#channel-pokes)), and
-`system_message_immutable` for a `message_edit` of a channel system message.
+`rate_limited`; see [websocket.md](websocket.md#channel-pokes)),
+`member_timed_out` and `missing_permission` for `message_create` and
+`reaction_add`, and `system_message_immutable` for a `message_edit` of a
+channel system message.
 
 The web client no longer matches on English error text. The places that
 used to (the join page, the space invite card, the invite modal, the roles
