@@ -235,6 +235,12 @@ DELETE /channels/:channelId/pins/:messageId   → { pinned: false, pinnedBy: nul
 ```
 Both writes are idempotent and answer 200, and only a change is broadcast. A channel the caller cannot see, or an unknown one, is `404 channel_not_found`; without MANAGE_MESSAGES the answer is `403 missing_permission`. PUT: a message that is not in the channel is `404 message_not_found`, a system row `400 message_not_pinnable`, and the 51st pin `409 pin_limit_reached` (`details.max` = 50). Every message the server returns carries `pinnedAt` (ms, or null). Space channels only; DMs have no pins. See pins.md.
 
+### Audit log (`routes/auditLog.ts`)
+```
+GET /spaces/:id/audit-log?before=&limit=&action=&actorId=  → { entries: SpaceAuditEntry[], hasMore }  [member, VIEW_AUDIT_LOG]
+```
+Newest first, keyset on the entry id (`before` = the oldest id already shown), `limit` 1..100 (default 50), optional `action` and `actorId` filters. Unknown space or non-member: `404 space_not_found`; without the bit: `403 missing_permission` (`details.permission` = `VIEW_AUDIT_LOG`); a bad query: `400 validation_failed`. Each entry carries `actor` (sanitized public user or null), `action`, `targetType`, `targetId`, `targetLabel`, parsed `details` and `createdAt`. See audit-log.md for what each action records.
+
 ### Message history paging
 
 `GET /channels/:id/messages` and `GET /dm/:id/messages` share one implementation (`utils/messagePaging.ts`) and one contract. Both answer a bare array, oldest first: ordered by `createdAt`, the id breaking ties. Permission checks and hydration (authors, attachments, reactions, embeds, reply targets) do not depend on the direction.

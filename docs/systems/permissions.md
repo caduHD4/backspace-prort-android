@@ -68,8 +68,9 @@ and after the pass.
 | 24 | MOVE_MEMBERS | Move between voice channels |
 | 25 | STREAM | Screen share |
 | 26 | DISCONNECT_MEMBERS | Disconnect from voice |
+| 31 | VIEW_AUDIT_LOG | Read the space audit log (audit-log.md). Space-level only: not offered in channel or category overrides |
 
-**Default @everyone:** VIEW_CHANNEL, SEND_MESSAGES, CREATE_INVITE, CONNECT, SPEAK, ATTACH_FILES, READ_MESSAGE_HISTORY, ADD_REACTIONS, STREAM. MENTION_EVERYONE is not a default: it is granted per role.
+**Default @everyone:** VIEW_CHANNEL, SEND_MESSAGES, CREATE_INVITE, CONNECT, SPEAK, ATTACH_FILES, READ_MESSAGE_HISTORY, ADD_REACTIONS, STREAM. MENTION_EVERYONE is not a default: it is granted per role. Neither is VIEW_AUDIT_LOG.
 
 ---
 

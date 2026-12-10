@@ -445,6 +445,8 @@ All paths: insert `space_members`, register in `connectionManager`, broadcast `m
 
 **Role hierarchy:** kicking someone else needs a higher top role than theirs (`403 role_hierarchy`, permissions.md).
 
+A kick (not a self-leave) is recorded in the space audit log as `member_kick`; so are bans, unbans, role grants, role, channel, category, override and space-setting changes, and ownership transfers (audit-log.md).
+
 **Cleanup on removal:**
 1. Delete `space_members` row
 2. Delete `voice_restrictions` for the member in this space

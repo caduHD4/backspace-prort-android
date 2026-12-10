@@ -28,7 +28,7 @@ federation.
 | 5 | **Slowmode** per channel | Moderation | M | Planned |
 | 6 | **Composer drafts survive a reload** | Chat | S | Implemented |
 | 7 | **Custom status that clears itself** ("clear after 1h / today") | Presence | S | Planned |
-| 8 | **Space audit log** (kicks, bans, role, channel and message moderation) | Moderation | M | Planned |
+| 8 | **Space audit log** (kicks, bans, role, channel and message moderation) | Moderation | M | Implemented |
 | 9 | Session/device list with revoke (needs a sessions table and a `jti` claim) | Security | M-L | Not started |
 | 10 | TOTP two-factor authentication with recovery codes | Security | L | Not started |
 | 11 | Member timeouts (new permission bit, enforcement on send/react) | Moderation | M | Not started |
