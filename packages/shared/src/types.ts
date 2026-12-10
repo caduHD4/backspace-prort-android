@@ -355,6 +355,17 @@ export interface ReadState {
   lastReadMessageId: string;
 }
 
+/** One channel a bulk "mark as read" moved, with the message its pointer now sits on. */
+export interface BulkAckedChannel {
+  channelId: string;
+  messageId: string;
+}
+
+/** Response of `POST /api/spaces/:spaceId/ack` and `POST /api/dm/ack`: only the pointers that moved. */
+export interface BulkAckResponse {
+  acked: BulkAckedChannel[];
+}
+
 // ─── Notification Settings ─────────────────────────────────────────────────
 // Per-space and per-channel alert preferences, stored on the instance that
 // hosts the space (docs/systems/sounds.md, "Notification settings").

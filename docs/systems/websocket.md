@@ -206,7 +206,7 @@ shows a stored poke as "System message" when it loads history.
 ### Read State
 | type | fields | scope |
 |------|--------|-------|
-| `channel_ack` | channelId, messageId | user (multi-tab sync) |
+| `channel_ack` | channelId, messageId | user (multi-tab sync). Also sent once per moved channel by the bulk `POST /api/spaces/:spaceId/ack` and `POST /api/dm/ack` (api.md, "Read states, bulk"); there is no batched event, each channel gets its own `channel_ack` and its own count follow-up |
 | `mark_unread` | channelId, messageId | user (multi-tab sync) |
 | `channel_unread_count` | counts: Record<channelId, number> | user; follows the event that moved the count, on the same socket (see "Unread counts") |
 

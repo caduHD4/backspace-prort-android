@@ -16,6 +16,7 @@ import { channelRoutes } from './routes/channels.js';
 import { messageRoutes } from './routes/messages.js';
 import { stickerRoutes } from './routes/stickers.js';
 import { bookmarkRoutes } from './routes/bookmarks.js';
+import { readStateRoutes } from './routes/readStates.js';
 import { stickerStoreRoutes } from './routes/stickerStore.js';
 import { stickerLibraryRoutes } from './routes/stickerLibrary.js';
 import { gameIconRoutes } from './routes/gameIcons.js';
@@ -267,6 +268,7 @@ async function main(): Promise<void> {
   await app.register(stickerRoutes);
   await app.register(soundboardRoutes);
   await app.register(bookmarkRoutes);
+  await app.register(readStateRoutes);
   await app.register(stickerStoreRoutes);
   await app.register(stickerLibraryRoutes);
   await app.register(gameIconRoutes);
