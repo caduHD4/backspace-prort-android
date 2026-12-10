@@ -95,6 +95,14 @@ function StreamQualityItem() {
   );
 }
 
+/**
+ * Highest stream volume the slider offers, in percent. Shared game audio is
+ * often mixed quieter than voices, so it goes past the 200% of the voice
+ * sliders; the gain node takes any value and the master compressor
+ * (AudioManager) keeps the boosted signal from clipping.
+ */
+const MAX_STREAM_VOLUME = 400;
+
 /** Wrapper component for stream volume slider — needs store subscription. */
 function StreamVolumeItem({ userId }: { userId: string }) {
   const { t } = useTranslation(['voice', 'common']);
@@ -114,7 +122,7 @@ function StreamVolumeItem({ userId }: { userId: string }) {
         <input
           type="range"
           min="0"
-          max="200"
+          max={MAX_STREAM_VOLUME}
           value={streamVolume}
           onChange={(e) => setStreamVolume(userId, parseInt(e.target.value))}
           className="ui-range"

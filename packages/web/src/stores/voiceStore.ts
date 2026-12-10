@@ -166,7 +166,7 @@ export interface VoiceState {
   participantMutes: Map<string, boolean>;
   setParticipantMute: (userId: string, muted: boolean) => void;
   // Stream widget state
-  streamVolumes: Map<string, number>;       // userId → 0-200 (100 default)
+  streamVolumes: Map<string, number>;       // userId → 0-400 (100 default)
   streamMutes: Map<string, boolean>;        // userId → muted?
   watchingStreams: Set<string>;             // userIds we're watching
   unwatchedCameras: Set<string>;           // userIds whose cameras we've opted out of
