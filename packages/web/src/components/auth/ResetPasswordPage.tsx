@@ -5,7 +5,7 @@ import { PASSWORD_MIN_LENGTH } from '@backspace/shared/src/constants';
 import { api, RateLimitError } from '../../api/client';
 import { describeError } from '../../i18n/errors';
 import { useAuthStore } from '../../stores/authStore';
-import { AuthCard, AuthErrorBox, AuthNoticeBox, clearFragment, readFragmentToken } from './AuthCard';
+import { AuthCard, AuthErrorBox, AuthNoticeBox, useFragmentToken } from './AuthCard';
 
 type Phase = 'checking' | 'invalid' | 'form' | 'done';
 
@@ -21,7 +21,7 @@ type Phase = 'checking' | 'invalid' | 'form' | 'done';
 export function ResetPasswordPage() {
   const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
-  const [token] = useState<string | null>(() => readFragmentToken());
+  const token = useFragmentToken();
   const [phase, setPhase] = useState<Phase>(token ? 'checking' : 'invalid');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -30,11 +30,12 @@ export function ResetPasswordPage() {
   const [retryAfter, setRetryAfter] = useState(0);
 
   useEffect(() => {
-    clearFragment();
-  }, []);
-
-  useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setPhase('invalid');
+      return;
+    }
+    setPhase('checking');
+    setError('');
     let cancelled = false;
     api.auth.checkResetToken(token)
       .then((res) => { if (!cancelled) setPhase(res.valid ? 'form' : 'invalid'); })

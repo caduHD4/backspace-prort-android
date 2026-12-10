@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { useAuthStore } from '../../stores/authStore';
-import { AuthCard, AuthErrorBox, AuthNoticeBox, clearFragment, readFragmentToken } from './AuthCard';
+import { AuthCard, AuthErrorBox, AuthNoticeBox, useFragmentToken } from './AuthCard';
 
 type Phase = { kind: 'verifying' } | { kind: 'done'; email: string } | { kind: 'failed' };
 
@@ -17,24 +17,24 @@ export function VerifyEmailPage() {
   const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const signedIn = useAuthStore((s) => !!s.token);
+  const token = useFragmentToken();
   const [phase, setPhase] = useState<Phase>({ kind: 'verifying' });
-  // StrictMode mounts effects twice in development; the token is single-use,
-  // so the second run must not spend it again.
-  const started = useRef(false);
+  // StrictMode runs effects twice in development, and the token is
+  // single-use: a token already sent is never sent again.
+  const sentTokens = useRef(new Set<string>());
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    const token = readFragmentToken();
-    clearFragment();
     if (!token) {
       setPhase({ kind: 'failed' });
       return;
     }
+    if (sentTokens.current.has(token)) return;
+    sentTokens.current.add(token);
+    setPhase({ kind: 'verifying' });
     api.auth.verifyEmail(token)
       .then((res) => setPhase({ kind: 'done', email: res.email }))
       .catch(() => setPhase({ kind: 'failed' }));
-  }, []);
+  }, [token]);
 
   const continueTo = signedIn ? '/channels/@me' : '/login';
   const continueButton = (

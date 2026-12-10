@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface AuthCardProps {
   /** Value of `data-auth-page`, which the auth-page tests and styles key on. */
@@ -62,4 +62,27 @@ export function clearFragment(): void {
   if (window.location.hash) {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }
+}
+
+/**
+ * The token of the emailed link this page was opened with, kept in state
+ * after the fragment is cleared. Opening a second link in the same tab only
+ * changes the fragment, which neither reloads the page nor remounts the
+ * route, so the hook also follows `hashchange` and switches to the new token.
+ */
+export function useFragmentToken(): string | null {
+  const [token, setToken] = useState<string | null>(() => readFragmentToken());
+  useEffect(() => {
+    clearFragment();
+    const onHashChange = () => {
+      const next = readFragmentToken();
+      if (next) {
+        setToken(next);
+        clearFragment();
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+  return token;
 }

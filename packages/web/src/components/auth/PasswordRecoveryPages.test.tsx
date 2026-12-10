@@ -126,6 +126,18 @@ describe('reset password page', () => {
     expect(authState.logout).toHaveBeenCalled();
   });
 
+  it('follows a second link opened in the same tab, which only changes the fragment', async () => {
+    api.auth.checkResetToken.mockImplementation(async (token: string) => ({ valid: token === 'second-token-abcdefghijklmnop' }));
+    renderAt('/reset-password', '#token=first-token-abcdefghijklmnopq');
+    expect(await screen.findByText('Link expired')).toBeInTheDocument();
+
+    window.history.replaceState(null, '', '/reset-password#token=second-token-abcdefghijklmnop');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+
+    expect(await screen.findByLabelText(/New password/)).toBeInTheDocument();
+    expect(window.location.hash).toBe('');
+  });
+
   it('shows the expired state for a dead link and without a token', async () => {
     api.auth.checkResetToken.mockResolvedValue({ valid: false });
     const { unmount } = renderAt('/reset-password', '#token=abcdefghijklmnopqrstuvwxyz012345');
