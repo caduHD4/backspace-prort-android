@@ -114,6 +114,9 @@ function Start-Stack {
     $env:JWT_SECRET = 'motionlabsecretmotionlabsecret123456'
     $env:DOMAIN = 'localhost'
     $env:REGISTRATION_OPEN = 'true'
+    # Account emails (password reset, address confirmation) go to dev.log, links included.
+    $env:MAIL_TRANSPORT = 'log'
+    $env:APP_URL = 'http://localhost:5173'
     $env:LIVEKIT_URL = 'ws://localhost:7880'
     $env:LIVEKIT_API_KEY = 'devkey'
     $env:LIVEKIT_API_SECRET = 'secret'

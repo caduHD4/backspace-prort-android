@@ -33,6 +33,7 @@ cmd_up() {
   cd "$ROOT"
   DB_PATH="$S/test.db" UPLOAD_DIR="$S/uploads" BACKUP_DIR="$S/backups" \
     JWT_SECRET=motionlabsecretmotionlabsecret123456 DOMAIN=localhost REGISTRATION_OPEN=true \
+    MAIL_TRANSPORT=log APP_URL=http://localhost:5173 \
     setsid nohup pnpm dev > "$S/dev.log" 2>&1 < /dev/null &
   echo $! > "$S/dev.pid"
   for _ in $(seq 1 60); do
