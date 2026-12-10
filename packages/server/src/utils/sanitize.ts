@@ -65,6 +65,7 @@ export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = fal
           detachedHomeInstance: row.detachedHomeInstance ?? null,
           email: row.email ?? null,
           emailVerified: !!row.email && row.emailVerifiedAt !== null,
+          customStatusExpiresAt: row.customStatus ? row.customStatusExpiresAt ?? null : null,
         }
       : {}),
   };

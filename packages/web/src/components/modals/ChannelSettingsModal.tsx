@@ -13,8 +13,9 @@ import { useEntityOverrides } from '../../hooks/useEntityOverrides';
 import { PrivacySetting } from './PrivacySetting';
 import { ChannelTopicEditor } from './ChannelTopicEditor';
 import { VoiceQualitySetting } from './VoiceQualitySetting';
+import { SlowmodeSetting } from './SlowmodeSetting';
 import { LOCK_ICON } from '../ui/LockNote';
-import { CHANNEL_NAME_MAX_LENGTH, normalizeChannelName, type VoiceBitrateKbps } from '@backspace/shared/src/constants';
+import { CHANNEL_NAME_MAX_LENGTH, normalizeChannelName, type SlowmodeSeconds, type VoiceBitrateKbps } from '@backspace/shared/src/constants';
 
 // ─── Permission Definitions for Channel Overrides ──────────────────────────────
 
@@ -51,6 +52,7 @@ function OverviewTab({
   channelType,
   channelTopic,
   voiceBitrateKbps,
+  slowmodeSeconds,
   isPrivate,
   isFetching,
   isLoading,
@@ -62,12 +64,14 @@ function OverviewTab({
   onRename,
   onSaveTopic,
   onSaveVoiceQuality,
+  onSaveSlowmode,
 }: {
   channelId: string;
   channelName: string;
   channelType: string;
   channelTopic: string | null;
   voiceBitrateKbps: number | undefined;
+  slowmodeSeconds: number | undefined;
   isPrivate: boolean;
   isFetching: boolean;
   isLoading: boolean;
@@ -79,6 +83,7 @@ function OverviewTab({
   onRename: (name: string) => Promise<void>;
   onSaveTopic: (topic: string | null) => Promise<void>;
   onSaveVoiceQuality: (kbps: VoiceBitrateKbps) => Promise<void>;
+  onSaveSlowmode: (seconds: SlowmodeSeconds) => Promise<void>;
 }) {
   const { t } = useTranslation(['spaces', 'common']);
   return (
@@ -107,6 +112,10 @@ function OverviewTab({
           they offer to edit one, the same as the create dialog. */}
       {channelType === 'text' && (
         <ChannelTopicEditor key={channelId} topic={channelTopic} canEdit={canManageChannels} onSave={onSaveTopic} />
+      )}
+
+      {channelType === 'text' && (
+        <SlowmodeSetting key={`${channelId}-slowmode`} value={slowmodeSeconds} canEdit={canManageChannels} onSave={onSaveSlowmode} />
       )}
 
       {/* The microphone bitrate is the channel's own, so only voice channels have it. */}
@@ -254,6 +263,16 @@ export function ChannelSettingsModal() {
     }
   };
 
+  const handleSaveSlowmode = async (seconds: SlowmodeSeconds): Promise<void> => {
+    setError('');
+    try {
+      await useSpaceStore.getState().updateChannel(channelId, { slowmodeSeconds: seconds });
+    } catch (err) {
+      setError(describeError(err));
+      throw err;
+    }
+  };
+
   const showTabs = canManageRoles;
 
   const tabClass = (target: typeof tab) =>
@@ -287,6 +306,7 @@ export function ChannelSettingsModal() {
                   channelType={channel.type}
                   channelTopic={channel.topic}
                   voiceBitrateKbps={channel.voiceBitrateKbps}
+                  slowmodeSeconds={channel.slowmodeSeconds}
                   isPrivate={isPrivate}
                   isFetching={isFetching}
                   isLoading={isLoading}
@@ -298,6 +318,7 @@ export function ChannelSettingsModal() {
                   onRename={handleRenameChannel}
                   onSaveTopic={handleSaveTopic}
                   onSaveVoiceQuality={handleSaveVoiceQuality}
+                  onSaveSlowmode={handleSaveSlowmode}
                 />
               )}
               {tab === 'permissions' && (
@@ -322,6 +343,7 @@ export function ChannelSettingsModal() {
             channelType={channel.type}
             channelTopic={channel.topic}
                   voiceBitrateKbps={channel.voiceBitrateKbps}
+                  slowmodeSeconds={channel.slowmodeSeconds}
             isPrivate={isPrivate}
             isFetching={isFetching}
             isLoading={isLoading}
@@ -333,6 +355,7 @@ export function ChannelSettingsModal() {
             onRename={handleRenameChannel}
             onSaveTopic={handleSaveTopic}
                   onSaveVoiceQuality={handleSaveVoiceQuality}
+                  onSaveSlowmode={handleSaveSlowmode}
           />
         )}
       </Modal>

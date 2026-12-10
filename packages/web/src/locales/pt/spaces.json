@@ -77,7 +77,12 @@
         },
         "hint": "Define o maior bitrate de áudio que cada membro pode enviar neste canal. Vale para todos, inclusive para quem já está conectado."
       },
-      "deleteButton": "Excluir canal"
+      "deleteButton": "Excluir canal",
+      "slowmode": {
+        "label": "Modo lento",
+        "off": "Desligado",
+        "hint": "Quanto tempo os membros esperam entre as próprias mensagens neste canal. Quem pode gerenciar mensagens ou o canal não é afetado."
+      }
     },
     "delete": {
       "title": "Excluir #{{name}}?",
@@ -592,7 +597,17 @@
       "customStatusPlaceholder": "O que você está fazendo?",
       "customStatusEmoji": "Adicionar emoji",
       "editProfile": "Editar perfil",
-      "statusUpdateFailed": "Não foi possível atualizar o status"
+      "statusUpdateFailed": "Não foi possível atualizar o status",
+      "clearAfter": {
+        "label": "Apagar após",
+        "never": "Não apagar",
+        "30m": "30 minutos",
+        "1h": "1 hora",
+        "4h": "4 horas",
+        "today": "Hoje",
+        "week": "Esta semana",
+        "current": "Some {{when}}"
+      }
     },
     "dmUnreadMessages_one": "{{count}} mensagem direta não lida",
     "dmUnreadMessages_many": "{{count}} mensagens diretas não lidas",

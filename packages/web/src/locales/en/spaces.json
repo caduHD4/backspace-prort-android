@@ -77,7 +77,12 @@
         },
         "hint": "Sets the highest audio bitrate each member can send in this channel. It applies to everyone, including people already connected."
       },
-      "deleteButton": "Delete Channel"
+      "deleteButton": "Delete Channel",
+      "slowmode": {
+        "label": "Slowmode",
+        "off": "Off",
+        "hint": "How long members wait between their own messages in this channel. Members who can manage messages or the channel are exempt."
+      }
     },
     "delete": {
       "title": "Delete #{{name}}?",
@@ -584,7 +589,17 @@
       "customStatusPlaceholder": "What are you up to?",
       "customStatusEmoji": "Add an emoji",
       "editProfile": "Edit profile",
-      "statusUpdateFailed": "Could not update status"
+      "statusUpdateFailed": "Could not update status",
+      "clearAfter": {
+        "label": "Clear after",
+        "never": "Don't clear",
+        "30m": "30 minutes",
+        "1h": "1 hour",
+        "4h": "4 hours",
+        "today": "Today",
+        "week": "This week",
+        "current": "Clears {{when}}"
+      }
     },
     "dmUnreadMessages_one": "{{count}} unread direct message",
     "dmUnreadMessages_other": "{{count}} unread direct messages",

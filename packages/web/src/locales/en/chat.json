@@ -133,6 +133,10 @@
       "bullet": "Bulleted list",
       "numbered": "Numbered list",
       "preview": "Preview"
+    },
+    "slowmode": {
+      "tooltip": "Slowmode is on: one message every {{span}}",
+      "wait": "Slowmode: you can send again in {{span}}"
     }
   },
   "menu": {

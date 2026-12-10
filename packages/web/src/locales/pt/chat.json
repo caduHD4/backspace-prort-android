@@ -136,6 +136,10 @@
       "bullet": "Lista com marcadores",
       "numbered": "Lista numerada",
       "preview": "Prévia"
+    },
+    "slowmode": {
+      "tooltip": "Modo lento ativo: uma mensagem a cada {{span}}",
+      "wait": "Modo lento: você pode enviar de novo em {{span}}"
     }
   },
   "menu": {

@@ -35,6 +35,7 @@ import type { ErrorCode, ErrorDetails } from '@backspace/shared/src/errors';
 import { canActOnMemberInSpace, canManageRoleInSpace, getHierarchyStanding } from '../utils/roleHierarchy.js';
 import { canActOnMember, canManageRoleAt } from '@backspace/shared/src/permissions.js';
 import { moveRoleToPosition, normalizeRolePositions, positionNextTo } from '../db/rolePositions.js';
+import { rowToChannel } from '../utils/channelProjection.js';
 import { memberRolesView, roleView, rolesForViewer, viewerReadsPermissionData } from '../utils/permissionDataView.js';
 
 function rowToSpace(row: typeof schema.spaces.$inferSelect): Space {
@@ -59,20 +60,6 @@ function rowToSpace(row: typeof schema.spaces.$inferSelect): Space {
  * to any of them on a listed space owes a ping.
  */
 const DIRECTORY_SPACE_FIELDS = ['name', 'description', 'icon', 'banner', 'avatarColor', 'visibility'] as const;
-
-function rowToChannel(row: typeof schema.channels.$inferSelect): Channel {
-  return {
-    id: row.id,
-    spaceId: row.spaceId,
-    name: row.name,
-    type: row.type as Channel['type'],
-    topic: row.topic,
-    position: row.position ?? 0,
-    categoryId: row.categoryId ?? null,
-    ...(row.type === 'voice' ? { voiceBitrateKbps: row.voiceBitrateKbps } : {}),
-    createdAt: row.createdAt,
-  };
-}
 
 function generateInviteCode(): string {
   return crypto.randomBytes(4).toString('hex');

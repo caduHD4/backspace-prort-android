@@ -19,7 +19,8 @@ IDs: Snowflake text, permissions: bigint decimal strings
 | avatar | text | | Upload filename |
 | status | text | `'offline'` | Live presence: online/idle/dnd/offline. On a row that owns its choice, the user's `chosenStatus` while they have a connection and `'offline'` without one (written at socket auth, by a status change while connected, by `finalizeDisconnect` and by the boot reset). On a replicated row, the home instance's S2S projection, plus this instance's own connect/disconnect writes. See activity-presence.md "DB Persistence" |
 | chosenStatus | text NOT NULL | `'online'` | The status the user picked: online/idle/dnd, never offline. Written by `PATCH /api/users/@me` and the WS `presence_update` client event (`ws/presence.ts:applyChosenStatus`); read at socket auth (`utils/presenceStatus.ts:statusOnConnect`) and published as `status`, so idle and dnd survive disconnects, restarts and the boot reset. Meaningful only on rows that own their choice, native or detached (`ownsChosenStatus` in `@backspace/shared`: `home_instance IS NULL OR federation_home_orphaned = 1`); a replicated row's copy is never written or read. Migration `0019_chosen_status`, which also copies `status` into it, under the same rule, for accounts that are idle or dnd at upgrade time |
-| customStatus | text | | |
+| customStatus | text | | Free text, at most 128 characters |
+| customStatusExpiresAt | integer | | When `customStatus` clears itself (epoch ms), or null to keep it until changed. Set and cleared together with `customStatus` by `PATCH /api/users/@me`; swept every 30 s by `utils/customStatusExpiry.ts`. Migration `0047_custom_status_expiry` |
 | isAdmin | integer | 0 | First registered user = 1 |
 | homeInstance | text | | Federation origin URL (null = local) |
 | homeUserId | text | | Canonical ID on home instance |
@@ -97,6 +98,7 @@ PK: (spaceId, userId)
 | position | integer | 0 | |
 | categoryId | text | | Soft FK → channel_categories |
 | voiceBitrateKbps | integer NOT NULL | 128 | Voice channels only: ceiling of each member's microphone Opus bitrate. One of 64, 128, 256 (`VOICE_BITRATE_OPTIONS_KBPS`); the column holds the number so a preset can be added without a migration. Text channels keep the default and never report it. Migration `0042_voice_channel_bitrate` |
+| slowmodeSeconds | integer NOT NULL | 0 | Text channels only: seconds a member waits between their own messages there, one of `SLOWMODE_OPTIONS_SECONDS`; 0 is off. Enforced on REST and WS sends (`utils/slowmode.ts`) from the member's latest `user` message in the channel; MANAGE_MESSAGES and MANAGE_CHANNELS are exempt. Migration `0048_channel_slowmode` |
 | createdAt | integer NOT NULL | | |
 
 ### messages

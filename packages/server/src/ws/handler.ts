@@ -43,6 +43,7 @@ import { utcDay } from '../telemetry/day.js';
 import { memberRolesView, rolesForViewer } from '../utils/permissionDataView.js';
 import { canCountUnread, readyUnreadCounts, unreadCountFollowUp } from './channelUnreadCounts.js';
 import { userWrittenMessages } from '../db/userWrittenMessages.js';
+import { rowToChannel } from '../utils/channelProjection.js';
 
 // ─── Heartbeat State ──────────────────────────────────────────────────────────
 const wsIsAlive: WeakMap<WebSocket, boolean> = new WeakMap();
@@ -1839,16 +1840,8 @@ export function buildReadyPayload(userId: string): {
           visibleChannelIdSet.add(ch.id);
           if (canCountUnread(chPerms)) countableChannelIds.push(ch.id);
           visibleChannels.push({
-            id: ch.id,
-            spaceId: ch.spaceId,
-            name: ch.name,
-            type: ch.type as Channel['type'],
-            topic: ch.topic,
-            position: ch.position ?? 0,
-            categoryId: ch.categoryId ?? null,
+            ...rowToChannel(ch),
             isPrivate: privateChannelIds.has(ch.id),
-            ...(ch.type === 'voice' ? { voiceBitrateKbps: ch.voiceBitrateKbps } : {}),
-            createdAt: ch.createdAt,
             lastMessageId: lastMsgMap.get(ch.id) ?? null,
             myPermissions: permissionsToString(chPerms),
           });

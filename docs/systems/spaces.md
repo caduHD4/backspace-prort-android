@@ -689,6 +689,16 @@ Client-side hook managing three drag types:
 
 ---
 
+### Slowmode
+
+A text channel can hold members to one message every N seconds (`channels.slowmode_seconds`, one of `SLOWMODE_OPTIONS_SECONDS` in `@backspace/shared`: off, 5 s … 6 h). It is set in the channel settings Overview (`SlowmodeSetting.tsx`) through `PATCH /api/channels/:id` with MANAGE_CHANNELS, and arrives on every channel projection (`utils/channelProjection.ts:rowToChannel`, the one place a channel row becomes a `Channel`).
+
+**Enforcement** (`utils/slowmode.ts`). Both send paths, `POST /api/channels/:id/messages` and the WS `message_create` event, measure from the sender's latest `user` message in that channel, so the wait holds across sessions and restarts and survives no client trickery. REST checks once before the attachment checks and again inside the insert transaction, so two concurrent sends cannot both pass; the WS path has no await between check and insert. A refusal is 429 `slowmode_active` with `retryAfter` (whole seconds) at the top level of the body and in `Retry-After`, or a WS `error` with the same code and `retryAfter`. MANAGE_MESSAGES and MANAGE_CHANNELS (and so ADMINISTRATOR and the owner) are exempt. System rows (pokes, pins) never count.
+
+**Composer** (`hooks/useSlowmode.ts`). While slowmode applies to the viewer, a clock marker sits in the composer with the setting in its tooltip; after a send it counts down and holds Enter with the draft kept. The countdown is per tab and starts at the send; a `slowmode_active` refusal resets it to the server's `retryAfter`, which covers a send made from another session.
+
+**Federation.** A channel's messages are written on the instance that hosts it, by the local or replicated row of the sender, so that instance enforces slowmode for everyone; nothing is relayed.
+
 ## Space Layout (Sidebar Ordering & Folders)
 
 ### Data Model

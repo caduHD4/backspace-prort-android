@@ -86,13 +86,34 @@ describe('UserStatusMenu', () => {
     fireEvent.change(input, { target: { value: '  shipping  ' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ customStatus: 'shipping' }));
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ customStatus: 'shipping', customStatusExpiresAt: null }));
 
     useAuthStore.setState({ user: makeUser({ customStatus: 'shipping' }) });
     rerender(<UserStatusMenu onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ customStatus: '' }));
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ customStatus: '', customStatusExpiresAt: null }));
+  });
+
+  it('saves the chosen clear-after time with the status and shows when it clears', async () => {
+    const updateProfile = vi.fn().mockResolvedValue(undefined);
+    useAuthStore.setState({ updateProfile });
+    const before = Date.now();
+
+    const { rerender } = render(<UserStatusMenu onClose={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('What are you up to?'), { target: { value: 'lunch' } });
+    fireEvent.change(screen.getByLabelText('Clear after'), { target: { value: '1h' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledTimes(1));
+    const sent = updateProfile.mock.calls[0]?.[0] as { customStatus: string; customStatusExpiresAt: number };
+    expect(sent.customStatus).toBe('lunch');
+    expect(sent.customStatusExpiresAt).toBeGreaterThanOrEqual(before + 60 * 60 * 1000);
+    expect(sent.customStatusExpiresAt).toBeLessThanOrEqual(Date.now() + 60 * 60 * 1000);
+
+    useAuthStore.setState({ user: makeUser({ customStatus: 'lunch', customStatusExpiresAt: sent.customStatusExpiresAt }) });
+    rerender(<UserStatusMenu onClose={vi.fn()} />);
+    expect(screen.getByTestId('custom-status-expiry').textContent).toMatch(/^Clears in (60 minutes|1 hour)$/);
   });
 
   it('opens the account settings from the edit-profile row', () => {
@@ -117,7 +138,7 @@ describe('UserStatusMenu', () => {
     expect(input.value).toBe('a🎉b');
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ customStatus: 'a🎉b' }));
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ customStatus: 'a🎉b', customStatusExpiresAt: null }));
   });
 
   it('never grows the custom status past its length cap', () => {

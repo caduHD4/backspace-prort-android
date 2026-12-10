@@ -1,0 +1,1 @@
+ALTER TABLE `channels` ADD `slowmode_seconds` integer DEFAULT 0 NOT NULL;

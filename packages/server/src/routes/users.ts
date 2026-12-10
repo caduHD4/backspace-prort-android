@@ -7,8 +7,9 @@ import { authenticate, verifyPassword, hashPassword, signJwt } from '../utils/au
 import { connectionManager } from '../ws/handler.js';
 import type { UpdateUserRequest, VerifyPasswordRequest, VerifyPasswordResponse, ChangePasswordRequest, ChangePasswordResponse, DeleteAccountRequest, FederationCredentialRequest, FederationCredentialResponse, ReplicatedInstance, SpaceLayoutItem, SpaceFolder, FederationIdentityDeleteRequest, FederationIdentityDeleteResponse, FederationIdentityDeleteResult, FederationProfileUpdatePayload } from '@backspace/shared';
 import { AVATAR_COLORS, isAvatarFrame, isChosenUserStatus, type ChosenUserStatus } from '@backspace/shared';
-import { PASSWORD_MIN_LENGTH } from '@backspace/shared/src/constants.js';
+import { CUSTOM_STATUS_MAX_EXPIRY_MS, PASSWORD_MIN_LENGTH, isValidCustomStatusExpiry } from '@backspace/shared/src/constants.js';
 import { sanitizeUser } from '../utils/sanitize.js';
+import { broadcastUserUpdated } from '../utils/profileBroadcast.js';
 import { applyChosenStatus } from '../ws/presence.js';
 import { presenceUpdateFor } from '../ws/presenceEvent.js';
 import { deleteUploadFile, deleteAttachmentByFilename } from '../utils/fileCleanup.js';
@@ -330,7 +331,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.patch<{ Body: UpdateUserRequest }>('/api/users/@me', { preHandler: authenticate }, async (request, reply) => {
-    const { displayName, avatarCrop, bannerCrop, accentColor, avatarColor, avatarFrame, bio, customStatus, status, replicatedInstances, homeUserId, profileUpdatedAt, discoverable, showActivity } = request.body;
+    const { displayName, avatarCrop, bannerCrop, accentColor, avatarColor, avatarFrame, bio, customStatus, customStatusExpiresAt, status, replicatedInstances, homeUserId, profileUpdatedAt, discoverable, showActivity } = request.body;
     // Either may be replaced below by the cropped copy of an animated upload.
     let { avatar, banner } = request.body;
     const db = getDb();
@@ -492,6 +493,18 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       }
     }
 
+    // The expiry belongs to the status: a new status without one stays until
+    // changed, a cleared status has none, and an expiry on its own re-times
+    // the status already set.
+    if (customStatusExpiresAt !== undefined && customStatusExpiresAt !== null
+      && !isValidCustomStatusExpiry(customStatusExpiresAt, Date.now())) {
+      return sendError(reply, 400, 'custom_status_expiry_invalid', { max: CUSTOM_STATUS_MAX_EXPIRY_MS / (24 * 60 * 60 * 1000) });
+    }
+    const statusAfter = 'customStatus' in updateData ? updateData.customStatus ?? null : preUpdateUser.customStatus;
+    if (customStatus !== undefined || customStatusExpiresAt !== undefined) {
+      (updateData as Record<string, unknown>).customStatusExpiresAt = statusAfter ? customStatusExpiresAt ?? null : null;
+    }
+
     // A status is a choice among online/idle/dnd; 'offline' only ever means
     // "no connection" and is not something a user can pick. It is applied
     // after the row update below, through applyChosenStatus.
@@ -620,7 +633,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     }
 
     // Detect profile changes and stamp timestamp
-    const hasProfileChange = ['displayName', 'avatar', 'banner', 'accentColor', 'avatarColor', 'avatarFrame', 'bio', 'customStatus'].some(f => f in updateData);
+    const hasProfileChange = ['displayName', 'avatar', 'banner', 'accentColor', 'avatarColor', 'avatarFrame', 'bio', 'customStatus', 'customStatusExpiresAt'].some(f => f in updateData);
     const hasDurableChange = DURABLE_PROFILE_FIELDS.some(f => f in updateData);
     if (hasDurableChange) {
       (updateData as Record<string, unknown>).profileUpdatedAt = Date.now();
@@ -698,18 +711,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     const sanitized = sanitizeUser(updatedUser, true);
 
     // Broadcast user_updated for profile field changes
-    if (hasProfileChange) {
-      // Others get the public projection: never an 'invisible' choice (they
-      // read the live status) and never the owner-only fields (email,
-      // showActivity, detach state) that the self projection carries.
-      const publicEvent = { type: 'user_updated' as const, user: sanitizeUser(updatedUser, false) };
-      const selfEvent = { type: 'user_updated' as const, user: sanitized };
-      const targetUserIds = collectProfileBroadcastTargetIds(sanitized.id);
-      for (const uid of targetUserIds) {
-        connectionManager.sendToUser(uid, uid === sanitized.id ? selfEvent : publicEvent);
-      }
-      connectionManager.sendToUser(sanitized.id, selfEvent); // other tabs/connections
-    }
+    if (hasProfileChange) broadcastUserUpdated(updatedUser);
 
     // S2S profile relay: queue profile_update to all peers when durable fields actually changed
     if (hasDurableChange && !preUpdateUser.homeInstance && isFederationRelayEnabled()) {

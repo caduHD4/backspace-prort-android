@@ -23,7 +23,7 @@ Source: `packages/server/src/ws/handler.ts`, `packages/server/src/ws/events.ts`
 ### Messages
 | type | fields | notes |
 |------|--------|-------|
-| `message_create` | channelId, content, replyToId? | SEND_MESSAGES perm; MENTION_EVERYONE for content with `@everyone`, `@here` or a role token (permissions.md, "Mass mentions"); `replyToId` must name a message a member wrote in the same channel |
+| `message_create` | channelId, content, replyToId? | SEND_MESSAGES perm; MENTION_EVERYONE for content with `@everyone`, `@here` or a role token (permissions.md, "Mass mentions"); `replyToId` must name a message a member wrote in the same channel; the channel's slowmode (`slowmode_active` error with `retryAfter` seconds, as `POST /api/channels/:id/messages` answers 429) |
 | `message_edit` | messageId, content | author only; MENTION_EVERYONE when the edit adds a mass mention the message did not have; a system message cannot be edited (`error` with `system_message_immutable`) |
 | `message_delete` | messageId | author or MANAGE_MESSAGES |
 | `channel_poke` | channelId, targetUserId | VIEW_CHANNEL and SEND_MESSAGES; 5 a minute per actor. See "Channel pokes" |
@@ -291,7 +291,7 @@ its next follow-up or the next `ready`; its unread dot shows meanwhile.
 | `member_left` | spaceId, userId | space |
 | `member_banned` | spaceId, reason | user (banned) |
 | `channel_created` | channel, spaceId | space |
-| `channel_updated` | channel, spaceId | space (a voice `channel` carries `voiceBitrateKbps`; clients in that call apply a change to their live microphone) |
+| `channel_updated` | channel, spaceId | space (a voice `channel` carries `voiceBitrateKbps`; clients in that call apply a change to their live microphone; a text `channel` carries `slowmodeSeconds`) |
 | `channel_deleted` | channelId, spaceId | space |
 | `category_created` | category, spaceId | space |
 | `category_updated` | category, spaceId | space |

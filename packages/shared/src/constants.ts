@@ -74,6 +74,18 @@ export function isVoiceBitrateKbps(value: unknown): value is VoiceBitrateKbps {
 }
 
 /**
+ * Slowmode presets for a text channel: the seconds a member waits between
+ * their own messages. 0 is off. Stored as the number, so a preset can be
+ * added later without a migration.
+ */
+export const SLOWMODE_OPTIONS_SECONDS = [0, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 21600] as const;
+export type SlowmodeSeconds = (typeof SLOWMODE_OPTIONS_SECONDS)[number];
+
+export function isSlowmodeSeconds(value: unknown): value is SlowmodeSeconds {
+  return typeof value === 'number' && (SLOWMODE_OPTIONS_SECONDS as readonly number[]).includes(value);
+}
+
+/**
  * The form a channel topic is stored in: line endings unified to `\n` and the
  * whole value trimmed. A topic that trims to nothing is stored as `null`, which
  * is also how a topic is cleared. The server applies it on create and update,
@@ -200,4 +212,19 @@ export function normalizeOwnerTitle(value: unknown): string | null | undefined {
  */
 export function canBeSpoiler(mimetype: string): boolean {
   return mimetype.startsWith('image/') || mimetype.startsWith('video/');
+}
+
+/** The furthest ahead a custom status may be set to clear itself: 31 days. */
+export const CUSTOM_STATUS_MAX_EXPIRY_MS = 31 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether `expiresAt` is a usable expiry for a custom status set at `now`:
+ * a whole epoch-ms time after `now` and at most
+ * `CUSTOM_STATUS_MAX_EXPIRY_MS` ahead.
+ */
+export function isValidCustomStatusExpiry(expiresAt: unknown, now: number): expiresAt is number {
+  return typeof expiresAt === 'number'
+    && Number.isInteger(expiresAt)
+    && expiresAt > now
+    && expiresAt <= now + CUSTOM_STATUS_MAX_EXPIRY_MS;
 }

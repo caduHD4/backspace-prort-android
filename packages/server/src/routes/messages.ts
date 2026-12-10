@@ -5,6 +5,7 @@ import { authenticate } from '../utils/auth.js';
 import { generateSnowflake } from '../utils/snowflake.js';
 import { readSpoilerSelection } from '../utils/attachmentSpoilers.js';
 import { hasPermission, getChannelSpaceId, PermissionBits } from '../utils/permissions.js';
+import { SlowmodeActiveError, sendSlowmodeActive, slowmodeFor, slowmodeWaitSeconds } from '../utils/slowmode.js';
 import { connectionManager } from '../ws/handler.js';
 import {
   MAX_MESSAGE_LENGTH,
@@ -365,6 +366,13 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     const db = getDb();
     const messageId = generateSnowflake();
     const now = Date.now();
+    const slowmodeSeconds = slowmodeFor(request.userId, spaceId, id);
+    // Refused early so the attachment checks below are not spent on a message
+    // that cannot go out; checked again inside the insert for concurrent sends.
+    const earlyWait = slowmodeWaitSeconds(db, id, request.userId, slowmodeSeconds, now);
+    if (earlyWait > 0) {
+      return sendSlowmodeActive(reply, earlyWait);
+    }
 
     // Verify attachment ownership before linking
     const sentAttachments: Array<{ id: string; mimetype: string }> = [];
@@ -387,25 +395,32 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     }
 
     // Insert message and link attachments atomically
-    db.transaction((tx) => {
-      tx.insert(schema.messages).values({
-        id: messageId,
-        channelId: id,
-        userId: request.userId,
-        replyToId: replyToId || null,
-        content: content?.trim() || null,
-        createdAt: now,
-      }).run();
+    try {
+      db.transaction((tx) => {
+        const wait = slowmodeWaitSeconds(tx, id, request.userId, slowmodeSeconds, now);
+        if (wait > 0) throw new SlowmodeActiveError(wait);
+        tx.insert(schema.messages).values({
+          id: messageId,
+          channelId: id,
+          userId: request.userId,
+          replyToId: replyToId || null,
+          content: content?.trim() || null,
+          createdAt: now,
+        }).run();
 
-      if (attachmentIds && attachmentIds.length > 0) {
-        for (const attId of attachmentIds) {
-          tx.update(schema.attachments)
-            .set({ messageId, spoiler: spoilerIds.includes(attId) })
-            .where(eq(schema.attachments.id, attId))
-            .run();
+        if (attachmentIds && attachmentIds.length > 0) {
+          for (const attId of attachmentIds) {
+            tx.update(schema.attachments)
+              .set({ messageId, spoiler: spoilerIds.includes(attId) })
+              .where(eq(schema.attachments.id, attId))
+              .run();
+          }
         }
-      }
-    });
+      });
+    } catch (err) {
+      if (err instanceof SlowmodeActiveError) return sendSlowmodeActive(reply, err.retryAfter);
+      throw err;
+    }
 
     const user = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
     if (!user) {

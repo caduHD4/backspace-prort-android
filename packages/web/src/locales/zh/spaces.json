@@ -77,7 +77,12 @@
         },
         "hint": "设置此频道中每位成员可发送的最高音频码率，对所有人生效，包括已连接的成员。"
       },
-      "deleteButton": "删除频道"
+      "deleteButton": "删除频道",
+      "slowmode": {
+        "label": "慢速模式",
+        "off": "关闭",
+        "hint": "成员在此频道中两条消息之间需要等待的时间。可以管理消息或频道的成员不受限制。"
+      }
     },
     "delete": {
       "title": "删除 #{{name}}？",
@@ -576,7 +581,17 @@
       "customStatusPlaceholder": "你在做什么？",
       "customStatusEmoji": "添加表情",
       "editProfile": "编辑个人资料",
-      "statusUpdateFailed": "无法更新状态"
+      "statusUpdateFailed": "无法更新状态",
+      "clearAfter": {
+        "label": "清除时间",
+        "never": "不清除",
+        "30m": "30 分钟",
+        "1h": "1 小时",
+        "4h": "4 小时",
+        "today": "今天",
+        "week": "本周",
+        "current": "将于{{when}}清除"
+      }
     },
     "dmUnreadMessages_other": "{{count}} 条未读私信",
     "dmUnreadMessagesOver99": "超过 99 条未读私信"

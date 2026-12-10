@@ -27,6 +27,7 @@ import type { RelayActor } from '../routes/federation/identity.js';
 import { config } from '../config.js';
 import { canActOnMemberInSpace } from '../utils/roleHierarchy.js';
 import { ERROR_MESSAGES, errorText } from '../utils/httpErrors.js';
+import { slowmodeFor, slowmodeWaitSeconds } from '../utils/slowmode.js';
 import type { ErrorCode, ErrorDetails } from '@backspace/shared/src/errors';
 import { checkDmMessageCreate, checkDmMessageDelete, checkDmMessageEdit } from '../utils/dmMessageRules.js';
 import { consumeDmMessageCreate } from '../utils/dmMessageRateLimit.js';
@@ -303,6 +304,14 @@ function handleMessageCreate(event: Record<string, unknown>, userId: string): vo
   const db = getDb();
   const messageId = generateSnowflake();
   const now = Date.now();
+
+  // Nothing awaits between this check and the insert, so two sends at once
+  // cannot both pass it.
+  const slowmodeWait = slowmodeWaitSeconds(db, channelId, userId, slowmodeFor(userId, spaceId, channelId), now);
+  if (slowmodeWait > 0) {
+    connectionManager.sendToUser(userId, { type: 'error', message: errorText('slowmode_active'), code: 'slowmode_active', retryAfter: slowmodeWait });
+    return;
+  }
 
   db.insert(schema.messages).values({
     id: messageId,

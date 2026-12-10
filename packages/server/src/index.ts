@@ -45,6 +45,7 @@ import { buildCspHeaderValue, CSP_REPORT_GROUP, CSP_REPORT_PATH } from './utils/
 import { startFederationWorkers, stopFederationWorkers } from './utils/federationWorker.js';
 import { startBackupWorker, stopBackupWorker } from './utils/backupWorker.js';
 import { startDiskPressureWorker, stopDiskPressureWorker } from './utils/diskPressure.js';
+import { startCustomStatusExpiry, stopCustomStatusExpiry } from './utils/customStatusExpiry.js';
 import { startTelemetryReporter, stopTelemetryReporter } from './telemetry/reporter.js';
 import { startDirectoryPinger, stopDirectoryPinger } from './directory/pinger.js';
 import { errorBody } from './utils/httpErrors.js';
@@ -348,6 +349,7 @@ async function main(): Promise<void> {
 
   startBackupWorker();
   startDiskPressureWorker();
+  startCustomStatusExpiry();
 
   // The space directory pinger stays outside the workers guard on purpose:
   // the two-instance harness disables the workers and still needs the pinger,
@@ -358,6 +360,7 @@ async function main(): Promise<void> {
     console.log('Shutting down...');
     stopFederationWorkers();
     stopTelemetryReporter();
+    stopCustomStatusExpiry();
     stopDirectoryPinger();
     stopBackupWorker();
     stopDiskPressureWorker();

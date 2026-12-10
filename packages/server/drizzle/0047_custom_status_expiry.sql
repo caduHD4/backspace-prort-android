@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `custom_status_expires_at` integer;

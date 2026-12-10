@@ -100,6 +100,11 @@ PATCH  /users/@me             { displayName?, avatar?, banner?, avatarCrop?, ban
                               upload. 400 validation_failed: not whole non-negative numbers, no
                               avatar / banner alongside, not a .gif, a region outside the image or a
                               GIF over the decode limits; 403 forbidden: not the caller's upload.
+                              customStatusExpiresAt: epoch ms when the custom status clears itself
+                              (after now, at most 31 days ahead), or null to keep it. A customStatus
+                              sent without it stays until changed; clearing the status clears it;
+                              sent alone it re-times the status already set. 400
+                              custom_status_expiry_invalid otherwise. Returned in the self view only.
 POST   /users/@me/verify-password  { password }          → { valid }
 POST   /users/@me/change-password  { currentPassword?, newPassword } → { token }   (also voids outstanding reset links)
 PUT    /users/@me/email       { email | null, currentPassword, language? } → User (self)   (auth.md §5a)
@@ -177,9 +182,12 @@ A role in any answer carries `permissions` only for a viewer who holds `MANAGE_R
 ```
 GET    /spaces/:id/channels                              → { channels[] }  [VIEW_CHANNEL]
 POST   /spaces/:id/channels   { name, type?, topic?, categoryId? } → { channel }  [MANAGE_CHANNELS]
-PATCH  /channels/:id          { name?, type?, topic?, categoryId?, voiceBitrateKbps? } → { channel }  [MANAGE_CHANNELS]
+PATCH  /channels/:id          { name?, type?, topic?, categoryId?, voiceBitrateKbps?, slowmodeSeconds? } → { channel }  [MANAGE_CHANNELS]
                               voiceBitrateKbps: 64 | 128 | 256, voice channels only. 400 `voice_bitrate_invalid` (details.options) for another value,
                               400 `voice_bitrate_text_channel` on a text channel. A voice channel in every response carries `voiceBitrateKbps`.
+                              slowmodeSeconds: one of SLOWMODE_OPTIONS_SECONDS (0 off, 5 … 21600), text channels only.
+                              400 `slowmode_invalid` (details.options) for another value, 400 `slowmode_voice_channel`
+                              on a voice channel. A text channel in every response carries `slowmodeSeconds`.
 DELETE /channels/:id                                     → { success }  [MANAGE_CHANNELS]
 PATCH  /spaces/:id/channels/reorder  { order }           → reordered  [MANAGE_CHANNELS]
 ```

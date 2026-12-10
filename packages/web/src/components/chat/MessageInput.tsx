@@ -9,6 +9,7 @@ import { layoutRect } from '../../platform/interfaceScale';
 import React, { useState, useRef, useCallback, useMemo, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { useFormatters } from '../../i18n/formatters';
 import { useChatStore } from '../../stores/chatStore';
 import { isDmChannel, useIsDmChannel, getChannelOrigin, useSpaceStore } from '../../stores/spaceStore';
 import { wsSend } from '../../hooks/useWebSocket';
@@ -37,6 +38,8 @@ import { useAuthStore } from '../../stores/authStore';
 import { selfIdentityOf } from '../../utils/identity';
 import { findLastOwnEditableMessage } from './messageEditing';
 import { describeError } from '../../i18n/errors';
+import { RateLimitError } from '../../api/client';
+import { useSlowmode, useSlowmodeCooldownStore } from '../../hooks/useSlowmode';
 import { NudgeButton } from './NudgeButton';
 
 interface MessageInputProps {
@@ -62,6 +65,7 @@ function makeFileHandleKey(): string {
 
 export function MessageInput({ channelId, channelName, placeholder }: MessageInputProps) {
   const { t } = useTranslation(['chat', 'common']);
+  const { formatSpan, formatDuration } = useFormatters();
   // Composer state lives in composerStore (per-channel, persisted)
   const composerState = useComposerStore((s) => s.states.get(channelId)) ?? {
     draftText: '',
@@ -132,6 +136,9 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
   const isDm = useIsDmChannel(channelId);
   const canSendMessages = isDm === true || hasPermissionBit(channelPerms, PermissionBits.SEND_MESSAGES);
   const canAttachFiles = isDm === true || hasPermissionBit(channelPerms, PermissionBits.ATTACH_FILES);
+  const slowmode = useSlowmode(channelId);
+  const startSlowmodeCooldown = useSlowmodeCooldownStore((s) => s.start);
+  const clearSlowmodeCooldown = useSlowmodeCooldownStore((s) => s.clear);
 
   // Derive staged transfers from composerStore staged ids + transferStore map
   const stagedTransfers: Transfer[] = useMemo(() => {
@@ -388,6 +395,8 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
       (t) => t.state === 'failed' || t.state === 'aborted',
     );
     if (hasUnshippable) return;
+    // Held while slowmode counts down; the draft stays in the composer.
+    if (slowmode.remaining > 0) return;
 
     setMentionState(null);
     setActivePopover(null);
@@ -401,6 +410,7 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
     if (stagedTransfers.length === 0) {
       // Consume the draft synchronously; network completion must not erase newer typing.
       clearComposer(channelId);
+      if (slowmode.applies) startSlowmodeCooldown(channelId, slowmode.seconds);
       try {
         const sending = sendMessage(channelId, trimmed);
         // Reset textarea height + focus
@@ -413,11 +423,18 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
         // Keep both the failed text and anything typed while the request was pending.
         const currentDraft = useComposerStore.getState().get(channelId).draftText;
         setDraft(channelId, submittedDraft + (currentDraft ? '\n' + currentDraft : ''));
+        if (err instanceof RateLimitError && err.code === 'slowmode_active') {
+          // The server's count wins: another session of this account may have sent.
+          startSlowmodeCooldown(channelId, err.retryAfter);
+        } else {
+          clearSlowmodeCooldown(channelId);
+        }
         addToast(describeError(err), 'warning');
       }
       return;
     }
 
+    if (slowmode.applies) startSlowmodeCooldown(channelId, slowmode.seconds);
     submitAttachments(trimmed, stagedTransfers);
   };
 
@@ -1074,6 +1091,25 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
             >
               {t('chat:composer.failedCount', { count: failedCount })}
             </span>
+          )}
+
+          {/* Slowmode: the countdown after a send, else a quiet marker that it is on */}
+          {slowmode.applies && (
+            <Tooltip content={t('chat:composer.slowmode.tooltip', { span: formatSpan(slowmode.seconds) })} position="top">
+              <span
+                className={`flex items-center gap-1 text-ui-caption font-medium tabular-nums flex-shrink-0 px-1 ${slowmode.remaining > 0 ? 'text-accent-amber' : 'text-txt-tertiary'}`}
+                aria-label={slowmode.remaining > 0
+                  ? t('chat:composer.slowmode.wait', { span: formatSpan(slowmode.remaining) })
+                  : t('chat:composer.slowmode.tooltip', { span: formatSpan(slowmode.seconds) })}
+                data-testid="slowmode-indicator"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="13" r="8" />
+                  <path d="M12 9v4l2 2M9 2h6" />
+                </svg>
+                {slowmode.remaining > 0 && <span aria-hidden="true">{formatDuration(slowmode.remaining)}</span>}
+              </span>
+            </Tooltip>
           )}
 
           {/* Character counter (shows when near or over limit) */}

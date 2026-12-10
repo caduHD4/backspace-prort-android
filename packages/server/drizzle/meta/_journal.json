@@ -330,6 +330,20 @@
       "when": 1796935929856,
       "tag": "0046_account_email",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1796938149688,
+      "tag": "0047_custom_status_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1796938158080,
+      "tag": "0048_channel_slowmode",
+      "breakpoints": true
     }
   ]
 }

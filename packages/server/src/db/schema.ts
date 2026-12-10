@@ -18,6 +18,11 @@ export const users = sqliteTable('users', {
    */
   chosenStatus: text('chosen_status').notNull().default('online'),
   customStatus: text('custom_status'),
+  /**
+   * When `customStatus` clears itself (epoch ms), or null to keep it until
+   * the owner changes it. Swept by `startCustomStatusExpiry`.
+   */
+  customStatusExpiresAt: integer('custom_status_expires_at'),
   isAdmin: integer('is_admin').default(0),
   homeInstance: text('home_instance'),
   homeUserId: text('home_user_id'),
@@ -121,6 +126,12 @@ export const channels = sqliteTable('channels', {
   categoryId: text('category_id'),
   /** Ceiling of the microphone bitrate in kbps; only voice channels use it. */
   voiceBitrateKbps: integer('voice_bitrate_kbps').notNull().default(128),
+  /**
+   * Text channels only: seconds a member waits between their own messages,
+   * one of `SLOWMODE_OPTIONS_SECONDS`; 0 is off. MANAGE_MESSAGES and
+   * MANAGE_CHANNELS are exempt.
+   */
+  slowmodeSeconds: integer('slowmode_seconds').notNull().default(0),
   createdAt: integer('created_at').notNull(),
 }, (table) => ({
   spaceIdx: index('idx_channels_space_id').on(table.spaceId),

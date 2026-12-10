@@ -73,6 +73,8 @@ export interface User {
   email?: string | null;
   /** Self-view only: whether `email` has been confirmed through its link. Only a confirmed address can receive a reset link. */
   emailVerified?: boolean;
+  /** Self-view only: when `customStatus` clears itself (epoch ms), or null when it stays until changed. */
+  customStatusExpiresAt?: number | null;
 }
 
 export interface ReplicatedInstance {
@@ -352,6 +354,8 @@ export interface Channel {
   isPrivate?: boolean;
   /** Voice channels only: ceiling of each member's microphone bitrate, in kbps. */
   voiceBitrateKbps?: number;
+  /** Text channels only: seconds a member waits between their own messages; 0 is off. */
+  slowmodeSeconds?: number;
   createdAt: number;
   lastMessageId?: string | null;
   myPermissions?: string; // Computed per-user BigInt decimal string
@@ -918,7 +922,7 @@ export type ServerEvent =
   // `max`), as in an HTTP error body. `dmChannelId` names the call of a refused `dm_call_start` or
   // `dm_call_accept`; a client calling or in that call drops it (voice.md,
   // "DM Call State Machine").
-  | { type: 'error'; message: string; code?: ErrorCode; details?: ErrorDetails; dmChannelId?: string }
+  | { type: 'error'; message: string; code?: ErrorCode; details?: ErrorDetails; dmChannelId?: string; /** With `slowmode_active`: whole seconds until the next message may be sent. */ retryAfter?: number }
   // The space's roles or a member's roles changed: what the receiver may see
   // or do there, and how its roles and members look, may be different now.
   // The client refetches that space's detail (docs/systems/websocket.md).
@@ -1000,6 +1004,8 @@ export interface UpdateChannelRequest {
   categoryId?: string | null;
   /** Voice channels only; one of `VOICE_BITRATE_OPTIONS_KBPS`. */
   voiceBitrateKbps?: number;
+  /** Text channels only; one of `SLOWMODE_OPTIONS_SECONDS`, 0 to turn it off. */
+  slowmodeSeconds?: number;
 }
 
 export interface UpdateSpaceRequest {
@@ -1039,6 +1045,12 @@ export interface UpdateUserRequest {
   avatarFrame?: string | null;
   bio?: string;
   customStatus?: string;
+  /**
+   * When the custom status clears itself (epoch ms, at most
+   * `CUSTOM_STATUS_MAX_EXPIRY_MS` ahead), or null to keep it. Setting
+   * `customStatus` without this field keeps it until changed.
+   */
+  customStatusExpiresAt?: number | null;
   status?: ChosenUserStatus;
   replicatedInstances?: ReplicatedInstance[];
   homeUserId?: string;

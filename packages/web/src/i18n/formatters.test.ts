@@ -103,6 +103,17 @@ describe('createFormatters', () => {
     expect(createFormatters(() => 'ar-EG-u-nu-arab').formatDuration(65)).toBe('٠١:٠٥');
   });
 
+  it('spells out a round span in its largest exact unit', () => {
+    const en = createFormatters(() => 'en');
+    expect(en.formatSpan(5)).toBe('5 seconds');
+    expect(en.formatSpan(60)).toBe('1 minute');
+    expect(en.formatSpan(90)).toBe('90 seconds');
+    expect(en.formatSpan(1800)).toBe('30 minutes');
+    expect(en.formatSpan(21600)).toBe('6 hours');
+    expect(createFormatters(() => 'ru').formatSpan(120)).toBe('2 минуты');
+    expect(createFormatters(() => 'de').formatSpan(3600)).toBe('1 Stunde');
+  });
+
   it('joins a list with the language\'s conjunction and separators', () => {
     expect(createFormatters(() => 'en').formatList(['You', 'Mira', '3 others'])).toBe('You, Mira, and 3 others');
     expect(createFormatters(() => 'de').formatList(['Du', 'Mira'])).toBe('Du und Mira');

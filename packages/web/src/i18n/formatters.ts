@@ -37,6 +37,12 @@ export interface Formatters {
   formatBytes: (bytes: number) => string;
   /** `05:08` / `2:05:08`: elapsed whole seconds with locale-native digits. */
   formatDuration: (elapsedSeconds: number) => string;
+  /**
+   * `30 seconds`, `5 minutes`, `2 hours`: a span of whole seconds in the
+   * largest unit that divides it exactly, spelled out in the language. For
+   * settings that offer round spans (slowmode); `90` reads `90 seconds`.
+   */
+  formatSpan: (seconds: number) => string;
   /** `You, Mira, and 3 others` / `Du, Mira und 3 weitere`: an "and" list with the language's separators. */
   formatList: (items: readonly string[]) => string;
 }
@@ -160,6 +166,15 @@ export function createFormatters(getLocale: () => string): Formatters {
         unitDisplay: 'short',
         maximumFractionDigits: index === 0 ? 0 : 1,
       }).format(value);
+    },
+
+    formatSpan: (seconds) => {
+      const total = Math.max(0, Math.floor(seconds));
+      const [unit, value]: ['hour' | 'minute' | 'second', number] =
+        total > 0 && total % 3_600 === 0 ? ['hour', total / 3_600]
+        : total > 0 && total % 60 === 0 ? ['minute', total / 60]
+        : ['second', total];
+      return numberFormat({ style: 'unit', unit, unitDisplay: 'long', maximumFractionDigits: 0 }).format(value);
     },
 
     formatDuration: (elapsedSeconds) => {

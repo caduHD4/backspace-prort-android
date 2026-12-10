@@ -22,6 +22,8 @@ import {
   CHANNEL_NAME_MIN_LENGTH,
   VOICE_BITRATE_OPTIONS_KBPS,
   isVoiceBitrateKbps,
+  SLOWMODE_OPTIONS_SECONDS,
+  isSlowmodeSeconds,
   normalizeCategoryName,
   normalizeChannelName,
 } from '@backspace/shared/src/constants.js';
@@ -32,26 +34,13 @@ import { sendError } from '../utils/httpErrors.js';
 import { checkChannelTopic } from '../utils/channelTopic.js';
 import { canActOnMemberInSpace, canManageRoleInSpace } from '../utils/roleHierarchy.js';
 import { viewerReadsPermissionData } from '../utils/permissionDataView.js';
+import { rowToChannel } from '../utils/channelProjection.js';
 import type {
   CreateChannelRequest,
   UpdateChannelRequest,
   Channel,
   ChannelCategory,
 } from '@backspace/shared';
-
-function rowToChannel(row: typeof schema.channels.$inferSelect): Channel {
-  return {
-    id: row.id,
-    spaceId: row.spaceId,
-    name: row.name,
-    type: row.type as Channel['type'],
-    topic: row.topic,
-    position: row.position ?? 0,
-    categoryId: row.categoryId ?? null,
-    ...(row.type === 'voice' ? { voiceBitrateKbps: row.voiceBitrateKbps } : {}),
-    createdAt: row.createdAt,
-  };
-}
 
 function rowToCategory(row: typeof schema.channelCategories.$inferSelect): ChannelCategory {
   return {
@@ -380,7 +369,7 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { id } = request.params;
-    const { name, topic, position, categoryId, voiceBitrateKbps } = request.body;
+    const { name, topic, position, categoryId, voiceBitrateKbps, slowmodeSeconds } = request.body;
     const db = getDb();
 
     const channel = db.select().from(schema.channels).where(eq(schema.channels.id, id)).get();
@@ -429,6 +418,16 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
         return sendError(reply, 400, 'voice_bitrate_invalid', { options: VOICE_BITRATE_OPTIONS_KBPS.join(', ') });
       }
       updates.voiceBitrateKbps = voiceBitrateKbps;
+    }
+
+    if (slowmodeSeconds !== undefined) {
+      if (channel.type !== 'text') {
+        return sendError(reply, 400, 'slowmode_voice_channel');
+      }
+      if (!isSlowmodeSeconds(slowmodeSeconds)) {
+        return sendError(reply, 400, 'slowmode_invalid', { options: SLOWMODE_OPTIONS_SECONDS.join(', ') });
+      }
+      updates.slowmodeSeconds = slowmodeSeconds;
     }
 
     if (categoryId !== undefined) {

@@ -9,6 +9,13 @@ import { describeError } from '../../i18n/errors';
 import { Avatar } from '../ui/Avatar';
 import { PresenceIndicator } from '../ui/PresenceIndicator';
 import { ReactionPickerPopover } from '../chat/ReactionPickerPopover';
+import { useFormatters } from '../../i18n/formatters';
+import {
+  CUSTOM_STATUS_CLEAR_AFTER,
+  customStatusExpiryFor,
+  isCustomStatusClearAfter,
+  type CustomStatusClearAfter,
+} from '../../utils/customStatusExpiry';
 
 /**
  * Status switcher opened from the user block at the bottom of the channel
@@ -31,6 +38,8 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [clearAfter, setClearAfter] = useState<CustomStatusClearAfter>('never');
+  const { formatRelativeTime } = useFormatters();
   const inputRef = useRef<HTMLInputElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -71,7 +80,11 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
     setError('');
     setPending(true);
     try {
-      await updateProfile({ customStatus: value.trim() });
+      const trimmed = value.trim();
+      await updateProfile({
+        customStatus: trimmed,
+        customStatusExpiresAt: trimmed ? customStatusExpiryFor(clearAfter, new Date()) : null,
+      });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? describeError(err) : t('spaces:sidebar.userArea.statusUpdateFailed'));
@@ -178,6 +191,29 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
             </svg>
           </button>
         </div>
+        <div className="flex items-center gap-2 mt-2">
+          <label htmlFor="custom-status-clear-after" className="text-ui-caption text-txt-tertiary shrink-0">
+            {t('spaces:sidebar.userArea.clearAfter.label')}
+          </label>
+          <select
+            id="custom-status-clear-after"
+            value={clearAfter}
+            disabled={pending}
+            onChange={(e) => {
+              if (isCustomStatusClearAfter(e.target.value)) setClearAfter(e.target.value);
+            }}
+            className="ui-select flex-1 min-w-0 text-ui-caption"
+          >
+            {CUSTOM_STATUS_CLEAR_AFTER.map((choice) => (
+              <option key={choice} value={choice}>{t(`spaces:sidebar.userArea.clearAfter.${choice}`)}</option>
+            ))}
+          </select>
+        </div>
+        {user.customStatus && user.customStatusExpiresAt ? (
+          <div className="mt-1 text-ui-caption text-txt-tertiary" data-testid="custom-status-expiry">
+            {t('spaces:sidebar.userArea.clearAfter.current', { when: formatRelativeTime(user.customStatusExpiresAt) })}
+          </div>
+        ) : null}
         {emojiOpen && (
           <ReactionPickerPopover
             anchorEl={emojiButtonRef.current}
