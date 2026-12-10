@@ -4,6 +4,7 @@ import type { ContextMenuItem } from '../../stores/contextMenuStore';
 import type { MessageWithUser } from '@backspace/shared';
 import { buildImageMenuItems } from './imageMenuItems';
 import { BookmarkIcon } from '../ui/BookmarkIcon';
+import { PinIcon } from '../ui/PinIcon';
 import { isStickerMessage } from '../../utils/stickerMessages';
 import { useUIStore } from '../../stores/uiStore';
 import { useTransferStore } from '../../stores/transferStore';
@@ -30,6 +31,10 @@ interface MessageMenuParams {
   canBookmark: boolean;
   isBookmarked: boolean;
   onToggleBookmark: () => void;
+  /** True when the user may pin in this channel (a space channel, MANAGE_MESSAGES, a message that can be pinned). */
+  canPin?: boolean;
+  isPinned?: boolean;
+  onTogglePin?: () => void;
   imageUrl?: string | null;
   stickerSource?: string | null;
   stickerName?: string;
@@ -61,6 +66,9 @@ export function buildMessageMenuItems(params: MessageMenuParams): ContextMenuIte
     canBookmark,
     isBookmarked,
     onToggleBookmark,
+    canPin,
+    isPinned,
+    onTogglePin,
     imageUrl,
     sourceUrl,
     videoUrl,
@@ -238,6 +246,17 @@ export function buildMessageMenuItems(params: MessageMenuParams): ContextMenuIte
       label: i18n.t(isBookmarked ? 'bookmarks:menu.remove' : 'bookmarks:menu.add'),
       icon: <BookmarkIcon filled={isBookmarked} size={16} />,
       onClick: onToggleBookmark,
+    });
+  }
+
+  // ── Pin / unpin (space channels, MANAGE_MESSAGES) ───────────────────────
+  if (canPin && onTogglePin) {
+    items.push({
+      key: 'pin',
+      type: 'action',
+      label: i18n.t(isPinned ? 'chat:pins.unpinMessage' : 'chat:pins.pin'),
+      icon: <PinIcon filled={isPinned} size={16} />,
+      onClick: onTogglePin,
     });
   }
 

@@ -219,6 +219,14 @@ Content with `@everyone`, `@here` or a role token (`<@&roleId>`) outside code ne
 
 Every channel message also carries `type`: `user`, or `system` for a row the instance wrote (a poke; websocket.md, "Channel pokes"). History and messages-around return system rows in place; a 1.10.0 or older server sends no `type` and has no channel system rows. A system row is never created over REST. PATCH on one answers `403 system_message_immutable`, its author included, before the author check. A POST whose `replyToId` names a system row is `400 reply_target_invalid`. Channel search (below) leaves system rows out of its results and its count.
 
+### Pins (`routes/pins.ts`)
+```
+GET    /channels/:channelId/pins              → MessageWithUser[] newest pin first, each with pinnedAt  [VIEW_CHANNEL+READ_MESSAGE_HISTORY]
+PUT    /channels/:channelId/pins/:messageId   → { pinned: true, pinnedBy, pinnedAt }   [VIEW_CHANNEL, MANAGE_MESSAGES]
+DELETE /channels/:channelId/pins/:messageId   → { pinned: false, pinnedBy: null, pinnedAt: null }   [VIEW_CHANNEL, MANAGE_MESSAGES]
+```
+Both writes are idempotent and answer 200, and only a change is broadcast. A channel the caller cannot see, or an unknown one, is `404 channel_not_found`; without MANAGE_MESSAGES the answer is `403 missing_permission`. PUT: a message that is not in the channel is `404 message_not_found`, a system row `400 message_not_pinnable`, and the 51st pin `409 pin_limit_reached` (`details.max` = 50). Every message the server returns carries `pinnedAt` (ms, or null). Space channels only; DMs have no pins. See pins.md.
+
 ### Message history paging
 
 `GET /channels/:id/messages` and `GET /dm/:id/messages` share one implementation (`utils/messagePaging.ts`) and one contract. Both answer a bare array, oldest first: ordered by `createdAt`, the id breaking ties. Permission checks and hydration (authors, attachments, reactions, embeds, reply targets) do not depend on the direction.

@@ -56,6 +56,12 @@ describe('ChannelSystemMessage', () => {
     expect(container.textContent).toBe('Actor account poked Stored name');
   });
 
+  it('names who pinned a message, and does not show the message', () => {
+    useSpaceStore.setState({ members: [member(actor, 'Captain')] });
+    const { container } = render(<ChannelSystemMessage message={poke({ event: 'channel_pin', messageId: 'M9' })} />);
+    expect(container.textContent).toBe('Captain pinned a message to this channel.');
+  });
+
   it('shows the generic label for content it does not know, never the content', () => {
     const unknown = render(<ChannelSystemMessage message={poke({ event: 'channel_hug', targetUserId: 'target', note: 'visible text' })} />);
     expect(unknown.container.textContent).toBe('System message');

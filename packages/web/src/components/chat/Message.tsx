@@ -18,6 +18,8 @@ import { selectMyRoleIdsInChannel, useSpaceStore } from '../../stores/spaceStore
 import { useUIStore } from '../../stores/uiStore';
 import { useMessageBookmark } from '../../hooks/useBookmarks';
 import { BookmarkIcon } from '../ui/BookmarkIcon';
+import { PinIcon } from '../ui/PinIcon';
+import { usePinsStore } from '../../stores/pinsStore';
 import { AttachmentRenderer, attUrlOf } from './AttachmentRenderer';
 import { AttachmentProgress } from './AttachmentProgress';
 import { EmbedRenderer } from './EmbedRenderer';
@@ -260,6 +262,13 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
   const canManageMessages = hasPermissionBit(myChPerms, PermissionBits.MANAGE_MESSAGES);
   const canSendMessages = isDmMessage || hasPermissionBit(myChPerms, PermissionBits.SEND_MESSAGES);
   const canDelete = isAuthor || canManageMessages;
+  // Pins belong to space text channels; a pending, system or DM message has none.
+  const pinnedAt = isPendingMessage(message) ? null : (message.pinnedAt ?? null);
+  const isPinned = pinnedAt !== null;
+  const canPin = !pending && !isDmMessage && message.type !== 'system' && canManageMessages;
+  const togglePin = (): void => {
+    void usePinsStore.getState().setPinned(channelKey, message.id, !isPinned);
+  };
   const canAddReactions = (isDmMessage || hasPermissionBit(myChPerms, PermissionBits.ADD_REACTIONS)) && !isDeadDmThread;
 
   const addReaction = useChatStore((s) => s.addReaction);
@@ -412,6 +421,9 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
       canBookmark,
       isBookmarked: bookmark.bookmarked,
       onToggleBookmark: () => { void bookmark.toggle(); },
+      canPin,
+      isPinned,
+      onTogglePin: togglePin,
     });
 
     if (items.length === 0) return;
@@ -556,8 +568,20 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
             />
           </div>
         ) : (
-          <span className={`text-ui-caption text-txt-tertiary opacity-0 group-hover:opacity-100 select-none w-full text-right whitespace-nowrap leading-[1.375rem]`}>
-            {formatHoverTime(message.createdAt)}
+          <span className="relative w-full block text-right leading-[1.375rem]">
+            {isPinned && (
+              <Tooltip content={t('chat:pins.indicator')} position="top">
+                <span
+                  data-testid="pin-indicator"
+                  className="absolute right-0 top-0 h-[1.375rem] flex items-center text-txt-tertiary group-hover:opacity-0 transition-opacity"
+                >
+                  <PinIcon filled size={12} />
+                </span>
+              </Tooltip>
+            )}
+            <span className="text-ui-caption text-txt-tertiary opacity-0 group-hover:opacity-100 select-none whitespace-nowrap">
+              {formatHoverTime(message.createdAt)}
+            </span>
           </span>
         )}
       </div>
@@ -620,6 +644,13 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
             <span className="text-ui-caption text-txt-tertiary leading-tight hover:cursor-default">
               {formatMessageTimestamp(t, fmt, message.createdAt)}
             </span>
+            {isPinned && (
+              <Tooltip content={t('chat:pins.indicator')} position="top">
+                <span data-testid="pin-indicator" className="text-txt-tertiary self-center flex items-center">
+                  <PinIcon filled size={12} />
+                </span>
+              </Tooltip>
+            )}
           </div>
         )}
 
@@ -855,6 +886,17 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
               aria-pressed={bookmark.bookmarked}
             >
               <BookmarkIcon filled={bookmark.bookmarked} />
+            </button></Tooltip>
+          )}
+          {canPin && (
+            <Tooltip content={isPinned ? t('chat:pins.unpinMessage') : t('chat:pins.pin')} position="top"><button data-icon-motion="press" aria-label={isPinned ? t('chat:pins.unpinMessage') : t('chat:pins.pin')}
+              onClick={togglePin}
+              className={`px-2 h-full transition-all flex items-center justify-center hover:bg-interactive-hover ${
+                isPinned ? 'text-accent-primary' : 'text-txt-tertiary hover:text-txt-primary'
+              }`}
+              aria-pressed={isPinned}
+            >
+              <PinIcon filled={isPinned} />
             </button></Tooltip>
           )}
           {canEdit && (

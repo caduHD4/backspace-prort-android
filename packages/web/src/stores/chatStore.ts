@@ -104,6 +104,17 @@ function unconfirmedSends(previous: readonly MessageWithUser[] | undefined, page
  * `messageId`. `fn` returns the message itself to leave it as it is; when
  * nothing changes, `detached` itself is returned.
  */
+/**
+ * `incoming` with the pin state of the copy it replaces when it carries none:
+ * an update that did not look the pin up (an instance before pins) says
+ * nothing about it, so the held copy's state stands.
+ */
+function withHeldPin(incoming: MessageWithUser, held: MessageWithUser): MessageWithUser {
+  return incoming.pinnedAt === undefined && held.pinnedAt !== undefined
+    ? { ...incoming, pinnedAt: held.pinnedAt }
+    : incoming;
+}
+
 function mapHeldMessage(
   detached: Map<string, MessageWithUser[]>,
   messageId: string,
@@ -289,6 +300,11 @@ interface ChatState {
   addMessage: (channelId: string, message: MessageWithUser) => void;
   addRealtimeMessage: (channelId: string, message: MessageWithUser) => void;
   updateMessage: (message: MessageWithUser) => void;
+  /**
+   * Mark a held message of a space channel as pinned (`pinnedAt`, ms) or not
+   * (`null`), from a `channel_pins_update` event or the user's own pin.
+   */
+  setMessagePinned: (channelId: string, messageId: string, pinnedAt: number | null) => void;
   removeMessage: (messageId: string, channelId: string) => void;
   /**
    * Whether the store holds the signed-in user's reaction with `emoji` on
@@ -966,14 +982,30 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (!channelKey) return;
     const normalizedMessage = { ...message, embeds: message.embeds ?? [] };
     set((state) => {
-      const detachedChannels = mapHeldMessage(state.detachedChannels, normalizedMessage.id, () => normalizedMessage);
+      const detachedChannels = mapHeldMessage(state.detachedChannels, normalizedMessage.id, (held) => withHeldPin(normalizedMessage, held));
       const current = state.messages.get(channelKey);
       if (!current) return detachedChannels === state.detachedChannels ? state : { detachedChannels };
       const newMessages = new Map(state.messages);
       newMessages.set(
         channelKey,
-        current.map(m => m.id === normalizedMessage.id ? normalizedMessage : m),
+        current.map(m => m.id === normalizedMessage.id ? withHeldPin(normalizedMessage, m) : m),
       );
+      return { messages: newMessages, detachedChannels };
+    });
+  },
+
+  setMessagePinned: (channelId: string, messageId: string, pinnedAt: number | null) => {
+    set((state) => {
+      const detachedChannels = mapHeldMessage(state.detachedChannels, messageId, (m) => (
+        (m.pinnedAt ?? null) === pinnedAt ? m : { ...m, pinnedAt }
+      ));
+      const current = state.messages.get(channelId);
+      const target = current?.find(m => m.id === messageId);
+      if (!current || !target || (target.pinnedAt ?? null) === pinnedAt) {
+        return detachedChannels === state.detachedChannels ? state : { detachedChannels };
+      }
+      const newMessages = new Map(state.messages);
+      newMessages.set(channelId, current.map(m => m.id === messageId ? { ...m, pinnedAt } : m));
       return { messages: newMessages, detachedChannels };
     });
   },

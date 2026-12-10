@@ -18,6 +18,7 @@ import { MobileChatScreen } from './MobileChatScreen';
 import { MobileSettingsScreen } from './MobileSettingsScreen';
 import { MobileInstancePanel } from './MobileInstancePanel';
 import { MobileBookmarksScreen } from '../bookmarks/MobileBookmarksScreen';
+import { MobilePinsScreen } from '../chat/MobilePinsScreen';
 import { MobileScreenHeader } from './MobileScreenHeader';
 import { TransferIndicator } from './TransferIndicator';
 import { MobileVoiceMiniBar } from './MobileVoiceMiniBar';
@@ -146,6 +147,7 @@ export const mobileScreenMap: Readonly<Record<string, (params?: Record<string, s
   'voice-full': () => <MobileVoiceFullScreen />,
   'explore': () => <ExplorePage />,
   'bookmarks': () => <MobileBookmarksScreen />,
+  'pins': (params) => <MobilePinsScreen params={params} />,
   'backspace': () => <MobileBackspaceScreen />,
   'user-profile': (params) => <UserProfileScreen params={params} />,
 };

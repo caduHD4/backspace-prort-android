@@ -315,6 +315,22 @@
     "viewStickers": "查看表情",
     "pendingReviewHint": "管理员审核中，通过后将公开在探索页面"
   },
+  "pins": {
+    "title": "置顶消息",
+    "empty": "还没有置顶消息",
+    "emptyHint": "拥有管理消息权限的成员可以通过消息菜单置顶重要消息。",
+    "loadFailed": "无法加载置顶消息。",
+    "jump": "跳转",
+    "unpin": "取消置顶",
+    "pin": "置顶消息",
+    "unpinMessage": "取消置顶消息",
+    "indicator": "已置顶",
+    "attachment": "附件",
+    "close": "关闭置顶消息",
+    "notice": "{{actor}} 在此频道置顶了一条消息。",
+    "pinFailed": "无法置顶该消息：{{reason}}",
+    "unpinFailed": "无法取消置顶该消息：{{reason}}"
+  },
   "poke": {
     "action": "戳一戳",
     "received": "{{actor}} 戳了戳 {{target}}",
