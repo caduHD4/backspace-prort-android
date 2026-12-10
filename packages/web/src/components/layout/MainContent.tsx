@@ -33,6 +33,7 @@ import type { User } from '@backspace/shared';
 import { Tooltip } from '../ui/Tooltip';
 import { joinVoiceChannel } from '../../utils/voice';
 import { SearchPopover } from '../chat/SearchPopover';
+import { PinsButton } from '../chat/PinsButton';
 import { ChannelNotificationButton } from '../notifications/ChannelNotificationButton';
 import { ChannelHeaderTopic } from './ChannelHeaderTopic';
 import { isDmChannel } from '../../stores/spaceStore';
@@ -605,6 +606,7 @@ export function MainContent() {
               <path d="M21.707 20.293l-5.395-5.395A7.457 7.457 0 0018 10.5 7.5 7.5 0 1010.5 18c1.575 0 3.027-.486 4.228-1.31l5.476 5.476a.997.997 0 001.414 0l.089-.089a1 1 0 000-1.414l.001-.37zM10.5 16a5.5 5.5 0 110-11 5.5 5.5 0 010 11z" />
             </svg>
           </button></Tooltip>
+          {currentSpaceId && <PinsButton channelId={currentChannelId} spaceId={currentSpaceId} />}
           <BookmarksButton />
           <TransferIndicator />
           <div className="w-[1px] h-5 bg-border-soft mx-1" />

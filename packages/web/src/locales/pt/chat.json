@@ -336,6 +336,22 @@
     "viewStickers": "Ver figurinhas",
     "pendingReviewHint": "Em revisão do administrador"
   },
+  "pins": {
+    "title": "Mensagens fixadas",
+    "empty": "Nenhuma mensagem fixada ainda",
+    "emptyHint": "Membros que podem gerenciar mensagens podem fixar as importantes pelo menu da mensagem.",
+    "loadFailed": "Não foi possível carregar as mensagens fixadas.",
+    "jump": "Ir",
+    "unpin": "Desafixar",
+    "pin": "Fixar mensagem",
+    "unpinMessage": "Desafixar mensagem",
+    "indicator": "Fixada",
+    "attachment": "Anexo",
+    "close": "Fechar mensagens fixadas",
+    "notice": "{{actor}} fixou uma mensagem neste canal.",
+    "pinFailed": "Não foi possível fixar a mensagem: {{reason}}",
+    "unpinFailed": "Não foi possível desafixar a mensagem: {{reason}}"
+  },
   "poke": {
     "action": "Cutucar",
     "received": "{{actor}} cutucou {{target}}",

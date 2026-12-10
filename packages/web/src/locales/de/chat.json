@@ -327,6 +327,22 @@
     "viewStickers": "Sticker ansehen",
     "pendingReviewHint": "Wartet auf Administrator-Überprüfung"
   },
+  "pins": {
+    "title": "Angeheftete Nachrichten",
+    "empty": "Noch keine angehefteten Nachrichten",
+    "emptyHint": "Mitglieder, die Nachrichten verwalten dürfen, können wichtige Nachrichten über das Nachrichtenmenü anheften.",
+    "loadFailed": "Die angehefteten Nachrichten konnten nicht geladen werden.",
+    "jump": "Springen",
+    "unpin": "Lösen",
+    "pin": "Nachricht anheften",
+    "unpinMessage": "Nachricht lösen",
+    "indicator": "Angeheftet",
+    "attachment": "Anhang",
+    "close": "Angeheftete Nachrichten schließen",
+    "notice": "{{actor}} hat eine Nachricht in diesem Kanal angeheftet.",
+    "pinFailed": "Die Nachricht konnte nicht angeheftet werden: {{reason}}",
+    "unpinFailed": "Die Nachricht konnte nicht gelöst werden: {{reason}}"
+  },
   "poke": {
     "action": "Anstupsen",
     "received": "{{actor}} hat {{target}} angestupst",

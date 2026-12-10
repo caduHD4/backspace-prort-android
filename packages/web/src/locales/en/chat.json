@@ -327,6 +327,22 @@
     "viewStickers": "View stickers",
     "pendingReviewHint": "Under admin review, will be listed on Explore once approved"
   },
+  "pins": {
+    "title": "Pinned messages",
+    "empty": "No pinned messages yet",
+    "emptyHint": "Members who can manage messages can pin important ones from the message menu.",
+    "loadFailed": "Could not load the pinned messages.",
+    "jump": "Jump",
+    "unpin": "Unpin",
+    "pin": "Pin message",
+    "unpinMessage": "Unpin message",
+    "indicator": "Pinned",
+    "attachment": "Attachment",
+    "close": "Close pinned messages",
+    "notice": "{{actor}} pinned a message to this channel.",
+    "pinFailed": "Could not pin the message: {{reason}}",
+    "unpinFailed": "Could not unpin the message: {{reason}}"
+  },
   "poke": {
     "action": "Poke",
     "received": "{{actor}} poked {{target}}",

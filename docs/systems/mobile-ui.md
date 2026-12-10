@@ -371,6 +371,7 @@ Event options: `touchstart` is `{ passive: true }`, `touchmove` is `{ passive: f
 | `voice-full` | `MobileVoiceFullScreen` | — |
 | `explore` | `ExplorePage` | — |
 | `bookmarks` | `MobileBookmarksScreen` | — |
+| `pins` | `MobilePinsScreen`: the channel's pinned messages (pins.md); opened by the pin button in `MobileChatScreen`'s header for space channels | `{ channelId, spaceId }` |
 | `backspace` | `MobileBackspaceScreen`: `MobileScreenHeader` titled `project:nav.label` over `ProjectHubPage showTopBar={false}` (see [project-hub.md](project-hub.md)) | — |
 | `user-profile` | `UserProfileModal` | `{ userId }` (opens modal via `openModal('userProfile', ...)`) |
 

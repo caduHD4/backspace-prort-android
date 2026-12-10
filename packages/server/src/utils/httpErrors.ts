@@ -278,6 +278,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   message_edit_not_author: 'You can only edit your own messages',
   message_delete_forbidden: 'You cannot delete this message',
   poke_target_no_access: 'That member cannot see this channel',
+  pin_limit_reached: 'This channel already has {{max}} pinned messages',
+  message_not_pinnable: 'This message cannot be pinned',
   paging_cursor_conflict: 'Use either before or after, not both',
   internal_error: 'Something went wrong on the server',
   // misc

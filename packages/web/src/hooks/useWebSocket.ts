@@ -13,6 +13,7 @@ import { useVoiceStore } from '../stores/voiceStore';
 import { useSocialStore } from '../stores/socialStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import type { ServerEvent, ClientEvent, ActiveCallInfo, FederatedIdentity, User } from '@backspace/shared';
+import { usePinsStore } from '../stores/pinsStore';
 import { resolveAssetUrl, normalizeUserAssets, normalizeMessageAssets } from '../utils/assetUrls';
 import { broadcastVoiceStatus, broadcastDeafenViaLiveKit } from '../utils/voice';
 import { dmCallCredentialsFrom, dmCallIds, dmCallOrigin, dmCallRefFrom, dmCallRoomKey } from '../utils/dmCall';
@@ -274,11 +275,24 @@ function handleEvent(origin: string, event: ServerEvent, readyAlreadyDelivered =
       addRealtimeMessage(event.message.channelId, event.message);
       receiveChannelPoke(origin, event.message);
       break;
+    case 'channel_pins_update':
+      // The pin state of one message, for everyone who can see the channel.
+      // A pin also carries the stored notice row, which joins the timeline as
+      // a passive system message like a poke (no unread dot, sound or alert).
+      usePinsStore.getState().applyUpdate(origin, event);
+      if (event.systemMessage) {
+        if (!isHome) normalizeMessageAssets(event.systemMessage, origin);
+        if (event.systemMessage.user) upsertUserView(event.systemMessage.user, origin);
+        addRealtimeMessage(event.systemMessage.channelId, event.systemMessage);
+      }
+      break;
     case 'channel_unread_count':
       useUnreadCountStore.getState().updateCounts(origin, event.counts);
       break;
     case 'ready':
       useChannelPokeStore.getState().setHost(origin, event.supportsPoke === true);
+      // Pin changes may have been missed while the socket was down.
+      usePinsStore.getState().invalidateOrigin(origin);
       // This instance names the signed-in user's row there (the home's is the
       // session row itself, set below). The one record of "my ids".
       if (!isHome) useAuthStore.getState().recordMyRow(origin, event.user.id);
@@ -705,10 +719,12 @@ function handleEvent(origin: string, event: ServerEvent, readyAlreadyDelivered =
       if (event.message.user) upsertUserView(event.message.user, origin);
       if (event.message.replyTo?.user) upsertUserView(event.message.replyTo.user, origin);
       updateMessage(event.message);
+      usePinsStore.getState().onMessageUpdated(event.message);
       break;
 
     case 'message_deleted':
       removeMessage(event.messageId, event.channelId);
+      usePinsStore.getState().onMessageDeleted(event.channelId, event.messageId);
       break;
 
     case 'typing': {

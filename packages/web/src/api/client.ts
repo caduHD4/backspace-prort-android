@@ -136,6 +136,13 @@ export interface CheckUsernameResponse {
  * server ignored the cursor (it predates forward paging): `messages` is then
  * the newest page, not the page after the cursor.
  */
+/** What a pin or unpin answers: the state the message is in now. */
+export interface PinState {
+  pinned: boolean;
+  pinnedBy: string | null;
+  pinnedAt: number | null;
+}
+
 export interface HistoryPageAfter<T> {
   messages: T[];
   forward: boolean;
@@ -334,6 +341,13 @@ export class BackspaceApiClient {
     putOverride: (channelId: string, data: OverrideWriteBody) => Promise<{ success: boolean; version?: string }>;
     deleteOverride: (channelId: string, targetType: string, targetId: string, version?: string) => Promise<{ success: boolean }>;
     updateLayout: (spaceId: string, data: { channels: Array<{ id: string; position: number; categoryId: string | null }>; categories: Array<{ id: string; position: number }> }) => Promise<{ success: boolean }>;
+  };
+
+  /** Pinned messages of a space text channel (docs/systems/pins.md). */
+  readonly pins: {
+    list: (channelId: string) => Promise<MessageWithUser[]>;
+    pin: (channelId: string, messageId: string) => Promise<PinState>;
+    unpin: (channelId: string, messageId: string) => Promise<PinState>;
   };
 
   readonly categories: {
@@ -873,6 +887,14 @@ export class BackspaceApiClient {
         request<{ success: boolean }>('DELETE', `/channels/${channelId}/overrides/${targetType}/${targetId}${versionQuery(version)}`),
       updateLayout: (spaceId: string, data: { channels: Array<{ id: string; position: number; categoryId: string | null }>; categories: Array<{ id: string; position: number }> }) =>
         request<{ success: boolean }>('PATCH', `/spaces/${spaceId}/channel-layout`, data),
+    };
+
+    this.pins = {
+      list: (channelId: string) => request<MessageWithUser[]>('GET', `/channels/${channelId}/pins`),
+      pin: (channelId: string, messageId: string) =>
+        request<PinState>('PUT', `/channels/${channelId}/pins/${messageId}`),
+      unpin: (channelId: string, messageId: string) =>
+        request<PinState>('DELETE', `/channels/${channelId}/pins/${messageId}`),
     };
 
     this.categories = {

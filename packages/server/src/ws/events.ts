@@ -9,6 +9,7 @@ import { advanceReadPointer, announceChannelAck } from './readState.js';
 import type { VoiceRoom, DmRoomMeta, SpaceRoomMeta, FederatedCallEntry } from './handler.js';
 import { isMember, getChannelSpaceId, isDmMember, isDeadOneOnOne, hasPermission, computePermissions, PermissionBits } from '../utils/permissions.js';
 import { broadcastDmMessage, getDmMessageWithUser, reopenForClosedMembers } from '../routes/dm.js';
+import { fetchPinnedAtForMessages } from '../utils/pins.js';
 import { fetchReplyToMessages, isReplyTargetInChannel, storedMassMentionFields } from '../routes/messages.js';
 import { MAX_MESSAGE_LENGTH, isChosenUserStatus, type MessageWithUser, type Attachment, type DmMessageWithUser, type Embed, type ServerEvent, type DmCallUndeliverableFailure, type DmCallUndeliverableReason } from '@backspace/shared';
 import type { CallRelayResult, CallFanoutFailure } from '../utils/federationOutbox.js';
@@ -129,6 +130,7 @@ function getMessageWithUser(messageId: string): MessageWithUser | null {
     editedAt: message.editedAt,
     createdAt: message.createdAt,
     ...storedMassMentionFields(message),
+    pinnedAt: fetchPinnedAtForMessages([messageId]).get(messageId) ?? null,
     user: sanitizeUser(user),
     attachments,
     embeds: embedRows.map(e => embedRowToEmbed(e)),

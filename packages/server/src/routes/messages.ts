@@ -20,6 +20,7 @@ import { sanitizeUser } from '../utils/sanitize.js';
 import { userWrittenMessages } from '../db/userWrittenMessages.js';
 import { addsMassMention, hasMassMention, massMentionFields } from '@backspace/shared/src/mentions.js';
 import { deleteAttachmentFiles } from '../utils/fileCleanup.js';
+import { fetchPinnedAtForMessages } from '../utils/pins.js';
 import { sendError } from '../utils/httpErrors.js';
 import { parseHistoryPage, selectHistoryPage, markHistoryPageHonoured } from '../utils/messagePaging.js';
 import { fetchEmbedsForMessages, resolveEmbeds, reResolveEmbeds, embedRowToEmbed } from '../utils/embedResolver.js';
@@ -199,6 +200,7 @@ export function buildMessageWithUser(
   reactions: Reaction[] = [],
   replyTo: MessageWithUser | null = null,
   embedRows: (typeof schema.embeds.$inferSelect)[] = [],
+  pinnedAt: number | null = null,
 ): MessageWithUser {
   return {
     id: message.id,
@@ -210,6 +212,7 @@ export function buildMessageWithUser(
     editedAt: message.editedAt,
     createdAt: message.createdAt,
     ...storedMassMentionFields(message),
+    pinnedAt,
     user: sanitizeUser(user),
     attachments: attachmentRows.map(a => ({
       id: a.id,
@@ -268,6 +271,7 @@ export function hydrateChannelMessages(
   const reactionsMap = fetchReactionsForMessages(messageIds);
   const embedMap = fetchEmbedsForMessages(messageIds);
   const replyToMap = fetchReplyToMessages(channelId, messageRows);
+  const pinnedAtMap = fetchPinnedAtForMessages(messageIds);
 
   return messageRows
     .map(m => {
@@ -275,7 +279,7 @@ export function hydrateChannelMessages(
       if (!user) return null;
       const reactions = reactionsMap.get(m.id) ?? [];
       const replyTo = m.replyToId ? (replyToMap.get(m.replyToId) ?? null) : null;
-      return buildMessageWithUser(m, user, attachmentMap.get(m.id) ?? [], reactions, replyTo, embedMap.get(m.id) ?? []);
+      return buildMessageWithUser(m, user, attachmentMap.get(m.id) ?? [], reactions, replyTo, embedMap.get(m.id) ?? [], pinnedAtMap.get(m.id) ?? null);
     })
     .filter((m): m is MessageWithUser => m !== null);
 }
@@ -531,7 +535,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       replyTo = replyToMap.get(updatedMessage.replyToId) ?? null;
     }
 
-    const messageWithUser = buildMessageWithUser(updatedMessage, user, attachmentRows, reactions, replyTo, []);
+    const messageWithUser = buildMessageWithUser(updatedMessage, user, attachmentRows, reactions, replyTo, [], fetchPinnedAtForMessages([id]).get(id) ?? null);
 
     // Broadcast edit (with empty embeds — new ones arrive via embeds_resolved).
     // The audience is the channel, not the space: the payload carries the full

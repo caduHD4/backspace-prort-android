@@ -1,7 +1,7 @@
 /**
  * The content of a space channel system message (`messages.type = 'system'`),
- * stored as JSON by the instance hosting the space. The only one so far is a
- * poke; docs/systems/websocket.md, "Channel pokes", holds the rules.
+ * stored as JSON by the instance hosting the space: a poke (docs/systems/
+ * websocket.md, "Channel pokes") or a pin notice (docs/systems/pins.md).
  *
  * - The instance hosting the space writes the row; no client sends content
  *   for it, and it is never relayed to a peer.
@@ -13,10 +13,13 @@
  *   names the target from the space's roster while they are in it, as every
  *   other surface of the space does, and uses the snapshot only for someone
  *   who is no longer there.
+ * - A pin notice names the pinned message in `messageId`; the actor is the one
+ *   who pinned it. It holds nothing else, so it never exposes the message.
  * - System messages cannot be edited.
  */
 export type ChannelSystemEvent =
-  | { event: 'channel_poke'; targetUserId: string; targetDisplayName: string };
+  | { event: 'channel_poke'; targetUserId: string; targetDisplayName: string }
+  | { event: 'channel_pin'; messageId: string };
 
 type Fields = Record<string, unknown>;
 
@@ -52,6 +55,11 @@ export function parseChannelSystemEvent(content: string | null | undefined): Cha
     const targetDisplayName = text(value.targetDisplayName);
     if (!targetUserId || !targetDisplayName) return null;
     return { event: 'channel_poke', targetUserId, targetDisplayName };
+  }
+  if (value.event === 'channel_pin') {
+    const messageId = text(value.messageId);
+    if (!messageId) return null;
+    return { event: 'channel_pin', messageId };
   }
   return null;
 }

@@ -110,13 +110,26 @@ PK: (spaceId, userId)
 | replyToId | text | FK → messages.id SET NULL |
 | content | text | For a system row, JSON (`channelSystemEvents.ts`) |
 | stickerAssetId | text | SHA-256 named by a complete sticker token in `content`; maintained by migration `0040` triggers and indexed for cleanup/querying |
-| type | text NOT NULL, default `'user'` | `user` (a member wrote it) or `system` (the instance wrote it; a poke is the only one so far, websocket.md "Channel pokes"). Migration `0029_persistent_channel_pokes` |
+| type | text NOT NULL, default `'user'` | `user` (a member wrote it) or `system` (the instance wrote it; a poke or a pin notice; websocket.md "Channel pokes", pins.md). Migration `0029_persistent_channel_pokes` |
 | editedAt | integer | |
 | createdAt | integer NOT NULL | |
 
 A system row's `userId` is the member who acted (the poker). `userWrittenMessages()` in `db/userWrittenMessages.ts` is the one condition for "a message a member wrote": the unread counts, the last message id in `ready`, channel search and the reply target check all take it, so a system row is never unread, never found by a search and never replied to.
 
 Indexes: `idx_messages_channel_id` (channelId); `idx_messages_user_id` (userId); `idx_messages_sticker_asset_id` (stickerAssetId); `idx_messages_channel_unread` (channelId, `CAST(id AS INTEGER)`, userId, type), created by migration `0027_unread_count_indexes` and given `type` by `0029_persistent_channel_pokes`. The last one serves the unread counts (websocket.md, "Unread counts"): the messages members wrote in a channel after a read cursor, compared as numbers, without reading the table. SQLite uses an expression index only when the query spells the expression the same way, type name case included, so the count writes `CAST(... AS INTEGER)`; the index names the column unqualified because SQLite refuses a qualified one there.
+
+### message_pins
+Pinned messages of space text channels (pins.md). Migration `0049_message_pins`.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | text PK | |
+| channelId | text NOT NULL | FK → channels.id CASCADE |
+| messageId | text NOT NULL | FK → messages.id CASCADE |
+| pinnedBy | text | FK → users.id SET NULL; the row id on this instance of whoever pinned it |
+| pinnedAt | integer NOT NULL | ms |
+
+Indexes: `idx_message_pins_message_id` UNIQUE (messageId), one pin per message and what makes pinning idempotent; `idx_message_pins_channel_pinned` (channelId, pinnedAt) serves the newest-first list. The cascade on the message removes the pin on every deletion path (`DELETE /api/messages/:id`, the WebSocket `message_delete`, channel delete, space delete, account deletion's purge of a user's messages); nothing deletes pins by hand. Foreign keys are on (`db/index.ts`).
 
 ### attachments
 | Column | Type | Default | Notes |

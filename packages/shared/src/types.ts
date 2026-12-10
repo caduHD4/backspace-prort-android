@@ -546,7 +546,17 @@ export interface Message {
    */
   mentionEveryone?: boolean;
   mentionRoleIds?: string[];
+  /**
+   * Space channel messages only: when the message was pinned (ms), or null
+   * when it is not pinned. Absent from instances before pins, and from
+   * messages whose path did not look it up; a client treats absent as
+   * unchanged (docs/systems/pins.md).
+   */
+  pinnedAt?: number | null;
 }
+
+/** Most messages one space channel may have pinned at once. */
+export const MAX_CHANNEL_PINS = 50;
 
 export interface MessageWithUser extends Message {
   user: User;
@@ -817,6 +827,7 @@ export type ServerEvent =
   | { type: 'dm_nudge'; dmChannelId: string; userId: string; username: string; avatar?: string | null; displayName?: string | null; effect?: NudgeEffect }
   | { type: 'channel_poke'; message: MessageWithUser }
   | { type: 'ready'; user: User; spaces: SpaceWithChannelsAndMembers[]; dmChannels: DmChannel[]; folders?: SpaceFolder[]; spaceLayout?: SpaceLayoutItem[] | null; layoutUpdatedAt?: number; voiceStates?: Record<string, string[]>; voiceChannelElapsedSeconds?: Record<string, number>; voiceUserStates?: Record<string, { isMuted: boolean; isDeafened: boolean; isCameraOn: boolean; isScreenSharing: boolean }>; supportsPoke?: boolean; unreadCounts?: Record<string, number>; readStates?: ReadState[]; activeCalls?: ActiveCallInfo[]; spaceVoiceStates?: Record<string, { spaceMuted: boolean; spaceDeafened: boolean }>; userActivities?: Record<string, Activity[]>; userActivityIdentities?: Record<string, PresenceIdentity>; rejectedPeerOrigins?: string[]; awaitingApprovalPeerOrigins?: string[]; activePeerOrigins?: string[]; pendingApprovalCount?: number }
+  | { type: 'channel_pins_update'; channelId: string; messageId: string; pinned: boolean; pinnedBy: string | null; pinnedAt: number | null; message?: MessageWithUser; systemMessage?: MessageWithUser }
   | { type: 'channel_unread_count'; counts: Record<string, number> }
   | { type: 'message_created'; message: MessageWithUser }
   | { type: 'message_updated'; message: MessageWithUser }

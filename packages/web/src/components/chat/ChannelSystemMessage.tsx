@@ -29,7 +29,7 @@ export function ChannelSystemMessage({ message }: ChannelSystemMessageProps) {
   // message.userId and targetUserId are ids on the space's instance, the ids
   // its roster carries.
   const actorMember = members.find((m) => m.userId === message.userId);
-  const targetMember = event ? members.find((m) => m.userId === event.targetUserId) : undefined;
+  const targetMember = event?.event === 'channel_poke' ? members.find((m) => m.userId === event.targetUserId) : undefined;
   const actorUser = useCanonicalUserView(message.user, origin);
   const targetUser = useCanonicalUserView(targetMember?.user ?? NO_USER, origin);
 
@@ -39,6 +39,8 @@ export function ChannelSystemMessage({ message }: ChannelSystemMessageProps) {
       actor: spaceMemberName(actorMember, actorUser),
       target: targetMember ? spaceMemberName(targetMember, targetUser) : event.targetDisplayName,
     });
+  } else if (event?.event === 'channel_pin') {
+    text = t('chat:pins.notice', { actor: spaceMemberName(actorMember, actorUser) });
   } else {
     text = t('dm:system.generic');
   }
