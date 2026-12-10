@@ -104,6 +104,26 @@
       "tidyLists": {
         "title": "Aufgeräumte Listen",
         "body": "Illustrierte Rahmen bleiben im Profil und im Anruf; Listen und Chat sind wieder bündig."
+      },
+      "quickDm": {
+        "title": "DM direkt aus dem Profil 💬",
+        "body": "Profil öffnen, tippen, Enter. Gesendet, und du bleibst, wo du warst."
+      },
+      "sendDm": {
+        "title": "DM senden per Rechtsklick",
+        "body": "Direkt unter Profil anzeigen, überall, wo jemand in einem Space auftaucht."
+      },
+      "lighterFrames": {
+        "title": "Federleichte Rahmen 🪶",
+        "body": "Animierte Rahmen brauchen jetzt etwa ein Viertel der CPU und stehen still, wenn Backspace nicht im Vordergrund ist."
+      },
+      "lighterStreams": {
+        "title": "Leichteres Bildschirmteilen",
+        "body": "Bildschirm teilen beim Zocken kostet weniger CPU und fängt sich von selbst, wenn die Aufnahme hakt."
+      },
+      "startWithPc": {
+        "title": "Startet mit deinem PC",
+        "body": "Backspace öffnet sich jetzt beim Hochfahren, minimiert und unauffällig. Änderbar in den Einstellungen."
       }
     }
   }

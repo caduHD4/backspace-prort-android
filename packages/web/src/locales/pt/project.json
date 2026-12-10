@@ -104,6 +104,26 @@
       "tidyLists": {
         "title": "Listas alinhadas",
         "body": "Molduras ilustradas ficam no perfil e na call; listas e chat voltaram a ficar retinhos."
+      },
+      "quickDm": {
+        "title": "DM direto do perfil 💬",
+        "body": "Abra o perfil de alguém, digite e dê Enter. Enviada, e você continua onde estava."
+      },
+      "sendDm": {
+        "title": "Enviar DM no clique direito",
+        "body": "Logo embaixo de Ver perfil, em qualquer lugar onde a pessoa aparece no servidor."
+      },
+      "lighterFrames": {
+        "title": "Molduras peso-pena 🪶",
+        "body": "As molduras animadas agora gastam cerca de um quarto da CPU e ficam paradas quando o Backspace não está na frente."
+      },
+      "lighterStreams": {
+        "title": "Transmissão mais leve",
+        "body": "Transmitir a tela jogando gasta menos CPU, e a captura se recupera sozinha se engasgar."
+      },
+      "startWithPc": {
+        "title": "Liga junto com o PC",
+        "body": "O Backspace agora abre quando o computador liga, minimizado, sem atrapalhar. Dá para mudar nas Configurações."
       }
     }
   }

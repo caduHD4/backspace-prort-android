@@ -12,7 +12,8 @@
 /** Every item id a changelog entry can list; each has a title and body in `project:whatsNewModal.items`. */
 export type ChangelogItemId =
   | 'avatarFrames' | 'blueGirlRedGirl' | 'whisper'
-  | 'frameShop' | 'aboutMe' | 'streamPeek' | 'activeNowStreams' | 'quickRoles' | 'streamsOnly' | 'tidyLists';
+  | 'frameShop' | 'aboutMe' | 'streamPeek' | 'activeNowStreams' | 'quickRoles' | 'streamsOnly' | 'tidyLists'
+  | 'quickDm' | 'sendDm' | 'lighterFrames' | 'lighterStreams' | 'startWithPc';
 
 /**
  * A screenshot shown under an item's text, served from `public/` (so bundled
@@ -26,6 +27,8 @@ export const CHANGELOG_ITEM_IMAGES: Partial<Record<ChangelogItemId, string>> = {
   activeNowStreams: '/changelog/1.22.0/active-now-streams.webp',
   quickRoles: '/changelog/1.22.0/roles-menu.webp',
   streamsOnly: '/changelog/1.22.0/streams-only.webp',
+  quickDm: '/changelog/1.23.0/quick-dm.webp',
+  sendDm: '/changelog/1.23.0/send-dm-menu.webp',
 };
 
 export interface ChangelogEntry {
@@ -37,6 +40,7 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   // A release with nothing new to tell (a fix) still gets an entry with no items,
   // so its version is known and the releases before it are still listed.
+  { version: '1.23.0', items: ['quickDm', 'sendDm', 'lighterFrames', 'lighterStreams', 'startWithPc'] },
   { version: '1.22.0', items: ['frameShop', 'aboutMe', 'streamPeek', 'activeNowStreams', 'quickRoles', 'streamsOnly', 'tidyLists'] },
   { version: '1.21.2', items: [] },
   { version: '1.21.1', items: [] },

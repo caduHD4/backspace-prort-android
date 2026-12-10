@@ -104,6 +104,26 @@
       "tidyLists": {
         "title": "Tidy lists",
         "body": "Illustrated frames stay on profiles and in calls; lists and chat line up again."
+      },
+      "quickDm": {
+        "title": "DM straight from the profile 💬",
+        "body": "Open someone's profile, type, Enter. Sent, and you stay right where you were."
+      },
+      "sendDm": {
+        "title": "Send DM on right-click",
+        "body": "Right under View profile, wherever someone shows up in a space."
+      },
+      "lighterFrames": {
+        "title": "Featherweight frames 🪶",
+        "body": "Animated frames now use about a quarter of the CPU, and hold still when Backspace isn't in front."
+      },
+      "lighterStreams": {
+        "title": "Lighter screen sharing",
+        "body": "Sharing your screen while gaming costs less CPU, and recovers on its own if the capture hiccups."
+      },
+      "startWithPc": {
+        "title": "Starts with your PC",
+        "body": "Backspace now opens when your computer starts, minimized and out of the way. Change it in Settings."
       }
     }
   }
