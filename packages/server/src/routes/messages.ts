@@ -22,6 +22,7 @@ import { addsMassMention, hasMassMention, massMentionFields } from '@backspace/s
 import { deleteAttachmentFiles } from '../utils/fileCleanup.js';
 import { fetchPinnedAtForMessages } from '../utils/pins.js';
 import { sendError } from '../utils/httpErrors.js';
+import { recordMessageDeleteAudit } from '../utils/auditLog.js';
 import { parseHistoryPage, selectHistoryPage, markHistoryPageHonoured } from '../utils/messagePaging.js';
 import { fetchEmbedsForMessages, resolveEmbeds, reResolveEmbeds, embedRowToEmbed } from '../utils/embedResolver.js';
 import { consumeChannelMessageCreate } from '../utils/channelMessageRateLimit.js';
@@ -592,6 +593,8 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       tx.delete(schema.attachments).where(eq(schema.attachments.messageId, id)).run();
       tx.delete(schema.messages).where(eq(schema.messages.id, id)).run();
     });
+
+    recordMessageDeleteAudit(spaceId, request.userId, message);
 
     // Clean up files from disk after transaction commits
     deleteAttachmentFiles(attachmentRows);

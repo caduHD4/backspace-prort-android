@@ -20,6 +20,7 @@ import { collectProfileBroadcastTargetIds } from '../utils/userDeletion.js';
 import { applyChosenStatus } from './presence.js';
 import { presenceUpdateFor, validateActivities } from './presenceEvent.js';
 import { deleteAttachmentFiles } from '../utils/fileCleanup.js';
+import { recordMessageDeleteAudit } from '../utils/auditLog.js';
 import { resolveEmbeds, reResolveEmbeds, embedRowToEmbed } from '../utils/embedResolver.js';
 import { appendMutationLog, dmMessageFederationRef, dmMessageMutationTarget, queueOutboxEvent, queueDmRelay, queueDmMessageDeleteRelay, getGroupDmTargetOrigins, sendCallRelay, sendTypingRelay, queueReadStateRelay } from '../utils/federationOutbox.js';
 import { canonicalizeHomeInstance, getOurOrigin, normalizeOriginForCompare } from '../utils/federationAuth.js';
@@ -446,6 +447,8 @@ function handleMessageDelete(event: Record<string, unknown>, userId: string): vo
     tx.delete(schema.attachments).where(eq(schema.attachments.messageId, messageId)).run();
     tx.delete(schema.messages).where(eq(schema.messages.id, messageId)).run();
   });
+
+  recordMessageDeleteAudit(spaceId, userId, message);
 
   // Clean up files from disk (outside transaction — file I/O)
   deleteAttachmentFiles(attachmentRows);

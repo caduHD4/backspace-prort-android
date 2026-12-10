@@ -7,6 +7,7 @@ import { authenticate } from '../utils/auth.js';
 import { generateSnowflake } from '../utils/snowflake.js';
 import { getChannelSpaceId, hasPermission, PermissionBits } from '../utils/permissions.js';
 import { sendError } from '../utils/httpErrors.js';
+import { auditUserLabelById, recordAudit } from '../utils/auditLog.js';
 import { connectionManager } from '../ws/handler.js';
 import { buildMessageWithUser, hydrateChannelMessages } from './messages.js';
 
@@ -17,6 +18,22 @@ interface PinStateResponse {
   pinned: boolean;
   pinnedBy: string | null;
   pinnedAt: number | null;
+}
+
+/** Records a pin or unpin; the entry names the message's author and its channel. */
+function recordPinAudit(
+  spaceId: string,
+  actorId: string,
+  action: 'message_pin' | 'message_unpin',
+  message: { id: string; channelId: string; userId: string },
+): void {
+  const channel = getDb().select({ name: schema.channels.name }).from(schema.channels)
+    .where(eq(schema.channels.id, message.channelId)).get();
+  recordAudit({
+    spaceId, actorId, action,
+    targetType: 'message', targetId: message.id, targetLabel: auditUserLabelById(message.userId),
+    details: { channelId: message.channelId, ...(channel ? { channelName: channel.name } : {}) },
+  });
 }
 
 /**
@@ -93,6 +110,7 @@ export async function pinRoutes(app: FastifyInstance): Promise<void> {
       }).returning().get();
     });
     if (!stored) return sendError(reply, 409, 'pin_limit_reached', { max: MAX_CHANNEL_PINS });
+    recordPinAudit(spaceId, request.userId, 'message_pin', message);
 
     const hydrated: MessageWithUser | undefined = hydrateChannelMessages(channelId, [message])[0];
     connectionManager.sendToChannel(spaceId, channelId, {
@@ -124,6 +142,8 @@ export async function pinRoutes(app: FastifyInstance): Promise<void> {
       .where(and(eq(schema.messagePins.messageId, messageId), eq(schema.messagePins.channelId, channelId)))
       .returning().get();
     if (removed) {
+      const unpinned = db.select().from(schema.messages).where(eq(schema.messages.id, messageId)).get();
+      if (unpinned) recordPinAudit(spaceId, request.userId, 'message_unpin', unpinned);
       connectionManager.sendToChannel(spaceId, channelId, {
         type: 'channel_pins_update',
         channelId, messageId, pinned: false, pinnedBy: null, pinnedAt: null,

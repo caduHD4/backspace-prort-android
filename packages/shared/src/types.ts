@@ -2403,6 +2403,13 @@ export interface TelemetryStatus {
 
 export type { DmSystemEvent } from './dmSystemEvents.js';
 export type { ChannelSystemEvent } from './channelSystemEvents.js';
+export type {
+  SpaceAuditAction,
+  SpaceAuditTargetType,
+  SpaceAuditDetails,
+  SpaceAuditEntry,
+  SpaceAuditLogResponse,
+} from './auditLog.js';
 
 // ─── Federation peer state (docs/systems/federation.md, "Peer state") ────────
 

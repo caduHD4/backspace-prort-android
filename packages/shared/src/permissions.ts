@@ -26,6 +26,8 @@ export const PermissionBits = {
   USE_EXTERNAL_SOUNDS:  1n << 28n,
   CREATE_STICKERS:      1n << 29n,
   MANAGE_STICKERS:      1n << 30n,
+  // Reads the space audit log (docs/systems/audit-log.md). Not in the defaults.
+  VIEW_AUDIT_LOG:       1n << 31n,
   CONNECT:              1n << 20n,
   SPEAK:                1n << 21n,
   MUTE_MEMBERS:         1n << 22n,
