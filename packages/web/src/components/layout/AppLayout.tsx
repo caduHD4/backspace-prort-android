@@ -55,6 +55,7 @@ import { useSpaceStore } from '../../stores/spaceStore';
 import { useChatStore } from '../../stores/chatStore';
 import { useUIStore } from '../../stores/uiStore';
 import { useJumpNavigation } from '../../hooks/useJumpNavigation';
+import { useMarkSpaceReadShortcut } from '../../hooks/useMarkSpaceReadShortcut';
 import { useVoiceStore } from '../../stores/voiceStore';
 import { AudioManager } from '../../audio/AudioManager';
 import { isAppSystemAudioSource, userDevicesSignature } from '../../utils/systemAudioSource';
@@ -64,7 +65,8 @@ export function AppLayout() {
   const { spaceId, channelId } = useParams<{ spaceId?: string; channelId?: string }>();
   const navigate = useNavigate();
   useJumpNavigation();
-  
+  useMarkSpaceReadShortcut();
+
   // Global interaction handler to resume AudioContext
   useEffect(() => {
     const resume = () => {

@@ -23,6 +23,7 @@ import { viewerCanActOn } from '../../utils/roleHierarchy';
 import { joinVoiceChannel, broadcastVoiceStatus, broadcastDeafenViaLiveKit } from '../../utils/voice';
 import { useContextMenuStore, type ContextMenuItem } from '../../stores/contextMenuStore';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { markAllDmsAsRead, markSpaceAsRead, unreadChannelIdsOfSpace } from '../../utils/markAsRead';
 import { DmSearchBar } from './DmSearchBar';
 import { DmListItem } from './DmListItem';
 import { useDragManager, type DropTarget, type LayoutItem } from '../../hooks/useDragManager';
@@ -48,6 +49,7 @@ export function ChannelSidebar() {
   const currentChannelId = useChatStore((s) => s.currentChannelId);
   const setCurrentChannel = useChatStore((s) => s.setCurrentChannel);
   const unreadChannels = useChatStore((s) => s.unreadChannels);
+  const hasUnreadDm = dmChannels.some((dm) => unreadChannels.has(dm.id));
   const openModal = useUIStore((s) => s.openModal);
   useEmojiShortcodeNames();
   const user = useAuthStore((s) => s.user);
@@ -340,6 +342,17 @@ export function ChannelSidebar() {
     e.preventDefault();
     e.stopPropagation();
     const items: ContextMenuItem[] = [];
+    const menuSpace = currentSpaceId ? spaces.find((s) => s.id === currentSpaceId) : undefined;
+    if (currentSpaceId && menuSpace) {
+      const menuOrigin = menuSpace._instanceOrigin ?? '';
+      items.push({
+        key: 'mark-read',
+        type: 'action',
+        label: t('spaces:markRead.space'),
+        disabled: unreadChannelIdsOfSpace(currentSpaceId, menuOrigin).length === 0,
+        onClick: () => { void markSpaceAsRead(currentSpaceId, menuOrigin); },
+      });
+    }
     if (canManageChannels) {
       items.push({
         key: 'create-channel',
@@ -390,7 +403,7 @@ export function ChannelSidebar() {
       onClick: () => openModal('spaceSettings'),
     });
     openContextMenu({ x: e.clientX, y: e.clientY }, items);
-  }, [canManageChannels, canCreateInvite, openModal, openContextMenu, t]);
+  }, [canManageChannels, canCreateInvite, currentSpaceId, spaces, openModal, openContextMenu, t]);
 
   const handleDmContextMenu = useCallback((e: React.MouseEvent, dmId: string) => {
     e.preventDefault();
@@ -514,15 +527,26 @@ export function ChannelSidebar() {
 
           <div className="mt-[18px] px-2 mb-1 flex items-center justify-between group">
             <span className="text-ui-caption font-bold text-txt-tertiary tracking-wider">{t('spaces:sidebar.directMessages')}</span>
-            <Tooltip content={t('spaces:sidebar.dmList.newDm')} position="top"><button data-icon-motion="press" aria-label={t('spaces:sidebar.dmList.newDm')}
-              onClick={() => openModal('newDm')}
-              className="text-txt-tertiary hover:text-txt-primary transition-colors"
+            <div className="flex items-center gap-2">
+              <Tooltip content={t('spaces:markRead.allDms')} position="top"><button data-icon-motion="press" aria-label={t('spaces:markRead.allDms')}
+                disabled={!hasUnreadDm}
+                onClick={() => { void markAllDmsAsRead(); }}
+                className="text-txt-tertiary hover:text-txt-primary transition-colors disabled:opacity-40 disabled:pointer-events-none"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 6L9 17l-5-5" />
+                </svg>
+              </button></Tooltip>
+              <Tooltip content={t('spaces:sidebar.dmList.newDm')} position="top"><button data-icon-motion="press" aria-label={t('spaces:sidebar.dmList.newDm')}
+                onClick={() => openModal('newDm')}
+                className="text-txt-tertiary hover:text-txt-primary transition-colors"
 
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 2a.5.5 0 01.5.5v5h5a.5.5 0 010 1h-5v5a.5.5 0 01-1 0v-5h-5a.5.5 0 010-1h5v-5A.5.5 0 018 2z" />
-              </svg>
-            </button></Tooltip>
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M8 2a.5.5 0 01.5.5v5h5a.5.5 0 010 1h-5v5a.5.5 0 01-1 0v-5h-5a.5.5 0 010-1h5v-5A.5.5 0 018 2z" />
+                </svg>
+              </button></Tooltip>
+            </div>
           </div>
 
           <div className="space-y-[2px]">

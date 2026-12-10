@@ -1,4 +1,4 @@
-import type { SoundboardPack, SoundboardSound } from '@backspace/shared';
+import type { BulkAckResponse, SoundboardPack, SoundboardSound } from '@backspace/shared';
 import type {
   FavoriteSticker,
   PersonalSticker,
@@ -281,6 +281,15 @@ export class BackspaceApiClient {
     add: (kind: BookmarkKind, messageId: string) => Promise<Bookmark>;
     /** Idempotent: succeeds when there was no such bookmark. */
     remove: (kind: BookmarkKind, messageId: string) => Promise<{ success: boolean }>;
+  };
+
+  /**
+   * Bulk "mark as read" on this instance. The pointers move server-side and
+   * come back as `channel_ack` events; the response lists what moved.
+   */
+  readonly readStates: {
+    ackSpace: (spaceId: string) => Promise<BulkAckResponse>;
+    ackAllDms: () => Promise<BulkAckResponse>;
   };
 
   readonly spaces: {
@@ -776,6 +785,11 @@ export class BackspaceApiClient {
         request<Bookmark>('PUT', `/bookmarks/${encodeURIComponent(kind)}/${encodeURIComponent(messageId)}`),
       remove: (kind, messageId) =>
         request<{ success: boolean }>('DELETE', `/bookmarks/${encodeURIComponent(kind)}/${encodeURIComponent(messageId)}`),
+    };
+
+    this.readStates = {
+      ackSpace: (spaceId) => request<BulkAckResponse>('POST', `/spaces/${encodeURIComponent(spaceId)}/ack`),
+      ackAllDms: () => request<BulkAckResponse>('POST', '/dm/ack'),
     };
 
     this.spaces = {

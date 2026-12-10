@@ -23,6 +23,7 @@ import { getSpaceGradient } from '../../utils/gradients';
 import { isElectron } from '../../platform/platform';
 import { useFloatingPosition } from '../../hooks/useFloatingPosition';
 import { describeCodedError } from '../../i18n/errors';
+import { markSpaceAsRead, unreadChannelIdsOfSpace } from '../../utils/markAsRead';
 import { useStaticAvatar } from '../../utils/staticAvatar';
 import { isMsnTheme, useThemeStore } from '../../stores/themeStore';
 import { SakuraMark } from '../ui/SakuraMark';
@@ -655,7 +656,16 @@ export function SpaceSidebar() {
     if (!space) return;
     const isOwner = space.ownerId === getMyUserIdForOrigin((space as TaggedSpace)._instanceOrigin ?? '');
 
+    const spaceOrigin = (space as TaggedSpace)._instanceOrigin ?? '';
     const items: ContextMenuItem[] = [
+      {
+        key: 'mark-read',
+        type: 'action',
+        label: t('spaces:markRead.space'),
+        disabled: unreadChannelIdsOfSpace(spaceId, spaceOrigin).length === 0,
+        onClick: () => { void markSpaceAsRead(spaceId, spaceOrigin); },
+      },
+      { type: 'separator', key: 'mark-read-divider' },
       { key: 'profile', type: 'action', label: t('spaces:profile.view'), onClick: () => useUIStore.getState().openModal('spaceProfile', { spaceId }) },
       { key: 'soundboard', type: 'action', label: t('voice:soundboard.title'), onClick: () => useUIStore.getState().openModal('soundboard', { spaceId }) },
       { type: 'separator', key: 'profile-divider' },

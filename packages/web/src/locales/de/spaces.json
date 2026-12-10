@@ -503,6 +503,11 @@
     "aboveYouMember": "Dieses Mitglied steht auf deiner Stufe oder darüber. Du kannst die Überschreibung ansehen, aber nicht ändern oder entfernen.",
     "aboveYouShort": "Steht auf oder über deiner höchsten Rolle"
   },
+  "markRead": {
+    "space": "Als gelesen markieren",
+    "allDms": "Alle als gelesen markieren",
+    "failed": "Konnte nicht als gelesen markiert werden"
+  },
   "sidebar": {
     "directMessages": "Direktnachrichten",
     "addSpace": "Space hinzufügen",

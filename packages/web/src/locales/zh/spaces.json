@@ -498,6 +498,11 @@
     "aboveYouMember": "此成员与您同级或更高。您可以查看其权限覆盖，但无法更改或移除。",
     "aboveYouShort": "与您的最高身份组同级或更高"
   },
+  "markRead": {
+    "space": "标记为已读",
+    "allDms": "全部标记为已读",
+    "failed": "无法标记为已读"
+  },
   "sidebar": {
     "directMessages": "私信列表",
     "addSpace": "添加空间",
