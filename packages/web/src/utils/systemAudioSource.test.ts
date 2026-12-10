@@ -55,22 +55,22 @@ afterEach(() => {
 describe('acquireAppExcludedSystemAudio', () => {
   it('returns null in a browser and on a desktop app without the bridge', async () => {
     platform.getElectronAPI.mockReturnValue(undefined);
-    expect(await acquireAppExcludedSystemAudio()).toBeNull();
+    expect(await acquireAppExcludedSystemAudio('window:1:0|')).toBeNull();
     platform.getElectronAPI.mockReturnValue({});
-    expect(await acquireAppExcludedSystemAudio()).toBeNull();
+    expect(await acquireAppExcludedSystemAudio('window:1:0|')).toBeNull();
   });
 
   it('returns null, and opens nothing, when the main process has no source', async () => {
     api.startSystemAudio.mockResolvedValue({ ok: false, reason: 'no-pipewire' });
     const media = stubMedia([], undefined);
-    expect(await acquireAppExcludedSystemAudio()).toBeNull();
+    expect(await acquireAppExcludedSystemAudio('window:1:0|')).toBeNull();
     expect(media.getUserMedia).not.toHaveBeenCalled();
     expect(api.stopSystemAudio).not.toHaveBeenCalled();
   });
 
   it('returns null when starting throws, and unlinks in case it half-succeeded', async () => {
     api.startSystemAudio.mockRejectedValue(new Error('ipc'));
-    expect(await acquireAppExcludedSystemAudio()).toBeNull();
+    expect(await acquireAppExcludedSystemAudio('window:1:0|')).toBeNull();
     expect(api.stopSystemAudio).toHaveBeenCalledTimes(1);
   });
 
@@ -84,7 +84,7 @@ describe('acquireAppExcludedSystemAudio', () => {
       ],
       track,
     );
-    expect(await acquireAppExcludedSystemAudio()).toBe(track);
+    expect(await acquireAppExcludedSystemAudio('window:1:0|')).toBe(track);
     expect(media.getUserMedia).toHaveBeenCalledWith({
       audio: {
         deviceId: { exact: 'virt-1' },
@@ -111,8 +111,8 @@ describe('acquireAppExcludedSystemAudio', () => {
     });
 
     const [a, b] = await Promise.all([
-      acquireAppExcludedSystemAudio(),
-      acquireAppExcludedSystemAudio(),
+      acquireAppExcludedSystemAudio('window:1:0|'),
+      acquireAppExcludedSystemAudio('window:1:0|'),
     ]);
 
     expect(a).toBe(first.track);
@@ -131,7 +131,7 @@ describe('acquireAppExcludedSystemAudio', () => {
     const stopped = fakeTrack();
     stubMedia([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'v' }], stopped.track);
     const originalStop = stopped.raw.stop;
-    const track = await acquireAppExcludedSystemAudio();
+    const track = await acquireAppExcludedSystemAudio('window:1:0|');
     track!.stop();
     expect(originalStop).toHaveBeenCalledTimes(1);
     expect(api.stopSystemAudio).toHaveBeenCalledTimes(1);
@@ -139,7 +139,7 @@ describe('acquireAppExcludedSystemAudio', () => {
     api.stopSystemAudio.mockClear();
     const ended = fakeTrack();
     stubMedia([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'v' }], ended.track);
-    await acquireAppExcludedSystemAudio();
+    await acquireAppExcludedSystemAudio('window:1:0|');
     ended.listeners.get('ended')!();
     expect(api.stopSystemAudio).toHaveBeenCalledTimes(1);
   });
@@ -152,7 +152,7 @@ describe('acquireAppExcludedSystemAudio', () => {
     media.enumerateDevices
       .mockResolvedValueOnce([{ kind: 'audioinput', label: 'Default', deviceId: 'default' }] as MediaDeviceInfo[])
       .mockResolvedValueOnce([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'late' }] as MediaDeviceInfo[]);
-    const pending = acquireAppExcludedSystemAudio();
+    const pending = acquireAppExcludedSystemAudio('window:1:0|');
     await vi.advanceTimersByTimeAsync(400);
     expect(await pending).toBe(track);
     expect(media.getUserMedia).toHaveBeenCalledTimes(1);
@@ -162,7 +162,7 @@ describe('acquireAppExcludedSystemAudio', () => {
     vi.useFakeTimers();
     api.startSystemAudio.mockResolvedValue({ ok: true, label: 'vencord-screen-share' });
     const media = stubMedia([{ kind: 'audioinput', label: 'Default', deviceId: 'default' }], undefined);
-    const pending = acquireAppExcludedSystemAudio();
+    const pending = acquireAppExcludedSystemAudio('window:1:0|');
     await vi.advanceTimersByTimeAsync(4000);
     expect(await pending).toBeNull();
     expect(media.getUserMedia).not.toHaveBeenCalled();
@@ -173,14 +173,14 @@ describe('acquireAppExcludedSystemAudio', () => {
     api.startSystemAudio.mockResolvedValue({ ok: true, label: 'vencord-screen-share' });
     const media = stubMedia([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'v' }], undefined);
     media.getUserMedia.mockRejectedValue(new DOMException('busy', 'NotReadableError'));
-    expect(await acquireAppExcludedSystemAudio()).toBeNull();
+    expect(await acquireAppExcludedSystemAudio('window:1:0|')).toBeNull();
     expect(api.stopSystemAudio).toHaveBeenCalledTimes(1);
   });
 
   it('unlinks when the opened stream has no audio track', async () => {
     api.startSystemAudio.mockResolvedValue({ ok: true, label: 'vencord-screen-share' });
     stubMedia([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'v' }], undefined);
-    expect(await acquireAppExcludedSystemAudio()).toBeNull();
+    expect(await acquireAppExcludedSystemAudio('window:1:0|')).toBeNull();
     expect(api.stopSystemAudio).toHaveBeenCalledTimes(1);
   });
 
@@ -189,9 +189,9 @@ describe('acquireAppExcludedSystemAudio', () => {
     const first = fakeTrack();
     const second = fakeTrack();
     const media = stubMedia([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'v' }], first.track);
-    const a = await acquireAppExcludedSystemAudio();
+    const a = await acquireAppExcludedSystemAudio('window:1:0|');
     media.getUserMedia.mockResolvedValue({ getAudioTracks: () => [second.track] });
-    const b = await acquireAppExcludedSystemAudio();
+    const b = await acquireAppExcludedSystemAudio('window:1:0|');
     expect(api.startSystemAudio).toHaveBeenCalledTimes(1);
 
     a!.stop();
@@ -206,17 +206,42 @@ describe('acquireAppExcludedSystemAudio', () => {
     api.startSystemAudio.mockResolvedValue({ ok: true, label: 'vencord-screen-share' });
     const first = fakeTrack();
     stubMedia([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'v' }], first.track);
-    (await acquireAppExcludedSystemAudio())!.stop();
+    (await acquireAppExcludedSystemAudio('window:1:0|'))!.stop();
     expect(api.stopSystemAudio).toHaveBeenCalledTimes(1);
-    await acquireAppExcludedSystemAudio();
+    await acquireAppExcludedSystemAudio('window:1:0|');
     expect(api.startSystemAudio).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts again for a different source while an older capture still holds the link', async () => {
+    // The setup screen stages the next tile before it stops the previous
+    // preview: reusing the running link sent the previous window's audio.
+    platform.getElectronAPI.mockReturnValue({ ...api, platform: 'win32' });
+    api.startSystemAudio.mockResolvedValue({ ok: true, pcm: true });
+    const tracks = [fakeTrack().track, fakeTrack().track];
+    processAudio.open.mockImplementation(async (onStop: () => void) => {
+      const track = tracks.shift()!;
+      const originalStop = track.stop.bind(track);
+      track.stop = (): void => { originalStop(); onStop(); };
+      return track;
+    });
+
+    const previous = await acquireAppExcludedSystemAudio('window:1:0|');
+    const next = await acquireAppExcludedSystemAudio('window:2:0|');
+    expect(api.startSystemAudio).toHaveBeenCalledTimes(2);
+
+    previous!.stop();
+    expect(api.stopSystemAudio).not.toHaveBeenCalled();
+    // The same source again reuses the link started for it.
+    await acquireAppExcludedSystemAudio('window:2:0|').catch(() => null);
+    expect(api.startSystemAudio).toHaveBeenCalledTimes(2);
+    next!.stop();
   });
 
   it('starts once for two captures that begin together', async () => {
     api.startSystemAudio.mockResolvedValue({ ok: true, label: 'vencord-screen-share' });
     const first = fakeTrack();
     stubMedia([{ kind: 'audioinput', label: 'vencord-screen-share', deviceId: 'v' }], first.track);
-    await Promise.all([acquireAppExcludedSystemAudio(), acquireAppExcludedSystemAudio()]);
+    await Promise.all([acquireAppExcludedSystemAudio('window:1:0|'), acquireAppExcludedSystemAudio('window:1:0|')]);
     expect(api.startSystemAudio).toHaveBeenCalledTimes(1);
   });
 });

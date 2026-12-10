@@ -15,6 +15,7 @@ static_assert(sizeof(AUDIOCLIENT_ACTIVATION_PARAMS) == 12, "Windows SDK activati
 #endif
 #include <mmdeviceapi.h>
 #include <avrt.h>
+#include <tlhelp32.h>
 #include <dwmapi.h>
 #include <wrl/client.h>
 #include <atomic>
@@ -25,6 +26,7 @@ static_assert(sizeof(AUDIOCLIENT_ACTIVATION_PARAMS) == 12, "Windows SDK activati
 #include <vector>
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 using Microsoft::WRL::ComPtr;
 class Activation final : public IActivateAudioInterfaceCompletionHandler, public IAgileObject {
     std::atomic<ULONG> references{1};
@@ -153,6 +155,121 @@ static std::string jsonEscape(const std::string& value) {
     return escaped;
 }
 
+// Chromium-based browsers render audio in a process other than the one that
+// owns the window (utility/renderer children of the same executable). Chromium's
+// own window capture (desktop_capture_devices_util_win.cc) therefore walks from
+// the window's pid up to the oldest ancestor running the same executable and
+// captures that tree. This is the same walk.
+struct ProcessEntry {
+    DWORD parent = 0;
+    std::wstring exe;
+};
+using ProcessTable = std::unordered_map<DWORD, ProcessEntry>;
+
+static ProcessTable snapshotProcesses() {
+    ProcessTable table;
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) return table;
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    if (Process32FirstW(snapshot, &entry)) {
+        do {
+            table[entry.th32ProcessID] = ProcessEntry{entry.th32ParentProcessID, entry.szExeFile};
+        } while (Process32NextW(snapshot, &entry));
+    }
+    CloseHandle(snapshot);
+    return table;
+}
+
+// Creation time as a 64-bit FILETIME, or false when the process cannot be opened.
+static bool processCreationTime(DWORD pid, ULONGLONG* created) {
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) return false;
+    FILETIME creation{}, exitTime{}, kernel{}, user{};
+    const bool ok = GetProcessTimes(process, &creation, &exitTime, &kernel, &user) != FALSE;
+    CloseHandle(process);
+    if (!ok) return false;
+    *created = (static_cast<ULONGLONG>(creation.dwHighDateTime) << 32) | creation.dwLowDateTime;
+    return true;
+}
+
+// Walk to the parent while it runs the same executable (case-insensitive) and
+// was created before the child; the creation-time check rejects a parent pid
+// that Windows has since reused for an unrelated process. Stops on a cycle (hop
+// cap) or when a creation time is unavailable. `creationOf` is injectable so the
+// logic can be exercised without real processes.
+template <typename CreationFn>
+static DWORD resolveSameExecutableRoot(DWORD pid, const ProcessTable& table, CreationFn creationOf) {
+    constexpr int maxHops = 64;
+    DWORD current = pid;
+    auto currentIt = table.find(current);
+    if (currentIt == table.end()) return pid;
+    ULONGLONG currentCreated = 0;
+    if (!creationOf(current, &currentCreated)) return pid;
+    for (int hop = 0; hop < maxHops; ++hop) {
+        const DWORD parent = currentIt->second.parent;
+        if (!parent || parent == current) break;
+        auto parentIt = table.find(parent);
+        if (parentIt == table.end()) break;
+        if (_wcsicmp(parentIt->second.exe.c_str(), currentIt->second.exe.c_str()) != 0) break;
+        ULONGLONG parentCreated = 0;
+        if (!creationOf(parent, &parentCreated)) break;
+        if (parentCreated >= currentCreated) break;
+        current = parent;
+        currentIt = parentIt;
+        currentCreated = parentCreated;
+    }
+    return current;
+}
+
+static DWORD resolveCaptureRootPid(DWORD pid) {
+    return resolveSameExecutableRoot(pid, snapshotProcesses(), processCreationTime);
+}
+
+// Cumulative capture counters, reported as one STATS line. Discontinuities and
+// timestamp errors are how glitches show up on the WASAPI side; idle waits are
+// wake-ups that timed out with nothing queued (a quiet source, or a stalled one).
+struct CaptureStats {
+    unsigned long long frames = 0;
+    unsigned long long discontinuities = 0;
+    unsigned long long timestampErrors = 0;
+    unsigned long long idleWaits = 0;
+};
+
+static void printStats(const CaptureStats& stats, unsigned long long seconds) {
+    std::fprintf(stderr, "STATS frames=%llu discontinuities=%llu timestamp_errors=%llu idle_waits=%llu seconds=%llu\n",
+        stats.frames, stats.discontinuities, stats.timestampErrors, stats.idleWaits, seconds);
+    std::fflush(stderr);
+}
+
+static bool selfTestRootWalk() {
+    // Own process: its parent (shell, test runner) is not this executable.
+    const DWORD self = GetCurrentProcessId();
+    if (resolveCaptureRootPid(self) != self) return false;
+    // Synthetic chains: 4 -> 3 -> 2 -> 1, same exe, creation times increasing with pid.
+    ProcessTable table;
+    table[1] = {0, L"Brave.exe"};
+    table[2] = {1, L"brave.exe"};
+    table[3] = {2, L"BRAVE.EXE"};
+    table[4] = {3, L"brave.exe"};
+    table[5] = {4, L"helper.exe"};
+    table[6] = {7, L"a.exe"};
+    table[7] = {6, L"a.exe"};
+    auto inOrder = [](DWORD pid, ULONGLONG* created) { *created = pid * 100ull; return true; };
+    if (resolveSameExecutableRoot(4, table, inOrder) != 1) return false;
+    if (resolveSameExecutableRoot(5, table, inOrder) != 5) return false;
+    // Parent created after the child: pid reuse, must not climb.
+    auto reused = [](DWORD pid, ULONGLONG* created) { *created = pid == 2 ? 900 : pid * 100ull; return true; };
+    if (resolveSameExecutableRoot(4, table, reused) != 3) return false;
+    // Parent that cannot be opened stops the walk.
+    auto unopenable = [](DWORD pid, ULONGLONG* created) { if (pid == 1) return false; *created = pid * 100ull; return true; };
+    if (resolveSameExecutableRoot(4, table, unopenable) != 2) return false;
+    // A parent cycle terminates (strictly increasing creation times cannot cycle; force equal ones).
+    auto flat = [](DWORD, ULONGLONG* created) { *created = 1; return true; };
+    if (resolveSameExecutableRoot(6, table, flat) != 6) return false;
+    return true;
+}
+
 static HWND createProcessNameSelfTestWindow() {
     static const wchar_t className[] = L"BackspaceProcessAudioSelfTestWindow";
     WNDCLASSW windowClass{};
@@ -252,6 +369,10 @@ int wmain(int argc, wchar_t** argv) {
             std::fprintf(stderr, "SELF_TEST_FAIL process-name lookup\n");
             return 12;
         }
+        if (!selfTestRootWalk()) {
+            std::fprintf(stderr, "SELF_TEST_FAIL root-pid walk\n");
+            return 13;
+        }
         HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         if (FAILED(hr)) return fail("self-test.CoInitializeEx", hr, 4);
         ComPtr<Activation> completion;
@@ -262,7 +383,7 @@ int wmain(int argc, wchar_t** argv) {
         if (FAILED(hr)) return fail("self-test.IAgileObject", hr, 8);
         hr = completion.As(&marshaler);
         if (FAILED(hr)) return fail("self-test.IMarshal", hr, 8);
-        std::fprintf(stderr, "SELF_TEST_OK IAgileObject IMarshal JSON_ESCAPE UTF8_PROCESS_NAME WINDOW_PROCESS_LOOKUP\n");
+        std::fprintf(stderr, "SELF_TEST_OK IAgileObject IMarshal JSON_ESCAPE UTF8_PROCESS_NAME WINDOW_PROCESS_LOOKUP ROOT_PID_WALK\n");
         return 0;
     }
     // Window geometry for the borderless window-capture path: the renderer
@@ -304,7 +425,11 @@ int wmain(int argc, wchar_t** argv) {
     DWORD pid = 0;
     if (include) {
         auto hwnd = reinterpret_cast<HWND>(static_cast<uintptr_t>(_wcstoui64(argv[2], nullptr, 10)));
-        if (!IsWindow(hwnd) || !GetWindowThreadProcessId(hwnd, &pid)) return 3;
+        DWORD windowPid = 0;
+        if (!IsWindow(hwnd) || !GetWindowThreadProcessId(hwnd, &windowPid) || !windowPid) return 3;
+        pid = resolveCaptureRootPid(windowPid);
+        std::fprintf(stderr, "INFO target-pid=%lu window-pid=%lu\n", static_cast<unsigned long>(pid), static_cast<unsigned long>(windowPid));
+        std::fflush(stderr);
     } else if (wcscmp(argv[1], L"exclude") == 0) pid = wcstoul(argv[2], nullptr, 10);
     else return 2;
     if (!pid) return 3;
@@ -331,11 +456,14 @@ int wmain(int argc, wchar_t** argv) {
     format.wFormatTag = WAVE_FORMAT_PCM; format.nChannels = 2; format.nSamplesPerSec = 48000;
     format.wBitsPerSample = 16; format.nBlockAlign = 4; format.nAvgBytesPerSec = 192000;
     // Event-driven: WASAPI signals when a packet is ready, so the pump sleeps in
-    // the kernel instead of polling every few milliseconds. A 20 ms buffer keeps
-    // latency low; the wait timeout below covers a process that goes quiet.
+    // the kernel instead of polling every few milliseconds. In shared mode the
+    // engine period (about 10 ms) sets how often the event fires, so latency
+    // stays low whatever the buffer size; the 100 ms buffer is headroom that lets
+    // the pump ride out a scheduling hiccup without the engine dropping audio.
+    // The wait timeout below covers a process that goes quiet.
     HANDLE packetReady = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!packetReady) return fail("CreateEvent.packetReady", HRESULT_FROM_WIN32(GetLastError()), 5);
-    hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 200000, 0, &format, nullptr);
+    hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 1000000, 0, &format, nullptr);
     if (FAILED(hr)) return fail("IAudioClient.Initialize", hr, 6);
     hr = client->SetEventHandle(packetReady);
     if (FAILED(hr)) return fail("IAudioClient.SetEventHandle", hr, 6);
@@ -353,25 +481,46 @@ int wmain(int argc, wchar_t** argv) {
     std::fprintf(stderr, "READY\n");std::fflush(stderr);
     std::vector<BYTE> silence;
     bool running = true;
+    CaptureStats stats;
+    LARGE_INTEGER frequency{}, started{}, now{};
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&started);
+    const auto elapsedSeconds = [&]() {
+        QueryPerformanceCounter(&now);
+        return static_cast<unsigned long long>((now.QuadPart - started.QuadPart) / frequency.QuadPart);
+    };
+    unsigned long long nextReport = 30;
     while (running) {
         // The timeout only bounds how long a dead stream goes unnoticed; packets
         // normally arrive every ~10 ms through the event.
         const DWORD waited = WaitForSingleObject(packetReady, 100);
         if (waited != WAIT_OBJECT_0 && waited != WAIT_TIMEOUT) break;
         UINT32 next = 0;
+        bool drained = false;
         // Drain everything queued: one event can cover several packets.
         while (SUCCEEDED(capture->GetNextPacketSize(&next)) && next) {
             BYTE* bytes = nullptr; UINT32 frames = 0; DWORD flags = 0;
             if (FAILED(capture->GetBuffer(&bytes, &frames, &flags, nullptr, nullptr))) { running = false; break; }
+            drained = true;
+            stats.frames += frames;
+            if (flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY) ++stats.discontinuities;
+            if (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) ++stats.timestampErrors;
             const size_t count = static_cast<size_t>(frames) * format.nBlockAlign;
             if (flags & AUDCLNT_BUFFERFLAGS_SILENT) { silence.assign(count, 0); bytes = silence.data(); }
             const bool written = std::fwrite(bytes, 1, count, stdout) == count;
             capture->ReleaseBuffer(frames);
             if (!written) { running = false; break; }
         }
+        if (waited == WAIT_TIMEOUT && !drained) ++stats.idleWaits;
         // One flush per wake-up instead of one per packet.
         if (running && std::fflush(stdout) != 0) running = false;
+        const unsigned long long seconds = elapsedSeconds();
+        if (seconds >= nextReport) {
+            printStats(stats, seconds);
+            nextReport = (seconds / 30 + 1) * 30;
+        }
     }
+    printStats(stats, elapsedSeconds());
     if (mmcss) AvRevertMmThreadCharacteristics(mmcss);
     CloseHandle(packetReady);
     client->Stop();

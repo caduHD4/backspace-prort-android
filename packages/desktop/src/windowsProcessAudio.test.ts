@@ -21,6 +21,22 @@ describe('Windows process audio capture', () => {
     expect([...data.mock.calls[0]![0]]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     capture.stop(); expect(process.kill).toHaveBeenCalledOnce();
   });
+  it('logs the target and counters the helper reports, split across chunks', async () => {
+    const process = child(); mocks.spawn.mockReturnValue(process);
+    const diagnostic = vi.fn();
+    const capture = new WindowsProcessAudio('capture.exe', vi.fn(), vi.fn(), diagnostic);
+    const started = capture.start('window:123456:0', 99);
+    process.stderr.emit('data', Buffer.from('INFO mmcss=on event-driven=1\r\nREADY\r\n'));
+    expect(await started).toBe(true);
+    process.stderr.emit('data', Buffer.from('INFO target-pid=10 window-pid=12\r\nSTATS frames=480 discont'));
+    process.stderr.emit('data', Buffer.from('inuities=2 timestamp_errors=0 idle_waits=1 seconds=30\r\nnoise\r\n'));
+    expect(diagnostic.mock.calls.map((call) => call[0])).toEqual([
+      'INFO mmcss=on event-driven=1',
+      'INFO target-pid=10 window-pid=12',
+      'STATS frames=480 discontinuities=2 timestamp_errors=0 idle_waits=1 seconds=30',
+    ]);
+    capture.stop();
+  });
   it('excludes the entire app process tree for a screen and rejects unavailable capture', async () => {
     const process = child(); mocks.spawn.mockReturnValue(process);
     const capture = new WindowsProcessAudio('capture.exe', vi.fn(), vi.fn());

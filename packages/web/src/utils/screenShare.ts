@@ -429,7 +429,9 @@ export async function stageScreenCapture(
     let withAudio = config.shareAudio;
     if (config.shareAudio) {
       try {
-        ownFree = await acquireAppExcludedSystemAudio();
+        // The audio follows the preselection above: the window for a cropped
+        // window share, otherwise the source itself, plus the chosen audio app.
+        ownFree = await acquireAppExcludedSystemAudio(`${sourceId ?? 'picker'}|${audioTargetId ?? ''}`);
       } catch (err) {
         // The process-audio helper could not start (binary missing, activation
         // refused). That costs the audio, not the share: the video goes out
@@ -1065,7 +1067,7 @@ async function acquireScreenShareAudio(sourceId: string): Promise<MediaStreamTra
   const api = getElectronAPI();
   if (!api?.preselectScreenSource) throw new DOMException('Source preselection is not available', 'NotSupportedError');
   await api.preselectScreenSource(sourceId, true);
-  const ownFree = await acquireAppExcludedSystemAudio();
+  const ownFree = await acquireAppExcludedSystemAudio(`${sourceId}|`);
   if (ownFree) return ownFree;
   const config = useVoiceStore.getState().screenShareConfig;
   const stream = await navigator.mediaDevices.getDisplayMedia(

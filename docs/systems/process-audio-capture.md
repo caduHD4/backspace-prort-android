@@ -208,3 +208,30 @@ Chrome in the same voice channel:
 
 The setup screen's own polling was exercised by the same run: the window list
 was enumerated when the screen opened and refreshed while it stayed open.
+## Source switching, clocks and telemetry (2026-12)
+
+Reported: a share of a Brave window carried no audio after a Fortnite share, and
+a long game share started popping after some minutes until it was restarted.
+
+- **Wrong source after a switch (reproduced and fixed).** The renderer reused the
+  running helper for any capture that started while an older one held it. Staging
+  window A then clicking window B (or switching source while live) published B's
+  picture with A's audio: with two tone windows (440 Hz, 880 Hz) a receiver measured
+  439 Hz on the 880 Hz share. The start is now keyed by the audio source, and the
+  same test measures 879 Hz. IPC chunks were also transferred to the first worklet,
+  leaving later listeners with detached buffers; they are copied now.
+- **Two clocks.** The AudioContext renders on this machine's output device; the
+  capture runs on the endpoint the shared app plays to. The FIFO between them had no
+  target level and walked to empty or to its 125 ms cap. The renderer now writes the
+  PCM to an audio `MediaStreamTrackGenerator` (one clock; the receiver's NetEq absorbs
+  drift). The worklet fallback became a drift-compensating jitter buffer, tested for
+  60 simulated minutes at ±50 and ±300 ppm with bursty delivery: no underruns, no
+  overflows, fill within ±10 ms of the 60 ms target.
+- **Windows' own per-app loopback crackle.** OBS issue #8064 reports process-loopback
+  audio degrading after 30 min to hours and recovering on re-creation, stated fixed in
+  Windows 11 24H2 and not on Windows 10. It is not worked around blindly (every
+  re-initialisation is an audible gap); the helper's `STATS` lines in
+  `windows-process-audio.log` show whether discontinuities appear on a given machine.
+- **Browsers.** The helper now targets the oldest same-executable ancestor of the
+  window's process. For Brave on Windows 10 19045 the window already belongs to the
+  browser's main process (`INFO target-pid=18460 window-pid=18460`).

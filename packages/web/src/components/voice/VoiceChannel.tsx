@@ -157,7 +157,7 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
 
       openContextMenu({ x: e.clientX, y: e.clientY }, items);
     },
-    [myIdHere, channelId, openContextMenu, t],
+    [myIdHere, channelId, openContextMenu],
   );
 
   return (

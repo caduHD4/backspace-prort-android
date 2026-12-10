@@ -86,6 +86,11 @@ module.exports = tseslint.config(
       // builder vite.config.ts imports, and `eslint .` reports nothing about
       // a source file it was told to skip.
       'packages/desktop/build/**',
+      // Local CMake build trees of the native helpers (gitignored). CMake
+      // writes `compiler_depend.ts` files there, which are make fragments,
+      // not TypeScript.
+      'packages/desktop/native/*/build/**',
+      'packages/desktop/native/*/build-*/**',
       '**/installers/**',
       '**/coverage/**',
       // Runtime data, not source: the SQLite database, uploads and backups.

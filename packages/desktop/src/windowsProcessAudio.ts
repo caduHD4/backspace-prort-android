@@ -23,9 +23,23 @@ export class WindowsProcessAudio {
         if (!ok && this.child === child) this.stop();
         resolve(ok);
       };
+      let line = '';
       child.stderr.on('data', (data: Buffer) => {
-        status = (status + data.toString()).slice(-1024);
-        if (/(?:^|\n)READY\r?\n/.test(status) && this.child === child) { ready = true; finish(true); }
+        const text = data.toString();
+        status = (status + text).slice(-1024);
+        if (!ready && /(?:^|\n)READY\r?\n/.test(status) && this.child === child) { ready = true; finish(true); }
+        // The helper reports the target it resolved and its scheduling
+        // (`INFO ...`) and, while capturing, its counters (`STATS ...`: frames,
+        // discontinuities, idle waits).
+        // They go to the diagnostic log: that is the only way to tell a capture
+        // that drops data from a playback-side glitch on a user's machine.
+        line += text;
+        const lines = line.split(/\r?\n/);
+        line = lines.pop() ?? '';
+        if (line.length > 1024) line = line.slice(-1024);
+        for (const entry of lines) {
+          if (/^(?:STATS|INFO) /.test(entry)) this.onDiagnostic(entry);
+        }
       });
       let remainder = Buffer.alloc(0);
       child.stdout.on('data', (data: Buffer) => {

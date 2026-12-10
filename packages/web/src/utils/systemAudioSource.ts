@@ -54,12 +54,29 @@ type StartResult = Awaited<ReturnType<NonNullable<NonNullable<ReturnType<typeof 
  * link, shared by all of them: it is made by the first and taken down by the
  * last, so one capture stopping (the setup screen discarding a preview, a late
  * toggle capture) never removes the source another one is reading.
+ *
+ * The link is bound to the audio source it was started for (`startedFor`). A
+ * capture of a different source must start it again even while an older one
+ * still holds it: the setup screen stages the next tile before it stops the
+ * previous preview, and a live source switch stages the new source while the
+ * published track still holds the old one. Reusing the running link there sent
+ * the previous window's audio with the new window's picture. The main process
+ * re-targets on every start (a second start replaces the helper or relinks),
+ * so the older holders read the new source until they are stopped, which they
+ * are right after.
  */
 let holders = 0;
 let starting: Promise<StartResult> | null = null;
+let startedFor: string | null = null;
 
-/** `null` when the desktop app has no such source (or this is a browser): the caller keeps the loopback capture. */
-export async function acquireAppExcludedSystemAudio(): Promise<MediaStreamTrack | null> {
+/**
+ * `audioSourceKey` names what the audio is taken from: the source the main
+ * process was last preselected with (the window, for a cropped window share),
+ * plus the chosen audio application where there is one.
+ *
+ * `null` when the desktop app has no such source (or this is a browser): the caller keeps the loopback capture.
+ */
+export async function acquireAppExcludedSystemAudio(audioSourceKey: string): Promise<MediaStreamTrack | null> {
   const api = getElectronAPI();
   if (!api?.startSystemAudio || !api.stopSystemAudio) return null;
 
@@ -71,11 +88,15 @@ export async function acquireAppExcludedSystemAudio(): Promise<MediaStreamTrack 
     dropped = true;
     if (--holders > 0) return;
     starting = null;
+    startedFor = null;
     if (unlink) void api.stopSystemAudio?.().catch(() => undefined);
   };
 
   try {
-    starting ??= api.startSystemAudio();
+    if (!starting || startedFor !== audioSourceKey) {
+      startedFor = audioSourceKey;
+      starting = api.startSystemAudio();
+    }
     const result = await starting;
     if (!result.ok) {
       drop(false);
