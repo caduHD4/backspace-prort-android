@@ -5,6 +5,7 @@ import { eq, inArray, and } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 import { generateSnowflake } from '../utils/snowflake.js';
 import { connectionManager, getVoiceRoomElapsedSeconds } from './handler.js';
+import { advanceReadPointer, announceChannelAck } from './readState.js';
 import type { VoiceRoom, DmRoomMeta, SpaceRoomMeta, FederatedCallEntry } from './handler.js';
 import { isMember, getChannelSpaceId, isDmMember, isDeadOneOnOne, hasPermission, computePermissions, PermissionBits } from '../utils/permissions.js';
 import { broadcastDmMessage, getDmMessageWithUser, reopenForClosedMembers } from '../routes/dm.js';
@@ -1307,47 +1308,8 @@ function handleChannelAck(event: Record<string, unknown>, userId: string, isFede
     if (!isDmMember(channelId, userId)) return;
   }
 
-  const db = getDb();
-
-  const existing = db.select()
-    .from(schema.readStates)
-    .where(and(
-      eq(schema.readStates.userId, userId),
-      eq(schema.readStates.channelId, channelId),
-    ))
-    .get();
-
-  const now = Date.now();
-
-  if (existing) {
-    // Only update if the new messageId is newer (larger snowflake)
-    if (BigInt(messageId) > BigInt(existing.lastReadMessageId)) {
-      db.update(schema.readStates)
-        .set({ lastReadMessageId: messageId, updatedAt: now })
-        .where(and(
-          eq(schema.readStates.userId, userId),
-          eq(schema.readStates.channelId, channelId),
-        ))
-        .run();
-    }
-  } else {
-    db.insert(schema.readStates).values({
-      userId,
-      channelId,
-      lastReadMessageId: messageId,
-      updatedAt: now,
-    }).run();
-  }
-
-  // Echo ack back to all of this user's connections (multi-tab sync)
-  connectionManager.sendToUser(userId, {
-    type: 'channel_ack',
-    channelId,
-    messageId,
-  });
-
-  // Relay read state to federated peers for cross-instance sync
-  queueReadStateRelay(channelId, messageId, userId);
+  advanceReadPointer(userId, channelId, messageId);
+  announceChannelAck(userId, channelId, messageId);
 }
 
 function handleMarkUnread(event: Record<string, unknown>, userId: string, isFederated: boolean): void {

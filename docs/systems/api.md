@@ -381,6 +381,17 @@ Every route reads and writes the current user's own bookmarks. A bookmark lives 
 
 `kind` is `channel` or `dm`. A `Bookmark` (`packages/shared/src/bookmarks.ts`) carries the saved copy, the original's ids, `attachments[]` with a per-file `state` (`available` or `gone`) and `status` (`ok`, `edited`, `deleted`, `unavailable`), both worked out on each read. Refusals: `404 message_not_found` (no such message, or one the caller cannot read; the two are not told apart), `400 validation_failed` (a system message, an unknown `kind`, a cursor this server did not issue, a `limit` over 100). There is no bookmark limit. A create that made a bookmark and a removal that found one are pushed to the caller's own sockets as `bookmark_added` / `bookmark_removed` (websocket.md).
 
+## Read states, bulk (`routes/readStates.ts`) — auth required
+
+Bulk "mark as read". Both routes are rate limited (20 per minute) and write through the same `advanceReadPointer` / `announceChannelAck` pair (`ws/readState.ts`) as a client's `channel_ack`, so the pointer rule (forward only, numeric snowflake order), the echo to the user's other sessions with its `channel_unread_count` follow-up, and the DM federation relay are identical. The pointer writes share one transaction; the events go out after it commits. A channel whose pointer did not move (already read, or nothing in it) produces no event.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| POST | `/api/spaces/:spaceId/ack` | JWT, member | Moves the caller's pointer in every channel of the space to its newest message. Only channels the caller can see and read the history of (`canCountUnread`) are touched. Response `{ acked: [{ channelId, messageId }] }`: the pointers that moved. `404 space_not_found`, `403 not_space_member` |
+| POST | `/api/dm/ack` | JWT | The same for every open DM of a live conversation the caller belongs to (closed or deleted ones are skipped) |
+
+A space lives on one origin and so does its read state: a client sends the space request to that space's instance, never to its home instance. `POST /api/dm/ack` goes to each instance that serves some of the user's DMs. There is no body and no WebSocket twin: the per-channel `channel_ack` events are the broadcast.
+
 ## Game icons (`routes/gameIcons.ts`)
 
 | Method | Path | Auth | Purpose |

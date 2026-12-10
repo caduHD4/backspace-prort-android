@@ -314,6 +314,12 @@ interface ChatState {
   markChannelUnread: (channelId: string) => void;
   markUnread: (channelId: string, messageId: string) => void;
   ackChannel: (channelId: string) => void;
+  /**
+   * Optimistic bulk "mark as read": drop the unread dots of these channels, or
+   * restore them when the request failed. The server's `channel_ack` events
+   * carry the real read pointers.
+   */
+  setChannelsUnread: (channelIds: readonly string[], unread: boolean) => void;
   onChannelAck: (channelId: string, messageId: string) => void;
   onMarkUnread: (channelId: string, messageId: string) => void;
   removeChannelStates: (channelIds: Set<string>) => void;
@@ -1250,6 +1256,19 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // Send to the correct instance
     const origin = getChannelOrigin(channelId);
     wsSend({ type: 'channel_ack', channelId, messageId: ackedId }, origin);
+  },
+
+  setChannelsUnread: (channelIds, unread) => {
+    set((state) => {
+      const next = new Set(state.unreadChannels);
+      for (const id of channelIds) {
+        if (unread) next.add(id);
+        else next.delete(id);
+      }
+      return { unreadChannels: next };
+    });
+    // The DM list groups unread rows first.
+    if (channelIds.some((id) => isDmChannel(id))) useSpaceStore.getState().resortDmChannels();
   },
 
   onChannelAck: (channelId: string, messageId: string) => {

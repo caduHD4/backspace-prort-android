@@ -508,6 +508,11 @@
     "aboveYouMember": "Este membro tem hierarquia igual ou superior à sua. Você pode ver a substituição dele, mas não alterá-la nem removê-la.",
     "aboveYouShort": "Hierarquia igual ou superior ao seu cargo mais alto"
   },
+  "markRead": {
+    "space": "Marcar como lido",
+    "allDms": "Marcar tudo como lido",
+    "failed": "Não foi possível marcar como lido"
+  },
   "sidebar": {
     "directMessages": "Mensagens diretas",
     "addSpace": "Adicionar um espaço",
