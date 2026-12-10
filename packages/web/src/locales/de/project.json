@@ -124,6 +124,10 @@
       "startWithPc": {
         "title": "Startet mit deinem PC",
         "body": "Backspace öffnet sich jetzt beim Hochfahren, minimiert und unauffällig. Änderbar in den Einstellungen."
+      },
+      "shareAudioFix": {
+        "title": "Stream-Ton repariert 🔊",
+        "body": "Ein geteiltes Fenster überträgt seinen eigenen Ton, auch nach einem Fensterwechsel, und der Ton knackt nach einer Weile nicht mehr."
       }
     }
   }

@@ -13,7 +13,8 @@
 export type ChangelogItemId =
   | 'avatarFrames' | 'blueGirlRedGirl' | 'whisper'
   | 'frameShop' | 'aboutMe' | 'streamPeek' | 'activeNowStreams' | 'quickRoles' | 'streamsOnly' | 'tidyLists'
-  | 'quickDm' | 'sendDm' | 'lighterFrames' | 'lighterStreams' | 'startWithPc';
+  | 'quickDm' | 'sendDm' | 'lighterFrames' | 'lighterStreams' | 'startWithPc'
+  | 'shareAudioFix';
 
 /**
  * A screenshot shown under an item's text, served from `public/` (so bundled
@@ -40,6 +41,7 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   // A release with nothing new to tell (a fix) still gets an entry with no items,
   // so its version is known and the releases before it are still listed.
+  { version: '1.23.1', items: ['shareAudioFix'] },
   { version: '1.23.0', items: ['quickDm', 'sendDm', 'lighterFrames', 'lighterStreams', 'startWithPc'] },
   { version: '1.22.0', items: ['frameShop', 'aboutMe', 'streamPeek', 'activeNowStreams', 'quickRoles', 'streamsOnly', 'tidyLists'] },
   { version: '1.21.2', items: [] },

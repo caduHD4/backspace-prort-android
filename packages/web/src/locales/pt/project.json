@@ -124,6 +124,10 @@
       "startWithPc": {
         "title": "Liga junto com o PC",
         "body": "O Backspace agora abre quando o computador liga, minimizado, sem atrapalhar. Dá para mudar nas Configurações."
+      },
+      "shareAudioFix": {
+        "title": "Som da transmissão no lugar 🔊",
+        "body": "Transmitir uma janela leva o som dela, mesmo trocando de janela na hora, e o áudio não estala mais depois de um tempo."
       }
     }
   }

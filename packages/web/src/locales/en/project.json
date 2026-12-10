@@ -124,6 +124,10 @@
       "startWithPc": {
         "title": "Starts with your PC",
         "body": "Backspace now opens when your computer starts, minimized and out of the way. Change it in Settings."
+      },
+      "shareAudioFix": {
+        "title": "Stream audio, sorted 🔊",
+        "body": "Sharing a window carries its own sound, even when you switch windows, and the audio no longer crackles after a while."
       }
     }
   }
