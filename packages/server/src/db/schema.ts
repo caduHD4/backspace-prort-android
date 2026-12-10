@@ -101,9 +101,20 @@ export const spaceMembers = sqliteTable('space_members', {
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   nickname: text('nickname'),
   joinedAt: integer('joined_at').notNull(),
+  /**
+   * Epoch ms until which the member is timed out (cannot send, react, speak,
+   * stream or create invites here); NULL when not timed out. A past value is
+   * no timeout: checks compare it with the current time, and
+   * `startMemberTimeoutExpiry` clears it and tells clients when it runs out.
+   * Always the member row on the instance hosting the space (a federated
+   * member's local replicated user), never a home id.
+   */
+  timedOutUntil: integer('timed_out_until'),
 }, (table) => ({
   pk: primaryKey({ columns: [table.spaceId, table.userId] }),
   userIdx: index('idx_space_members_user_id').on(table.userId),
+  // The expiry sweep reads only the rows with a timeout set.
+  timedOutUntilIdx: index('idx_space_members_timed_out_until').on(table.timedOutUntil),
 }));
 
 export const channelCategories = sqliteTable('channel_categories', {

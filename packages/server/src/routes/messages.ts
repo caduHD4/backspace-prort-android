@@ -22,6 +22,7 @@ import { addsMassMention, hasMassMention, massMentionFields } from '@backspace/s
 import { deleteAttachmentFiles } from '../utils/fileCleanup.js';
 import { fetchPinnedAtForMessages } from '../utils/pins.js';
 import { sendError } from '../utils/httpErrors.js';
+import { timeoutRefusal } from '../utils/memberTimeout.js';
 import { parseHistoryPage, selectHistoryPage, markHistoryPageHonoured } from '../utils/messagePaging.js';
 import { fetchEmbedsForMessages, resolveEmbeds, reResolveEmbeds, embedRowToEmbed } from '../utils/embedResolver.js';
 import { consumeChannelMessageCreate } from '../utils/channelMessageRateLimit.js';
@@ -337,6 +338,8 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     }
 
     if (!hasPermission(request.userId, spaceId, PermissionBits.SEND_MESSAGES, id)) {
+      const timedOut = timeoutRefusal(spaceId, request.userId);
+      if (timedOut) return sendError(reply, 403, timedOut);
       return sendError(reply, 403, 'missing_permission', { permission: 'SEND_MESSAGES' });
     }
 

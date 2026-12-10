@@ -29,6 +29,7 @@ import type {
   PresenceIdentity,
 } from '@backspace/shared';
 import { sanitizeUser } from '../utils/sanitize.js';
+import { memberTimeoutView } from '../utils/memberTimeout.js';
 import { batchInArray } from '../utils/sqlBatch.js';
 import { loadOpenDmChannels } from '../utils/dmChannelWire.js';
 import { collectProfileBroadcastTargetIds } from '../utils/userDeletion.js';
@@ -1809,7 +1810,7 @@ export function buildReadyPayload(userId: string): {
         .all();
 
       const members: MemberWithUser[] = memberRows
-        .map(m => {
+        .map((m): MemberWithUser | null => {
           const u = userMap.get(m.userId);
           if (!u) return null;
 
@@ -1822,6 +1823,7 @@ export function buildReadyPayload(userId: string): {
             userId: m.userId,
             nickname: m.nickname,
             joinedAt: m.joinedAt,
+            timedOutUntil: memberTimeoutView(m.timedOutUntil),
             user: sanitizeUser(u),
             roles: memberRolesView(roles, assignedRoleIds),
           };
