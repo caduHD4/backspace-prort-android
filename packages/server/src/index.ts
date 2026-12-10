@@ -14,6 +14,7 @@ import { userRoutes } from './routes/users.js';
 import { spaceRoutes } from './routes/spaces.js';
 import { channelRoutes } from './routes/channels.js';
 import { messageRoutes } from './routes/messages.js';
+import { pinRoutes } from './routes/pins.js';
 import { stickerRoutes } from './routes/stickers.js';
 import { bookmarkRoutes } from './routes/bookmarks.js';
 import { readStateRoutes } from './routes/readStates.js';
@@ -264,6 +265,7 @@ async function main(): Promise<void> {
   await app.register(spaceRoutes);
   await app.register(channelRoutes);
   await app.register(messageRoutes);
+  await app.register(pinRoutes);
   await app.register(uploadRoutes);
   await app.register(stickerRoutes);
   await app.register(soundboardRoutes);

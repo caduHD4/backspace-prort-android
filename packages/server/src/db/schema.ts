@@ -154,6 +154,25 @@ export const messages = sqliteTable('messages', {
   unreadIdx: index('idx_messages_channel_unread').on(table.channelId, sql`CAST(id AS INTEGER)`, table.userId, table.type),
 }));
 
+/**
+ * Pinned messages of a space text channel (docs/systems/pins.md). One row per
+ * pinned message: the unique `message_id` makes pinning idempotent, and the
+ * cascade on the message removes the pin with it on every deletion path
+ * (single delete, channel delete, account deletion). `pinned_by` is the row id
+ * on this instance of whoever pinned it; it is nulled when that user is
+ * removed, so the pin outlives its pinner.
+ */
+export const messagePins = sqliteTable('message_pins', {
+  id: text('id').primaryKey(),
+  channelId: text('channel_id').notNull().references(() => channels.id, { onDelete: 'cascade' }),
+  messageId: text('message_id').notNull().references(() => messages.id, { onDelete: 'cascade' }),
+  pinnedBy: text('pinned_by').references(() => users.id, { onDelete: 'set null' }),
+  pinnedAt: integer('pinned_at').notNull(),
+}, (table) => ({
+  messageIdx: uniqueIndex('idx_message_pins_message_id').on(table.messageId),
+  channelIdx: index('idx_message_pins_channel_pinned').on(table.channelId, table.pinnedAt),
+}));
+
 export const attachments = sqliteTable('attachments', {
   id: text('id').primaryKey(),
   messageId: text('message_id').references(() => messages.id, { onDelete: 'cascade' }),
