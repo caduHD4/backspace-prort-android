@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { prefersReducedMotion, watchReducedMotion } from '../platform/reducedMotion';
 import type { MascotState } from '../components/ui/Mascot';
 
 const EASING = {
@@ -23,8 +24,7 @@ export function useMascotAnimation(
     activeAnimations.current = [];
 
     // Check reduced motion preference
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (mq?.matches) return;
+    if (prefersReducedMotion()) return;
 
     const svgEl = svgRef.current;
     if (!svgEl || !svgEl.animate) return;
@@ -570,8 +570,8 @@ export function useMascotAnimation(
     }
 
     // ── Reduced motion runtime toggle ──
-    function handleMotionChange(e: MediaQueryListEvent): void {
-      if (e.matches) {
+    function handleMotionChange(reduced: boolean): void {
+      if (reduced) {
         // User enabled reduced motion — cancel everything
         abortedRef.current = true;
         if (timeoutRef.current != null) {
@@ -585,9 +585,7 @@ export function useMascotAnimation(
       }
     }
 
-    if (mq) {
-      mq.addEventListener('change', handleMotionChange);
-    }
+    const stopWatching = watchReducedMotion(window, handleMotionChange);
 
     // ── Cleanup ──
     return () => {
@@ -614,9 +612,7 @@ export function useMascotAnimation(
       containerRef.current?.querySelectorAll('[data-mascot-particle]').forEach((el) => el.remove());
 
       // Remove reduced motion listener
-      if (mq) {
-        mq.removeEventListener('change', handleMotionChange);
-      }
+      stopWatching();
     };
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 }

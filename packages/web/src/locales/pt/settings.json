@@ -64,6 +64,50 @@
     "description": "Redimensiona textos, botões e painéis. Salva neste navegador ou app, neste dispositivo.",
     "reset": "Redefinir para 100%"
   },
+  "reducedMotion": {
+    "label": "Reduzir movimento",
+    "description": "Para animações e transições. Salvo neste navegador ou app neste dispositivo.",
+    "options": {
+      "system": {
+        "name": "Seguir o sistema",
+        "description": "Usa a configuração de redução de movimento do seu dispositivo."
+      },
+      "always": {
+        "name": "Sempre reduzir",
+        "description": "Mantém a interface parada, independentemente do que o dispositivo pedir."
+      },
+      "never": {
+        "name": "Nunca reduzir",
+        "description": "Mantém as animações mesmo que o dispositivo peça para reduzi-las."
+      }
+    }
+  },
+  "messageDisplay": {
+    "label": "Mensagens",
+    "description": "Como as mensagens do chat são exibidas. Salvo neste navegador ou app neste dispositivo.",
+    "density": {
+      "label": "Densidade das mensagens",
+      "cozy": {
+        "name": "Confortável",
+        "description": "Avatares grandes e espaçamento folgado."
+      },
+      "compact": {
+        "name": "Compacta",
+        "description": "Avatares pequenos, horários à esquerda, linhas mais juntas."
+      }
+    },
+    "fontSize": {
+      "label": "Tamanho da fonte do chat",
+      "value": "{{size}} px",
+      "reset": "Voltar para 15 px"
+    },
+    "preview": {
+      "label": "Prévia",
+      "author": "Maria",
+      "first": "Alguém topa jogar hoje à noite?",
+      "second": "Posso entrar depois do jantar."
+    }
+  },
   "voice": {
     "input": {
       "title": "Dispositivo de entrada",

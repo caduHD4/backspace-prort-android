@@ -378,11 +378,12 @@
   animation-play-state: paused;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .afa [class*='k-'] {
+:root[data-reduced-motion="true"] .afa [class*='k-'] {
     animation: none !important;
   }
-  /* Orbits hold the angle their loop would have started at, so bodies spread out. */
-  .afa .k-turn { transform: var(--T) rotate(var(--still, 0deg)); }
-  .afa .k-counter { transform: var(--T) rotate(calc(var(--still, 0deg) * -1)); }
-}
+
+/* Orbits hold the angle their loop would have started at, so bodies spread out. */
+
+:root[data-reduced-motion="true"] .afa .k-turn { transform: var(--T) rotate(var(--still, 0deg)); }
+
+:root[data-reduced-motion="true"] .afa .k-counter { transform: var(--T) rotate(calc(var(--still, 0deg) * -1)); }

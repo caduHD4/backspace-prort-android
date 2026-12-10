@@ -476,41 +476,39 @@
  * looks best: cabin lit, beacon on, plume at cruising length, one specular
  * caught across the glass. Nothing moves; nothing is missing either.
  */
-@media (prefers-reduced-motion: reduce) {
-  .hi-button,
-  .hi-button * {
+:root[data-reduced-motion="true"] .hi-button,
+  :root[data-reduced-motion="true"] .hi-button * {
     animation: none !important;
     transition: none !important;
   }
-  .hi-button__craft-drift {
+:root[data-reduced-motion="true"] .hi-button__craft-drift {
     transform: translateY(-0.6px) rotate(-0.6deg);
   }
-  .hi-button__cabin {
+:root[data-reduced-motion="true"] .hi-button__cabin {
     opacity: 0.5;
   }
-  .hi-button__cabin-lift {
+:root[data-reduced-motion="true"] .hi-button__cabin-lift {
     opacity: 0.9;
   }
-  .hi-button__wave {
+:root[data-reduced-motion="true"] .hi-button__wave {
     transform: rotate(-20deg);
   }
-  .hi-button__beacon {
+:root[data-reduced-motion="true"] .hi-button__beacon {
     opacity: 0.9;
   }
-  .hi-button__plume {
+:root[data-reduced-motion="true"] .hi-button__plume {
     opacity: 0.9;
   }
-  .hi-button__stars--far {
+:root[data-reduced-motion="true"] .hi-button__stars--far {
     opacity: 0.8;
   }
-  .hi-button__course-line {
+:root[data-reduced-motion="true"] .hi-button__course-line {
     stroke-dashoffset: -4;
   }
-  /* The specular is parked where the key would put it — over the top-left
+/* The specular is parked where the key would put it — over the top-left
      shoulder of the glass — and at the strength of a highlight rather than of
      a wipe. Parked mid-frame it reads as a smudge across the label. */
-  .hi-button__sheen {
+:root[data-reduced-motion="true"] .hi-button__sheen {
     transform: translateX(-46%);
     opacity: 0.5;
   }
-}

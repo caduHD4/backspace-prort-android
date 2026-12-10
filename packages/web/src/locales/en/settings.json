@@ -64,6 +64,50 @@
     "description": "Resize text, buttons, and panels. Saved in this browser or app on this device.",
     "reset": "Reset to 100%"
   },
+  "reducedMotion": {
+    "label": "Reduce motion",
+    "description": "Stops animations and transitions. Saved in this browser or app on this device.",
+    "options": {
+      "system": {
+        "name": "Follow system",
+        "description": "Use your device's reduce-motion setting."
+      },
+      "always": {
+        "name": "Always reduce",
+        "description": "Keep the interface still, whatever the device asks."
+      },
+      "never": {
+        "name": "Never reduce",
+        "description": "Keep animations even if the device asks to reduce them."
+      }
+    }
+  },
+  "messageDisplay": {
+    "label": "Messages",
+    "description": "How chat messages are laid out. Saved in this browser or app on this device.",
+    "density": {
+      "label": "Message density",
+      "cozy": {
+        "name": "Cozy",
+        "description": "Large avatars and roomy spacing."
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Small avatars, times on the left, tighter lines."
+      }
+    },
+    "fontSize": {
+      "label": "Chat font size",
+      "value": "{{size}} pixels",
+      "reset": "Reset to 15 px"
+    },
+    "preview": {
+      "label": "Preview",
+      "author": "Mira",
+      "first": "Anyone up for a game tonight?",
+      "second": "I can join after dinner."
+    }
+  },
   "voice": {
     "input": {
       "title": "Input Device",

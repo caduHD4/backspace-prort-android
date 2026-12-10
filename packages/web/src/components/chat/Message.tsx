@@ -14,6 +14,7 @@ import { menuPositionFor, useContextMenuStore } from '../../stores/contextMenuSt
 import { buildMessageMenuItems } from './messageMenuItems';
 import { useAuthStore, useSelfIdentity } from '../../stores/authStore';
 import { useChatStore } from '../../stores/chatStore';
+import { useMessageDisplayStore } from '../../stores/messageDisplayStore';
 import { selectMyRoleIdsInChannel, useSpaceStore } from '../../stores/spaceStore';
 import { useUIStore } from '../../stores/uiStore';
 import { useMessageBookmark } from '../../hooks/useBookmarks';
@@ -510,13 +511,33 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
     mentionRoleIds: stamped?.mentionRoleIds,
   });
 
+  // Cozy and compact differ in structure (where the avatar and the time sit), not
+  // only in spacing, so the layout reads the setting; pure spacing uses the
+  // `compact:` variant, driven by the same value on the root element.
+  const compact = useMessageDisplayStore(state => state.density === 'compact');
+  const showAuthor = isFirstInGroup || !!message.replyTo;
+  const renderAvatar = (size: number) => (
+    <div className="mt-0.5 relative shrink-0" data-poke-user={message.userId} onContextMenu={handleAuthorMenu}>
+      <ProfileAvatar
+        src={displayIdentity.avatar}
+        name={displayName}
+        size={size}
+        user={displayIdentity}
+        origin={displayOrigin}
+        member={authorMember}
+        frameStatus={displayIdentity.status}
+        className="hover:drop-shadow-md transition-all active:translate-y-[1px]"
+      />
+    </div>
+  );
+
   const content = (
     <div
       ref={rowRef}
       id={`msg-${message.id}`}
       role="article"
       aria-label={t('chat:message.rowLabel', { author: displayName, time: formatMessageTimestamp(t, fmt, message.createdAt) })}
-      className={`group relative flex gap-4 px-5 py-[3px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary/60 ${isFirstInGroup || message.replyTo ? 'mt-[1.0625rem]' : ''} ${
+      className={`group relative flex gap-4 compact:gap-2 px-5 py-[3px] compact:py-px transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary/60 ${showAuthor ? 'mt-[1.0625rem] compact:mt-2' : ''} ${
         isMentioned
           ? 'bg-accent-amber/10 border-l-2 border-l-accent-amber hover:bg-accent-amber/15'
           : 'hover:bg-[rgba(255,255,255,0.025)]'
@@ -537,26 +558,13 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
     >
       {/* Reply Line */}
       {message.replyTo && (
-        <div className="absolute left-[40px] top-[-14px] w-[30px] h-[22px] border-l-2 border-t-2 border-interactive-muted rounded-tl-[6px] opacity-60" />
+        <div className="absolute left-[40px] compact:left-14 top-[-14px] w-[30px] h-[22px] border-l-2 border-t-2 border-interactive-muted rounded-tl-[6px] opacity-60" />
       )}
 
       {/* Avatar or timestamp column */}
-      <div className="w-10 flex-shrink-0 flex items-start justify-start">
-        {isFirstInGroup || message.replyTo ? (
-          <div className="mt-0.5 relative" data-poke-user={message.userId} onContextMenu={handleAuthorMenu}>
-            <ProfileAvatar
-              src={displayIdentity.avatar}
-              name={displayName}
-              size={40}
-              user={displayIdentity}
-              origin={displayOrigin}
-              member={authorMember}
-              frameStatus={displayIdentity.status}
-              className="hover:drop-shadow-md transition-all active:translate-y-[1px]"
-            />
-          </div>
-        ) : (
-          <span className={`text-ui-caption text-txt-tertiary opacity-0 group-hover:opacity-100 select-none w-full text-right whitespace-nowrap leading-[1.375rem]`}>
+      <div className="w-10 compact:w-14 flex-shrink-0 flex items-start justify-start">
+        {showAuthor && !compact ? renderAvatar(40) : (
+          <span className={`text-ui-caption text-txt-tertiary select-none w-full text-right whitespace-nowrap leading-[1.375rem] ${showAuthor ? '' : 'opacity-0 group-hover:opacity-100'}`}>
             {formatHoverTime(message.createdAt)}
           </span>
         )}
@@ -601,7 +609,8 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
         })()}
 
         {(isFirstInGroup || message.replyTo) && (
-          <div className="flex items-baseline gap-2 mb-0.5">
+          <div className="flex items-baseline compact:items-center gap-2 mb-0.5 compact:mb-0">
+            {compact && renderAvatar(20)}
             <span data-icon-motion="press"
               role="button"
               tabIndex={0}
@@ -613,11 +622,11 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
               <PersonName
                 name={displayName}
                 person={displayIdentity}
-                className="font-semibold cursor-pointer hover:underline text-ui-message leading-tight"
+                className="font-semibold cursor-pointer hover:underline text-chat-message leading-tight"
                 style={roleColor}
               />
             </span>
-            <span className="text-ui-caption text-txt-tertiary leading-tight hover:cursor-default">
+            <span className="text-ui-caption text-txt-tertiary leading-tight hover:cursor-default compact:hidden">
               {formatMessageTimestamp(t, fmt, message.createdAt)}
             </span>
           </div>
@@ -683,7 +692,7 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
             ) : (
               <>
                 {message.content && (
-                  <div className="text-txt-message text-ui-message leading-[1.5] break-words whitespace-pre-wrap selection:bg-accent-primary/30">
+                  <div className="text-txt-message text-chat-message leading-[1.5] break-words whitespace-pre-wrap selection:bg-accent-primary/30">
                     {isSticker
                       ? <StickerMessage token={message.content} />
                       : <MarkdownRenderer content={message.content} channelId={mentionChannelId} />}

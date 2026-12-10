@@ -69,14 +69,12 @@ const STYLE = `
 .hs-root .hs-glow{transform-origin:${PORT.cx}px ${PORT.cy}px}
 .hs-root .hs-pulse{transform-box:fill-box;transform-origin:center}
 .hs-root .hs-ray{transform-origin:${PORT.cx}px ${PORT.cy}px;transform:scaleX(0);opacity:0}
-@media (prefers-reduced-motion:reduce){
-.hs-root .hs-tw0,.hs-root .hs-tw1,.hs-root .hs-tw2,.hs-root .hs-far,.hs-root .hs-near,.hs-root .hs-craft,.hs-root .hs-arm{animation:none}
-.hs-root[data-mood=happy] .hs-ray{transform:scaleX(1);opacity:.6}
-.hs-root[data-mood=happy] .hs-lit{opacity:1}
-.hs-root[data-mood=happy] .hs-glow{opacity:.85;transform:scale(1.2)}
-.hs-root[data-mood=farewell] .hs-arm{opacity:0}
-.hs-root[data-mood=farewell] .hs-rest{opacity:1}
-}`;
+:root[data-reduced-motion="true"] .hs-root .hs-tw0,:root[data-reduced-motion="true"] .hs-root .hs-tw1,:root[data-reduced-motion="true"] .hs-root .hs-tw2,:root[data-reduced-motion="true"] .hs-root .hs-far,:root[data-reduced-motion="true"] .hs-root .hs-near,:root[data-reduced-motion="true"] .hs-root .hs-craft,:root[data-reduced-motion="true"] .hs-root .hs-arm{animation:none}
+:root[data-reduced-motion="true"] .hs-root[data-mood=happy] .hs-ray{transform:scaleX(1);opacity:.6}
+:root[data-reduced-motion="true"] .hs-root[data-mood=happy] .hs-lit{opacity:1}
+:root[data-reduced-motion="true"] .hs-root[data-mood=happy] .hs-glow{opacity:.85;transform:scale(1.2)}
+:root[data-reduced-motion="true"] .hs-root[data-mood=farewell] .hs-arm{opacity:0}
+:root[data-reduced-motion="true"] .hs-root[data-mood=farewell] .hs-rest{opacity:1}`;
 
 export function HelloScene({ mood, className, preserveAspectRatio }: HelloSceneProps) {
   const ids = makeIds(useId().replace(/[^a-zA-Z0-9]/g, ''));

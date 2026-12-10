@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
+import { prefersReducedMotion, watchReducedMotion } from '../platform/reducedMotion';
 
 /** Let React dismiss immediately; only a short, inert visual copy fades out.
  * No handlers, focusable controls, media playback or application state survive.
@@ -10,15 +11,14 @@ export function useExitMotion(ref: RefObject<HTMLElement>) {
     return () => {
       const doc = element.ownerDocument;
       const view = doc.defaultView;
-      if (!element.isConnected || !view?.matchMedia || !element.animate) return;
-      const preference = view.matchMedia('(prefers-reduced-motion: reduce)');
-      if (preference.matches) return;
+      if (!element.isConnected || !view || !element.animate) return;
+      if (prefersReducedMotion(view)) return;
       const rect = element.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const opacity = view.getComputedStyle(element).opacity;
       // StrictMode replays layout-effect cleanup while the real node stays mounted.
       view.queueMicrotask(() => {
-        if (element.isConnected || preference.matches) return;
+        if (element.isConnected || prefersReducedMotion(view)) return;
         const copy = element.cloneNode(true) as HTMLElement;
         copy.setAttribute('inert', '');
         copy.setAttribute('aria-hidden', 'true');
@@ -51,14 +51,14 @@ export function useExitMotion(ref: RefObject<HTMLElement>) {
         });
         const remove = () => {
           view.clearTimeout(timer);
-          preference.removeEventListener('change', stop);
+          stopWatching();
           copy.remove();
         };
         const stop = () => { animation.cancel(); remove(); };
         const timer = view.setTimeout(stop, 180);
         animation.onfinish = remove;
         animation.oncancel = remove;
-        preference.addEventListener('change', stop);
+        const stopWatching = watchReducedMotion(view, stop);
       });
     };
   }, [ref]);

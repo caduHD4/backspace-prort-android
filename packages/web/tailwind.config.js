@@ -93,6 +93,7 @@ export default {
   plugins: [
     ({ addVariant }) => {
       addVariant('desktop', 'html[data-viewport="desktop"] &');
+      addVariant('compact', 'html[data-message-density="compact"] &');
     },
   ],
 };

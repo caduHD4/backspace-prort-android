@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { prefersReducedMotion, watchReducedMotion } from '../platform/reducedMotion';
 
 /** Fade new navigation content without remounting editors, media or call state.
  * Opacity only: transforms would change the containing block of fixed overlays.
@@ -8,17 +9,16 @@ export function useNavigationMotion(key: string) {
   useLayoutEffect(() => {
     const element = ref.current;
     const view = element?.ownerDocument.defaultView;
-    if (!element || !view?.matchMedia || !element.animate) return;
-    const preference = view.matchMedia('(prefers-reduced-motion: reduce)');
-    if (preference.matches) return;
+    if (!element || !view || !element.animate) return;
+    if (prefersReducedMotion(view)) return;
     const animation = element.animate([{ opacity: 0.72 }, { opacity: 1 }], {
       duration: 150,
       easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     });
     const cancel = () => animation.cancel();
-    preference.addEventListener('change', cancel);
+    const stopWatching = watchReducedMotion(view, cancel);
     return () => {
-      preference.removeEventListener('change', cancel);
+      stopWatching();
       cancel();
     };
   }, [key]);

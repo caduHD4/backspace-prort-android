@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { LanguageSection } from './LanguageSection';
 import { InterfaceScaleSection } from './InterfaceScaleSection';
 import { ThemeSection } from './ThemeSection';
+import { MessageDisplaySection } from './MessageDisplaySection';
+import { ReducedMotionSection } from './ReducedMotionSection';
 
 /**
  * Presentation preferences that belong to this browser or app rather than to
@@ -17,6 +19,8 @@ export function AppearancePanel() {
       <ThemeSection />
       <LanguageSection />
       <InterfaceScaleSection />
+      <MessageDisplaySection />
+      <ReducedMotionSection />
     </div>
   );
 }

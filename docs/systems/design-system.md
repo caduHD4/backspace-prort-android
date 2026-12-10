@@ -90,6 +90,27 @@ Changing scale dispatches `resize` to update floating surfaces and the effective
 mobile breakpoint. The account settings stay accessible when crossing that
 breakpoint. Native browser zoom and pinch gestures retain their normal behavior.
 
+## Message density and chat font size
+
+Two more device-local Appearance settings, stored together in
+`messageDisplayStore` (localStorage `backspace-message-display`, same
+convention as the theme and interface scale: global to the browser or app, not
+per account, applied before React mounts by `platform/messageDisplay.ts`).
+
+| Hook | Values | Effect |
+|---|---|---|
+| `html[data-message-density]` | `cozy` (default), `compact` | Tailwind variant `compact:` (`tailwind.config.js`) for pure spacing; `Message.tsx` also reads the store for the structural differences. |
+| `--chat-font-size` on `:root` | `12px`-`20px`, default `15px` | `.text-chat-message` (message body and author name only). The whole-UI scale stays `--interface-scale`; `.text-ui-message` is unchanged and still used by sidebars, headers and the composer. |
+
+Compact differs from cozy as follows: the 40 px avatar becomes a 20 px one at the
+start of the author line, the time moves to a left column (always shown on author
+lines, on hover for grouped lines), the author line drops its trailing timestamp,
+row padding goes from 3 px to 1 px and group gaps from 17 px to 8 px. The list is
+not virtualised and anchors by measurement (see message-list.md), so a density or
+font change is just a content resize that the ResizeObserver re-anchors; no row
+height estimate exists to update. The Appearance panel shows a live preview using
+the same classes.
+
 ---
 
 ## Themes
