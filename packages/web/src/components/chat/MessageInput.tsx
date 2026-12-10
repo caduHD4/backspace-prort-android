@@ -73,6 +73,7 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
   const attachToComposer = useComposerStore((s) => s.attach);
   const removeStaged = useComposerStore((s) => s.removeStaged);
   const clearComposer = useComposerStore((s) => s.clear);
+  const restoreDraft = useComposerStore((s) => s.restoreDraft);
 
   // Transfer state — subscribe to the whole map so progress/state updates re-render
   const transfers = useTransferStore((s) => s.transfers);
@@ -150,6 +151,15 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
 
   const remaining = MAX_MESSAGE_LENGTH - draftText.length;
   const isOverLimit = remaining < 0;
+
+  // Bring back this channel's saved draft (a reload or restart emptied the
+  // composer). Only the store changes: the typing indicator is sent from the
+  // textarea's change handler, so a restore announces and sends nothing. It
+  // runs again when the user binds, as the session can load after the first render.
+  const draftUserKey = useComposerStore((s) => s.draftUserKey);
+  useLayoutEffect(() => {
+    restoreDraft(channelId);
+  }, [channelId, draftUserKey, restoreDraft]);
 
   // Auto-focus textarea on channel navigation
   useEffect(() => {

@@ -15,6 +15,7 @@ import { useExploreStore } from './exploreStore';
 import { useDirectoryStore } from './directoryStore';
 import { useNotificationSettingsStore } from './notificationSettingsStore';
 import { useBookmarkStore } from './bookmarkStore';
+import { useComposerStore } from './composerStore';
 import { deleteAccountOnRemotes } from '../utils/federationOps';
 import { homeHostOf, homeIdentityOf, isMine, ownRowAt, selfIdentityOf, type IdentityFields, type SelfIdentity } from '../utils/identity';
 import { myChosenStatus, statusAuthority, type OwnStatusReport } from '../utils/selfStatus';
@@ -90,6 +91,24 @@ function resetUserStores() {
   useNotificationSettingsStore.getState().reset();
   useBookmarkStore.getState().reset();
   useSettingsStore.getState().resetUpdateState();
+  useComposerStore.getState().reset();
+}
+
+/**
+ * Sign-out and account deletion end the account's use of this browser, so its
+ * saved drafts go with it (they are unsent private text). Run before
+ * `resetUserStores`, which unbinds the user the drafts are keyed by. A session
+ * that merely expires (`loadUser` failing) or a switch to another account
+ * keeps them: drafts are scoped per user, so they are only ever shown to the
+ * account that typed them.
+ */
+function forgetUserDrafts() {
+  useComposerStore.getState().forgetDrafts();
+}
+
+/** Start keeping and restoring drafts for the signed-in `user`. */
+function bindDraftsTo(user: User) {
+  useComposerStore.getState().bindDraftUser(selfIdentityOf(user, new Map())?.key ?? null);
 }
 
 const TRUE_HOME_STATUS_KEY_PREFIX = 'backspace_true_home_status';
@@ -220,6 +239,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     resetUserStores();
     localStorage.setItem('backspace_token', token);
     set({ token, user, trueHomeStatus: seedTrueHomeStatus(user), myRowIds: new Map(), isLoading: false });
+    bindDraftsTo(user);
     useInstanceStore.getState().autoConnectAll().catch(() => {});
   },
 
@@ -247,6 +267,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: () => {
     localStorage.removeItem('backspace_token');
+    forgetUserDrafts();
     resetUserStores();
     cancelKeptStatusExpiry();
     set({ token: null, user: null, trueHomeStatus: null, myRowIds: new Map() });
@@ -262,6 +283,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // A value already in the page (the true home's report, or the kept
       // report a sign-in started from, with its expiry) is kept as it is.
       set({ user, trueHomeStatus: get().trueHomeStatus ?? seedTrueHomeStatus(user), isLoading: false });
+      bindDraftsTo(user);
       // Auto-connect to remote instances (fire-and-forget)
       useInstanceStore.getState().autoConnectAll().catch(() => {});
     } catch {
@@ -316,6 +338,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // Clear all state
     localStorage.removeItem('backspace_token');
+    forgetUserDrafts();
     resetUserStores();
     cancelKeptStatusExpiry();
     set({ token: null, user: null, trueHomeStatus: null, myRowIds: new Map() });

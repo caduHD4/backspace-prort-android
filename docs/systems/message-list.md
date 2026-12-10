@@ -138,6 +138,18 @@ A jump that ends without scrolling takes the anchor from the layout (`deriveAnch
 - **Lifetime:** session-only. Lost on reload, app restart, tab close. Across sessions the server's read state decides where a channel opens.
 - **Eviction:** scroll positions are evicted alongside messages when `MAX_CACHED_CHANNELS` (`chatStore.ts`) is exceeded.
 
+## Draft persistence
+
+The composer's draft text survives a reload or app restart (`utils/draftStorage.ts`, driven by `composerStore`).
+
+- **What is kept:** draft text only. Staged files are not serializable (their transfer ids persist separately through `composerStore@v1`, see uploads.md). The reply target is not persisted: restoring it needs the live message, and `chatStore.replyTargets` is not rehydrated, so a persisted target would show a reply the send would not carry.
+- **Key:** one `localStorage` key per signed-in user, `backspace_drafts:v1:<userKey>` (`selfIdentityOf(user).key`, the home identity), holding one entry per conversation keyed by `encode(origin)|encode(channelId)`. Channel ids are only unique per instance, so the origin is part of the key; channels and DMs share the scheme. Accounts on one browser never see each other's drafts.
+- **Writes:** `setDraft` queues a write, flushed 400 ms after the last change and on `pagehide` / tab hidden. Clearing the composer (send) or an empty/whitespace draft deletes the entry; a send deletes immediately, not debounced.
+- **Bounds:** text cut to `MAX_MESSAGE_LENGTH`; the 200 most recently written entries per user; entries older than 30 days are ignored on read and dropped on sign-in (`prune`) and on every write.
+- **Restore:** `MessageInput` calls `composerStore.restoreDraft(channelId)` when the channel opens (and when the user binds, since the session can load after the first render). It fills only an empty composer and writes the store directly, so the typing indicator (sent from the textarea `onChange`) and sends are not triggered.
+- **Lifecycle:** `authStore` binds the user (`bindDraftUser`) in `initSession` and `loadUser`. `logout` and `deleteAccount` call `forgetDrafts` (removes that user's blob only, other users' blobs stay) before `resetUserStores()`, which empties the in-memory composers and unbinds. Account switch and an expired session (`loadUser` failure) keep the saved drafts: they are per-user, and a lapsed token is not a sign-out. Blobs of users who never sign in again are only dropped by the 30-day expiry on their next sign-in.
+- **Failure:** storage unavailable, quota exceeded (the oldest half is dropped and the write retried once) or corrupted JSON all degrade to "not saved"; nothing throws into the composer.
+
 ## Reconnects and refresh readies
 
 The WebSocket `ready` handler clears the message cache of the origin's channels and force-reloads the open channel only on the first `ready` of a socket, home or remote, which may follow a gap in which messages were missed. A later `ready` on the same socket is a state refresh (instances up to 1.7.0 send one to every member as a permission refresh after role changes) and leaves the cache and the open view alone (`useWebSocket.ts`, `readyDelivered` in `connectToOrigin`); a remote instance's refresh still reloads the open space's details. After a real reconnect the open view keeps its anchor through the rows-changed path above.
