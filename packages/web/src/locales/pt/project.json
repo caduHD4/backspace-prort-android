@@ -128,6 +128,14 @@
       "shareAudioFix": {
         "title": "Som da transmissão no lugar 🔊",
         "body": "Transmitir uma janela leva o som dela, mesmo trocando de janela na hora, e o áudio não estala mais depois de um tempo."
+      },
+      "cleanerStreamAudio": {
+        "title": "Som do jogo sem estourar 🎧",
+        "body": "Explosões e tiros chegam altos na transmissão, mas sem chiado nem estática."
+      },
+      "louderStreams": {
+        "title": "Transmissão até 400% 🔊",
+        "body": "O volume de quem está transmitindo agora vai até 400%, para jogo com som baixo."
       }
     }
   }

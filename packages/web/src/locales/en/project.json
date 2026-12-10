@@ -128,6 +128,14 @@
       "shareAudioFix": {
         "title": "Stream audio, sorted 🔊",
         "body": "Sharing a window carries its own sound, even when you switch windows, and the audio no longer crackles after a while."
+      },
+      "cleanerStreamAudio": {
+        "title": "Game audio without the crackle 🎧",
+        "body": "Explosions and gunfire come through loud in a stream, without static or crackling."
+      },
+      "louderStreams": {
+        "title": "Streams up to 400% 🔊",
+        "body": "A stream's volume now goes up to 400%, for games that play quietly."
       }
     }
   }
