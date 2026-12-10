@@ -44,6 +44,39 @@ federation.
 | 21 | Data export, username change | Accounts | M each | Not started |
 | 22 | Announcement / forum / stage channel types | Chat | L | Not started |
 
+## Why the rest waits
+
+These rows were not started on this branch because they need a design
+decision or infrastructure the project does not have yet, not because they
+are less useful:
+
+- **#9 Session list and #10 TOTP.** Both need a sessions table and a `jti`
+  claim in the JWT, so tokens can be listed and revoked one by one. Today a
+  password change revokes every token through `passwordChangedAt`. Doing
+  2FA on top of all-or-nothing revocation would be a half measure, and how
+  federated per-remote credentials take part is still open
+  (client-federation.md §1).
+- **#13 Reports queue.** Who receives a report is a policy question: the space
+  moderators, the instance admin, or the reporter's home instance when the
+  reported content is federated. It belongs after the audit log, which this
+  branch adds, so a moderator's action on a report is recorded.
+- **#15 Webhooks and bots.** A bot is a non-human user with a token. That
+  touches identity, permissions and federation (how a remote instance treats
+  a bot author), so it needs its own spec first.
+- **#16 Web push.** It needs VAPID keys as instance configuration, a service
+  worker push path and a subscriptions table, plus a decision about the
+  desktop app, which has native notifications already.
+- **#17 Threads and #22 forum or stage channels.** These are new
+  conversation models: message list, unread state, search and federation
+  relay all change. Each is a project of its own.
+- **#18 Custom emoji and #19 polls.** Both are doable on the existing
+  sticker pipeline and message model, and are the next candidates after
+  this branch.
+- **#21 Data export and username change.** A username change must be relayed
+  as a profile identity change to every peer holding a replicated row, and
+  `username@instance` mentions in stored messages need a rule. Export needs
+  a background job and a download store.
+
 Runners-up: registration approval mode, captcha or proof-of-work on register,
 admin announcements, space welcome screen with rules, NSFW flag, message
 forwarding, scheduled messages, space-wide search, accent colour choice.
