@@ -1,4 +1,5 @@
 import { useRef, useCallback, useLayoutEffect } from 'react';
+import { prefersReducedMotion as resolveReducedMotionNow } from '../platform/reducedMotion';
 import { useSettingsSectionsContext, type SettingsSection } from '../components/modals/SettingsSectionsContext';
 
 interface UseSettingsSectionsOptions {
@@ -56,7 +57,7 @@ export function useSettingsSections(sections: SettingsSection[], options?: UseSe
     const el = sectionElementsRef.current.get(id);
     if (!el) return;
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion = resolveReducedMotionNow();
 
     suppressObserverRef.current = true;
     ctxRef.current?.setActiveSection(id);

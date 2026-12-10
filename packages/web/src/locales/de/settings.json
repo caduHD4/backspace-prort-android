@@ -64,6 +64,50 @@
     "description": "Größe von Text, Schaltflächen und Bereichen. Wird in diesem Browser oder dieser App auf diesem Gerät gespeichert.",
     "reset": "Auf 100 % zurücksetzen"
   },
+  "reducedMotion": {
+    "label": "Bewegung reduzieren",
+    "description": "Stoppt Animationen und Übergänge. Gespeichert in diesem Browser bzw. dieser App auf diesem Gerät.",
+    "options": {
+      "system": {
+        "name": "System folgen",
+        "description": "Die Einstellung deines Geräts für reduzierte Bewegung verwenden."
+      },
+      "always": {
+        "name": "Immer reduzieren",
+        "description": "Die Oberfläche ruhig halten, egal was das Gerät verlangt."
+      },
+      "never": {
+        "name": "Nie reduzieren",
+        "description": "Animationen behalten, auch wenn das Gerät Reduzierung verlangt."
+      }
+    }
+  },
+  "messageDisplay": {
+    "label": "Nachrichten",
+    "description": "Wie Chatnachrichten dargestellt werden. Gespeichert in diesem Browser bzw. dieser App auf diesem Gerät.",
+    "density": {
+      "label": "Nachrichtendichte",
+      "cozy": {
+        "name": "Gemütlich",
+        "description": "Große Avatare und großzügige Abstände."
+      },
+      "compact": {
+        "name": "Kompakt",
+        "description": "Kleine Avatare, Uhrzeiten links, engere Zeilen."
+      }
+    },
+    "fontSize": {
+      "label": "Chat-Schriftgröße",
+      "value": "{{size}} Pixel",
+      "reset": "Auf 15 px zurücksetzen"
+    },
+    "preview": {
+      "label": "Vorschau",
+      "author": "Mia",
+      "first": "Hat jemand heute Abend Lust auf ein Spiel?",
+      "second": "Ich kann nach dem Abendessen dazukommen."
+    }
+  },
   "voice": {
     "input": {
       "title": "Eingabegerät",

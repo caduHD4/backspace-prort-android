@@ -649,25 +649,20 @@
    Frozen mid-story rather than switched off: the tumble holds at its tilt, the
    dust holds where it drifted to, and the ping is caught a third of the way
    across, already fading. The still frame is the piece. */
-@media (prefers-reduced-motion: reduce) {
-  .silence-button__drift {
+:root[data-reduced-motion="true"] .silence-button__drift {
     animation: none;
     transform: rotate(-2deg);
   }
-
-  .silence-button__motes i,
-  .silence-button__debris i {
+:root[data-reduced-motion="true"] .silence-button__motes i,
+  :root[data-reduced-motion="true"] .silence-button__debris i {
     animation: none;
   }
-
-  .silence-button__ping {
+:root[data-reduced-motion="true"] .silence-button__ping {
     animation: none;
     opacity: 0.32;
     transform: translateX(32%);
   }
-
-  .silence-button:hover:not(:disabled) .silence-button__ping,
-  .is-hover .silence-button:not(:disabled) .silence-button__ping {
+:root[data-reduced-motion="true"] .silence-button:hover:not(:disabled) .silence-button__ping,
+  :root[data-reduced-motion="true"] .is-hover .silence-button:not(:disabled) .silence-button__ping {
     opacity: 0;
   }
-}

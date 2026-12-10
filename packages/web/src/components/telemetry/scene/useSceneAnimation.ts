@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { SceneMood } from './HelloScene';
 import { ARM_REST_DEG } from './Pilot';
+import { prefersReducedMotion, watchReducedMotion } from '../../../platform/reducedMotion';
 
 const EASING = {
   gentle: 'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -39,8 +40,7 @@ export function useSceneAnimation(svgRef: React.RefObject<SVGSVGElement | null>,
     const svg = svgRef.current;
     if (!svg) return;
 
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const running: Animation[] = [];
+        const running: Animation[] = [];
 
     const part = (name: string): Element | null => svg.querySelector(`[data-part="${name}"]`);
     const parts = (name: string): Element[] => Array.from(svg.querySelectorAll(`[data-part="${name}"]`));
@@ -191,7 +191,7 @@ export function useSceneAnimation(svgRef: React.RefObject<SVGSVGElement | null>,
     // lowers the pilot's arm, and the two touch different parts of the scene.
     const leavingHappy = previous === 'happy' && mood !== 'happy';
 
-    if (mq?.matches) {
+    if (prefersReducedMotion()) {
       if (previous !== null && previous !== mood) crossFade(leavingHappy);
     } else {
       if (leavingHappy) retract();
@@ -199,14 +199,13 @@ export function useSceneAnimation(svgRef: React.RefObject<SVGSVGElement | null>,
       else if (mood === 'farewell') farewell();
     }
 
-    function onMotionChange(event: MediaQueryListEvent): void {
-      if (event.matches) cancelAll();
-    }
-    mq?.addEventListener('change', onMotionChange);
+    const stopWatching = watchReducedMotion(window, reduced => {
+      if (reduced) cancelAll();
+    });
 
     return () => {
       cancelAll();
-      mq?.removeEventListener('change', onMotionChange);
+      stopWatching();
     };
   }, [svgRef, mood]);
 }

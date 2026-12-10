@@ -10,13 +10,17 @@ import './styles/globals.css';
 import './styles/theme-msn.css';
 import { initializeInterfaceScale } from './platform/interfaceScale';
 import { initializeTheme } from './platform/theme';
+import { initializeReducedMotion } from './platform/reducedMotion';
+import { initializeMessageDisplay } from './platform/messageDisplay';
 import { waitForEmojiShortcodeNames } from './utils/emojiShortcodes';
 
 const stopInterfaceScale = initializeInterfaceScale();
 const stopTheme = initializeTheme();
+const stopReducedMotion = initializeReducedMotion();
+const stopMessageDisplay = initializeMessageDisplay();
 const stopIconMotion = installIconClickMotion();
 const stopDecorativeMotionPause = installDecorativeMotionPause();
-if (import.meta.hot) import.meta.hot.dispose(() => { stopIconMotion(); stopDecorativeMotionPause(); stopInterfaceScale(); stopTheme(); });
+if (import.meta.hot) import.meta.hot.dispose(() => { stopIconMotion(); stopDecorativeMotionPause(); stopInterfaceScale(); stopTheme(); stopReducedMotion(); stopMessageDisplay(); });
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },

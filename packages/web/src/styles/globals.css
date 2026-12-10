@@ -1046,13 +1046,13 @@
   z-index: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-call-ripple,
-  .animate-call-glow,
-  .animate-call-button-glow { animation: none !important; }
-  .call-refraction::after { animation: none !important; opacity: 0; }
-  .skeleton { animation: none; }
-}
+:root[data-reduced-motion="true"] .animate-call-ripple,
+  :root[data-reduced-motion="true"] .animate-call-glow,
+  :root[data-reduced-motion="true"] .animate-call-button-glow { animation: none !important; }
+
+:root[data-reduced-motion="true"] .call-refraction::after { animation: none !important; opacity: 0; }
+
+:root[data-reduced-motion="true"] .skeleton { animation: none; }
 
 /* ── MOBILE SCREEN TRANSITIONS ── */
 .mobile-screen-enter {
@@ -1100,14 +1100,13 @@
   animation: activityFadeIn 180ms ease-out both;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .activity-card-expand {
+:root[data-reduced-motion="true"] .activity-card-expand {
     transition: opacity 120ms ease-out;
   }
-  .animate-activity-fade {
+
+:root[data-reduced-motion="true"] .animate-activity-fade {
     animation: none;
   }
-}
 
 /* ── Electron window drag regions ── */
 .titlebar-drag { -webkit-app-region: drag; }
@@ -1115,14 +1114,12 @@
 
 /* Apply the OS preference to navigation, popovers, hover transitions and
    decorative loops, including surfaces rendered in Electron's call window. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+:root[data-reduced-motion="true"] *, :root[data-reduced-motion="true"] *::before, :root[data-reduced-motion="true"] *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
 
 
 @layer components {
@@ -1185,6 +1182,8 @@ button.bg-accent-rose, button.bg-accent-amber, button.bg-accent-mint, button.bg-
   .text-ui-title { font-size: 18px; line-height: 1.4; }
   .text-ui-lead { font-size: 16px; line-height: 1.5; }
   .text-ui-message { font-size: 15px; line-height: 1.5; }
+  /* Message text only; --chat-font-size is set from Settings > Appearance (platform/messageDisplay.ts). */
+  .text-chat-message { font-size: var(--chat-font-size, 15px); line-height: 1.5; }
   .text-ui-body { font-size: 14px; line-height: 1.5; }
   .text-ui-label { font-size: 13px; line-height: 1.4; }
   .text-ui-caption { font-size: 12px; line-height: 1.4; }
@@ -1255,10 +1254,9 @@ button.bg-accent-rose, button.bg-accent-amber, button.bg-accent-mint, button.bg-
   50%      { opacity: 0.4; transform: scale(0.65) rotate(45deg); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sakura-petals { display: none; }
-  .anime-twinkle { animation: none; }
-}
+:root[data-reduced-motion="true"] .sakura-petals { display: none; }
+
+:root[data-reduced-motion="true"] .anime-twinkle { animation: none; }
 
 /* Light theme: the dark drop shadows are far too heavy on a light ground, the
    scrollbar thumb needs real contrast, and the emoji picker takes its own

@@ -23,6 +23,7 @@ import {
   SettingsPanelSuspense,
 } from './lazySettingsPanels';
 import { isElectron } from '../../platform/platform';
+import { prefersReducedMotion } from '../../platform/reducedMotion';
 import { useInstanceUpdateBadge } from '../../hooks/useInstanceUpdateBadge';
 import { SettingsSectionsProvider, useSettingsSectionsContext } from './SettingsSectionsContext';
 import { HiButton } from '../telemetry/answers/HiButton';
@@ -98,7 +99,7 @@ export function SidebarSubLinks() {
   useEffect(() => {
     const list = listRef.current;
     if (!list || sectionCount === 0) return;
-    const reduced = list.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion(list.ownerDocument.defaultView);
     const target = list.querySelector<HTMLElement>('[aria-current="true"]') ?? list;
     target.scrollIntoView?.({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   }, [sectionCount, activeSection]);

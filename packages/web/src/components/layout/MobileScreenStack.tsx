@@ -1,6 +1,7 @@
 import { useNavigationMotion } from '../../hooks/useNavigationMotion';
 import React, { useRef, useEffect, useState } from 'react';
 import { useUIStore } from '../../stores/uiStore';
+import { prefersReducedMotion } from '../../platform/reducedMotion';
 
 interface MobileScreenStackProps {
   rootScreen: React.ReactNode;
@@ -22,7 +23,7 @@ export function MobileScreenStack({ rootScreen, screenMap }: MobileScreenStackPr
     const newLen = mobileStack.length;
     prevStackRef.current = mobileStack;
 
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       setRenderStack(mobileStack);
       setTransitioning(null);
       animatingRef.current = false;

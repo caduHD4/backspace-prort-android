@@ -258,10 +258,8 @@
   animation: af-bob 2.6s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .af,
-  .af::before,
-  .af::after {
+:root[data-reduced-motion="true"] .af,
+  :root[data-reduced-motion="true"] .af::before,
+  :root[data-reduced-motion="true"] .af::after {
     animation: none !important;
   }
-}

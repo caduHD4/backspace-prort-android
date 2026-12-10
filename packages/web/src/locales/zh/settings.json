@@ -64,6 +64,50 @@
     "description": "调整文字、按钮和面板的大小。设置保存在此设备上的当前浏览器或应用中。",
     "reset": "重置为 100%"
   },
+  "reducedMotion": {
+    "label": "减少动态效果",
+    "description": "停止动画和过渡效果。保存在此设备上的此浏览器或应用中。",
+    "options": {
+      "system": {
+        "name": "跟随系统",
+        "description": "使用设备的“减少动态效果”设置。"
+      },
+      "always": {
+        "name": "始终减少",
+        "description": "无论设备如何设置，都保持界面静止。"
+      },
+      "never": {
+        "name": "从不减少",
+        "description": "即使设备要求减少动态效果，也保留动画。"
+      }
+    }
+  },
+  "messageDisplay": {
+    "label": "消息",
+    "description": "聊天消息的显示方式。保存在此设备上的此浏览器或应用中。",
+    "density": {
+      "label": "消息密度",
+      "cozy": {
+        "name": "舒适",
+        "description": "大头像，宽松的间距。"
+      },
+      "compact": {
+        "name": "紧凑",
+        "description": "小头像，时间显示在左侧，行距更紧。"
+      }
+    },
+    "fontSize": {
+      "label": "聊天字体大小",
+      "value": "{{size}} 像素",
+      "reset": "重置为 15 px"
+    },
+    "preview": {
+      "label": "预览",
+      "author": "米拉",
+      "first": "今晚有人想一起玩游戏吗？",
+      "second": "我吃完晚饭后可以加入。"
+    }
+  },
   "voice": {
     "input": {
       "title": "输入设备",

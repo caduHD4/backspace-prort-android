@@ -36,6 +36,27 @@ completion, preference change or a 180 ms fallback. StrictMode effect replay doe
 not create a copy. Navigation itself remains an incoming fade: delaying route
 changes or retaining old calls/editors to animate them out would add latency.
 
+## One source of truth for reduced motion
+
+`platform/reducedMotion.ts` combines the user's setting (Settings > Appearance:
+`system` default, `always`, `never`, stored by `reducedMotionStore` in
+localStorage `backspace-reduced-motion`, device-local like the theme) with the OS
+`prefers-reduced-motion` query. `resolveReducedMotion` is the pure rule.
+
+- JS: never call `matchMedia('(prefers-reduced-motion...)')` directly. Use
+  `prefersReducedMotion(view)` for a one-off read (`view` is the window that owns
+  the element), `watchReducedMotion(view, cb)` to react to changes of either input,
+  or the `useReducedMotion()` hook in components.
+- CSS: `initializeReducedMotion()` (main.tsx, before React mounts) mirrors the
+  resolved value to `:root[data-reduced-motion="true|false"]` and keeps it
+  current. Stylesheets use only `:root[data-reduced-motion="true"] .selector`; the
+  `@media (prefers-reduced-motion: reduce)` blocks were rewritten to that form
+  rather than duplicated, so "Always reduce" works when the OS does not ask and
+  "Never reduce" overrides it, with no second copy of any rule. New reduced-motion
+  CSS must use the attribute selector, not the media query. The detached call
+  window copies the root attributes when it opens, so it inherits the value at
+  that moment.
+
 ## Validation
 
 Type checking and focused regression tests cover navigation animation cancellation,

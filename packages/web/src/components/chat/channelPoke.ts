@@ -4,6 +4,7 @@ import { useAuthStore, selectMyChosenStatus, getMyUserIdForOrigin } from '../../
 import { useChatStore } from '../../stores/chatStore';
 import { getChannelOrigin } from '../../stores/spaceStore';
 import { getChannelNotificationPolicy } from '../../hooks/useNotificationSettings';
+import { prefersReducedMotion } from '../../platform/reducedMotion';
 
 /** Plays the poke cue for a `channel_poke` row from `origin`, for a viewer of its channel. */
 export function receiveChannelPoke(origin: string, message: MessageWithUser): void {
@@ -18,7 +19,7 @@ export function receiveChannelPoke(origin: string, message: MessageWithUser): vo
     if (policy.muted || policy.level === 'nothing') return;
   }
   // The timeline already confirms the poke; only animate here, without a duplicate toast.
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersReducedMotion()) return;
   const avatars = document.querySelectorAll<HTMLElement>('[data-poke-user]');
   const avatar = Array.from(avatars).reverse().find(el => el.dataset.pokeUser === event.targetUserId);
   if (!avatar) return;
