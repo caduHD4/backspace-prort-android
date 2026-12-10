@@ -10,7 +10,6 @@ import { markDirectoryDirty } from '../directory/state.js';
 import { generateSnowflake } from '../utils/snowflake.js';
 import { isMember, isSpaceOwner, isBanned, hasPermission, computePermissions, PermissionBits } from '../utils/permissions.js';
 import { DEFAULT_EVERYONE_PERMISSIONS, ALL_PERMISSIONS, permissionsToString, stringToPermissions, parsePermissionString, roleBitsChangeRefusal, idsHiddenFromEveryone, rolePermissionsVersion, type HeldBitsRefusal } from '@backspace/shared/src/permissions.js';
-import crypto from 'crypto';
 import { connectionManager } from '../ws/handler.js';
 import { deleteAttachmentFiles, deleteUploadFile, deleteAttachmentByFilename } from '../utils/fileCleanup.js';
 import { resizeProfileImage } from '../utils/thumbnail.js';
@@ -19,6 +18,7 @@ import type {
   CreateSpaceRequest,
   UpdateSpaceRequest,
   JoinSpaceRequest,
+  CreateSpaceInviteRequest,
   Space,
   Channel,
   ChannelCategory,
@@ -30,6 +30,23 @@ import { AVATAR_COLORS } from '@backspace/shared';
 import { sanitizeUser } from '../utils/sanitize.js';
 import { checkVoicePermissions } from '../ws/events.js';
 import { getLocalInvitePreview } from '../utils/spaceInviteSnapshot.js';
+import {
+  consumeSpaceInviteUse,
+  ensureDefaultSpaceInvite,
+  findSpaceInvite,
+  insertSpaceInvite,
+  listActiveSpaceInvites,
+  revokeSpaceInvite,
+  spaceInviteUnusable,
+  sweepFinishedSpaceInvites,
+  toSpaceInvite,
+} from '../utils/spaceInvites.js';
+import {
+  SPACE_INVITE_EXPIRY_OPTIONS_SECONDS,
+  SPACE_INVITE_MAX_USES_OPTIONS,
+  isSpaceInviteExpirySeconds,
+  isSpaceInviteMaxUses,
+} from '@backspace/shared/src/constants.js';
 import { sendError } from '../utils/httpErrors';
 import type { ErrorCode, ErrorDetails } from '@backspace/shared/src/errors';
 import { canActOnMemberInSpace, canManageRoleInSpace, getHierarchyStanding } from '../utils/roleHierarchy.js';
@@ -61,9 +78,6 @@ function rowToSpace(row: typeof schema.spaces.$inferSelect): Space {
  */
 const DIRECTORY_SPACE_FIELDS = ['name', 'description', 'icon', 'banner', 'avatarColor', 'visibility'] as const;
 
-function generateInviteCode(): string {
-  return crypto.randomBytes(4).toString('hex');
-}
 
 /**
  * After a change to the space's roles, to a member's roles or to its owner
@@ -179,17 +193,91 @@ function inviteJoinRefusal(space: typeof schema.spaces.$inferSelect, userId: str
 }
 
 /**
- * Add a member admitted by an invite code: the membership row, the user's
- * WebSocket subscription to the space, and `member_joined` to the space.
+ * Why this user may not create invite links for the space, or null when
+ * they may: the space exists and they hold CREATE_INVITE. Owners and
+ * instance admins always pass, so anyone refused is a non-member (told to
+ * join first) or a member without the permission.
  */
-function admitByInvite(spaceId: string, userId: string): void {
+function inviteCreateRefusal(spaceId: string, userId: string): InviteJoinRefusal | null {
+  const space = getDb().select({ id: schema.spaces.id }).from(schema.spaces).where(eq(schema.spaces.id, spaceId)).get();
+  if (!space) {
+    return { status: 404, code: 'space_not_found' };
+  }
+  if (!hasPermission(userId, spaceId, PermissionBits.CREATE_INVITE)) {
+    if (!isMember(spaceId, userId)) {
+      return { status: 403, code: 'not_space_member' };
+    }
+    return { status: 403, code: 'missing_permission', details: { permission: 'CREATE_INVITE' } };
+  }
+  return null;
+}
+
+type InviteRedemption =
+  | { ok: true; space: typeof schema.spaces.$inferSelect }
+  | ({ ok: false } & InviteJoinRefusal);
+
+/**
+ * Join the space an invite code belongs to. The one path every join by code
+ * takes, for a local account and for a federated user's replicated account
+ * on this instance alike (a remote user's client sends the join to the
+ * space's instance, docs/systems/client-federation.md).
+ *
+ * Order: the code must exist (and belong to `expectedSpaceId` when the
+ * route names a space), then be usable (not revoked, expired or used up),
+ * then `inviteJoinRefusal` (banned, already a member, request space) runs,
+ * so a refused user never spends a use. Only then is the use counted, by a
+ * conditional UPDATE in the same transaction as the membership row: two
+ * joins racing for the last use of a link cannot both get it, and the loser
+ * is told why the code stopped working.
+ *
+ * `notFoundStatus` keeps each route's historical status for an unknown code
+ * (400 on `/:id/join`, 404 on `/join`). Expired and used-up codes answer 410.
+ */
+function redeemSpaceInvite(
+  code: string,
+  userId: string,
+  notFoundStatus: 400 | 404,
+  expectedSpaceId?: string,
+): InviteRedemption {
   const db = getDb();
   const now = Date.now();
-  db.insert(schema.spaceMembers).values({
-    spaceId,
-    userId,
-    joinedAt: now,
-  }).run();
+  const notFound: InviteRedemption = { ok: false, status: notFoundStatus, code: 'invite_not_found' };
+
+  const invite = findSpaceInvite(code);
+  if (!invite || (expectedSpaceId !== undefined && invite.spaceId !== expectedSpaceId)) {
+    return notFound;
+  }
+  const unusable = spaceInviteUnusable(invite, now);
+  if (unusable === 'invite_not_found') return notFound;
+  if (unusable) return { ok: false, status: 410, code: unusable };
+
+  const space = db.select().from(schema.spaces).where(eq(schema.spaces.id, invite.spaceId)).get();
+  if (!space) return notFound;
+
+  const refusal = inviteJoinRefusal(space, userId);
+  if (refusal) return { ok: false, ...refusal };
+
+  const admitted = db.transaction((tx) => {
+    if (!consumeSpaceInviteUse(code, now, tx)) return false;
+    tx.insert(schema.spaceMembers).values({ spaceId: space.id, userId, joinedAt: now }).run();
+    return true;
+  });
+  if (!admitted) {
+    const after = findSpaceInvite(code);
+    const why = after ? spaceInviteUnusable(after, now) ?? 'invite_max_uses' : 'invite_not_found';
+    return why === 'invite_not_found' ? notFound : { ok: false, status: 410, code: why };
+  }
+
+  announceInviteJoin(space.id, userId, now);
+  return { ok: true, space };
+}
+
+/**
+ * After a member is admitted by an invite code: the user's WebSocket
+ * subscription to the space, and `member_joined` to the space.
+ */
+function announceInviteJoin(spaceId: string, userId: string, joinedAt: number): void {
+  const db = getDb();
 
   // Register the user in connectionManager so they receive WS broadcasts for this space
   connectionManager.addUserSpace(userId, spaceId);
@@ -201,7 +289,7 @@ function admitByInvite(spaceId: string, userId: string): void {
       spaceId,
       userId,
       nickname: null,
-      joinedAt: now,
+      joinedAt,
       user: sanitizeUser(joiningUser),
       roles: [],
     };
@@ -248,7 +336,6 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     const channelId = generateSnowflake();
     const voiceChannelId = generateSnowflake();
     const now = Date.now();
-    const inviteCode = generateInviteCode();
 
     // Create server, owner membership, default categories + channels, and @everyone role atomically
     db.transaction((tx) => {
@@ -259,7 +346,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
         banner: banner ?? null,
         avatarColor: safeAvatarColor,
         ownerId: request.userId,
-        inviteCode,
+        inviteCode: null,
         visibility: safeVisibility,
         description: safeDescription,
         createdAt: now,
@@ -320,6 +407,9 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
         permissions: permissionsToString(DEFAULT_EVERYONE_PERMISSIONS),
         createdAt: now,
       }).run();
+
+      // The space's default invite link, which `spaces.invite_code` names.
+      ensureDefaultSpaceInvite(spaceId, request.userId, now, tx);
     });
 
     const server = db.select().from(schema.spaces).where(eq(schema.spaces.id, spaceId)).get();
@@ -729,98 +819,152 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     return reply.code(200).send({ success: true });
   });
 
-  // POST /api/spaces/:id/invite - Generate invite code (admin+)
+  // POST /api/spaces/:id/invite — the space's default link (never expires,
+  // no use limit), created when it has none that works. Kept for clients
+  // older than invite limits; current clients create links with
+  // POST /api/spaces/:id/invites.
   app.post<{ Params: { id: string } }>('/api/spaces/:id/invite', {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { id } = request.params;
-    const db = getDb();
-
-    const server = db.select().from(schema.spaces).where(eq(schema.spaces.id, id)).get();
-    if (!server) {
-      return sendError(reply, 404, 'space_not_found');
-    }
-
-    if (!hasPermission(request.userId, id, PermissionBits.CREATE_INVITE)) {
-      // Owners and instance admins always pass hasPermission, so anyone who lands
-      // here is either a non-member or a member without CREATE_INVITE. Give the
-      // non-member a clearer "go join first" message instead of a permission error.
-      if (!isMember(id, request.userId)) {
-        return sendError(reply, 403, 'not_space_member');
-      }
-      return sendError(reply, 403, 'missing_permission', { permission: 'CREATE_INVITE' });
+    const refusal = inviteCreateRefusal(id, request.userId);
+    if (refusal) {
+      return sendError(reply, refusal.status, refusal.code, refusal.details);
     }
 
     // Every space hands out its link, a request space included: the link
     // never admits anyone to a request space (see inviteJoinRefusal), it leads
     // to the join request flow.
-
-    // Return existing invite code if one exists, otherwise generate a new one
-    if (server.inviteCode) {
-      return reply.code(200).send({ inviteCode: server.inviteCode });
-    }
-
-    const inviteCode = generateInviteCode();
-    db.update(schema.spaces).set({ inviteCode }).where(eq(schema.spaces.id, id)).run();
-
+    const inviteCode = ensureDefaultSpaceInvite(id, request.userId, Date.now());
     return reply.code(200).send({ inviteCode });
   });
 
-  // POST /api/spaces/:id/join - Join server by invite code
+  // POST /api/spaces/:id/invites — Create an invite link with an expiry and a
+  // use limit (CREATE_INVITE)
+  app.post<{ Params: { id: string }; Body: CreateSpaceInviteRequest | null }>('/api/spaces/:id/invites', {
+    preHandler: authenticate,
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const refusal = inviteCreateRefusal(id, request.userId);
+    if (refusal) {
+      return sendError(reply, refusal.status, refusal.code, refusal.details);
+    }
+
+    const body: CreateSpaceInviteRequest = request.body ?? {};
+    const expiresIn = body.expiresIn ?? null;
+    if (expiresIn !== null && !isSpaceInviteExpirySeconds(expiresIn)) {
+      return sendError(reply, 400, 'invite_expires_in_invalid', { options: SPACE_INVITE_EXPIRY_OPTIONS_SECONDS.join(', ') });
+    }
+    const maxUses = body.maxUses ?? null;
+    if (maxUses !== null && !isSpaceInviteMaxUses(maxUses)) {
+      return sendError(reply, 400, 'invite_max_uses_invalid', { options: SPACE_INVITE_MAX_USES_OPTIONS.join(', ') });
+    }
+
+    const db = getDb();
+    const now = Date.now();
+    const row = db.transaction((tx) => {
+      sweepFinishedSpaceInvites(id, now, tx);
+      return insertSpaceInvite({
+        spaceId: id,
+        creatorId: request.userId,
+        now,
+        expiresAt: expiresIn === null ? null : now + expiresIn * 1000,
+        maxUses,
+      }, tx);
+    });
+    const creator = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get() ?? null;
+    const space = db.select({ inviteCode: schema.spaces.inviteCode }).from(schema.spaces).where(eq(schema.spaces.id, id)).get();
+    return reply.code(201).send(toSpaceInvite(row, creator, space?.inviteCode ?? null));
+  });
+
+  // GET /api/spaces/:id/invites — The space's usable links. MANAGE_SPACE
+  // sees every link; a member with CREATE_INVITE sees the links they created.
+  app.get<{ Params: { id: string } }>('/api/spaces/:id/invites', {
+    preHandler: authenticate,
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const db = getDb();
+    const space = db.select({ id: schema.spaces.id }).from(schema.spaces).where(eq(schema.spaces.id, id)).get();
+    if (!space) {
+      return sendError(reply, 404, 'space_not_found');
+    }
+    const now = Date.now();
+    if (hasPermission(request.userId, id, PermissionBits.MANAGE_SPACE)) {
+      return reply.code(200).send(listActiveSpaceInvites(id, now));
+    }
+    if (!isMember(id, request.userId)) {
+      return sendError(reply, 403, 'not_space_member');
+    }
+    if (!hasPermission(request.userId, id, PermissionBits.CREATE_INVITE)) {
+      return sendError(reply, 403, 'missing_permission', { permission: 'CREATE_INVITE' });
+    }
+    return reply.code(200).send(listActiveSpaceInvites(id, now, request.userId));
+  });
+
+  // DELETE /api/spaces/:id/invites/:code — Revoke a link (MANAGE_SPACE, or
+  // the member who created it)
+  app.delete<{ Params: { id: string; code: string } }>('/api/spaces/:id/invites/:code', {
+    preHandler: authenticate,
+  }, async (request, reply) => {
+    const { id, code } = request.params;
+    const db = getDb();
+    const space = db.select({ id: schema.spaces.id }).from(schema.spaces).where(eq(schema.spaces.id, id)).get();
+    if (!space) {
+      return sendError(reply, 404, 'space_not_found');
+    }
+    const canManage = hasPermission(request.userId, id, PermissionBits.MANAGE_SPACE);
+    if (!canManage && !isMember(id, request.userId)) {
+      return sendError(reply, 403, 'not_space_member');
+    }
+    const invite = findSpaceInvite(code);
+    if (!invite || invite.spaceId !== id) {
+      return sendError(reply, 404, 'invite_not_found');
+    }
+    if (!canManage && invite.creatorId !== request.userId) {
+      return sendError(reply, 403, 'missing_permission', { permission: 'MANAGE_SPACE' });
+    }
+    revokeSpaceInvite(invite, Date.now());
+    return reply.code(200).send({ success: true });
+  });
+
+  // POST /api/spaces/:id/join - Join a space by invite code
   app.post<{ Params: { id: string }; Body: JoinSpaceRequest }>('/api/spaces/:id/join', {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { id } = request.params;
-    const { inviteCode } = request.body;
+    const inviteCode = request.body?.inviteCode;
 
     if (!inviteCode || typeof inviteCode !== 'string') {
       return sendError(reply, 400, 'invite_code_required');
     }
 
-    const db = getDb();
-
-    const server = db.select().from(schema.spaces).where(eq(schema.spaces.id, id)).get();
-    if (!server) {
+    const space = getDb().select({ id: schema.spaces.id }).from(schema.spaces).where(eq(schema.spaces.id, id)).get();
+    if (!space) {
       return sendError(reply, 404, 'space_not_found');
     }
 
-    if (server.inviteCode !== inviteCode) {
-      return sendError(reply, 400, 'invite_not_found');
+    const outcome = redeemSpaceInvite(inviteCode, request.userId, 400, id);
+    if (!outcome.ok) {
+      return sendError(reply, outcome.status, outcome.code, outcome.details);
     }
-
-    const refusal = inviteJoinRefusal(server, request.userId);
-    if (refusal) {
-      return sendError(reply, refusal.status, refusal.code, refusal.details);
-    }
-
-    admitByInvite(server.id, request.userId);
-    return reply.code(200).send(rowToSpace(server));
+    return reply.code(200).send(rowToSpace(outcome.space));
   });
 
-  // POST /api/spaces/join - Join server by invite code (no server ID needed)
+  // POST /api/spaces/join - Join a space by invite code (no space ID needed)
   app.post<{ Body: JoinSpaceRequest }>('/api/spaces/join', {
     preHandler: authenticate,
   }, async (request, reply) => {
-    const { inviteCode } = request.body;
+    const inviteCode = request.body?.inviteCode;
 
     if (!inviteCode || typeof inviteCode !== 'string') {
       return sendError(reply, 400, 'invite_code_required');
     }
 
-    const db = getDb();
-
-    const server = db.select().from(schema.spaces).where(eq(schema.spaces.inviteCode, inviteCode)).get();
-    if (!server) {
-      return sendError(reply, 404, 'invite_not_found');
+    const outcome = redeemSpaceInvite(inviteCode, request.userId, 404);
+    if (!outcome.ok) {
+      return sendError(reply, outcome.status, outcome.code, outcome.details);
     }
-
-    const refusal = inviteJoinRefusal(server, request.userId);
-    if (refusal) {
-      return sendError(reply, refusal.status, refusal.code, refusal.details);
-    }
-
-    admitByInvite(server.id, request.userId);
-    return reply.code(200).send(rowToSpace(server));
+    return reply.code(200).send(rowToSpace(outcome.space));
   });
 
   // GET /api/spaces/:id/members - List server members
@@ -1335,11 +1479,11 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
   // GET /api/spaces/invite/:code/preview — Public invite preview (no auth)
   app.get<{ Params: { code: string } }>('/api/spaces/invite/:code/preview', async (request, reply) => {
     const { code } = request.params;
-    const preview = getLocalInvitePreview(code);
-    if (!preview) {
-      return sendError(reply, 404, 'invite_not_found');
+    const result = getLocalInvitePreview(code);
+    if (!result.ok) {
+      return sendError(reply, result.code === 'invite_not_found' ? 404 : 410, result.code);
     }
-    return reply.code(200).send(preview);
+    return reply.code(200).send(result.preview);
   });
 
   // ─── Ban Management ───────────────────────────────────────────────────────

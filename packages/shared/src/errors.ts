@@ -220,6 +220,13 @@ export const ERROR_CODES = [
   'space_uses_join_requests',
   'invite_code_required',
   'invite_not_found',
+  // A space invite past its expiry, or one that has admitted its limit. A
+  // revoked one answers invite_not_found.
+  'invite_expired',
+  'invite_max_uses',
+  // POST /api/spaces/:id/invites with a value outside the presets.
+  'invite_expires_in_invalid',
+  'invite_max_uses_invalid',
   // An invite code used on a request space. `details.spaceId` names the space
   // to send `POST /api/spaces/:id/request-join` to (absent up to 1.9.0).
   'join_request_required',

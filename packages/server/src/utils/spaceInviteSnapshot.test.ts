@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as schema from '../db/schema.js';
+import { seedSpaceInvite } from '../testing/spaceInviteFixture.js';
 import { fetchSpaceInviteSnapshot, getLocalInviteSnapshot } from './spaceInviteSnapshot';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -147,6 +148,7 @@ describe('getLocalInviteSnapshot', () => {
       description: 'a calm space',
       createdAt: Date.now(),
     }).run();
+    seedSpaceInvite(testDb, 'S1', 'abc123');
     testDb.insert(schema.spaceMembers).values({
       spaceId: 'S1',
       userId: 'owner-1',
@@ -188,6 +190,7 @@ describe('getLocalInviteSnapshot', () => {
       description: null,
       createdAt: Date.now(),
     }).run();
+    seedSpaceInvite(testDb, 'S2', 'nosettings');
 
     const snap = getLocalInviteSnapshot('nosettings');
     expect(snap).not.toBeNull();

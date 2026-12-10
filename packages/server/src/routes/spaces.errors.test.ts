@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as schema from '../db/schema.js';
+import { seedSpaceInvite } from '../testing/spaceInviteFixture.js';
 import { setWorkerId } from '../utils/snowflake.js';
 
 setWorkerId(1);
@@ -91,6 +92,7 @@ beforeEach(async () => {
     visibility: 'public',
     createdAt: now,
   }).run();
+  seedSpaceInvite(testDb, SPACE_ID, INVITE_CODE);
   addMember(OWNER_ID);
   addMember('member');
 
