@@ -107,7 +107,17 @@ import type {
   TelemetryStatus,
 } from '@backspace/shared';
 import type { Bookmark, BookmarkKind, BookmarkPage } from '@backspace/shared/src/bookmarks';
+import type { SpaceAuditAction, SpaceAuditLogResponse } from '@backspace/shared/src/auditLog';
 import { MESSAGE_PAGING_AFTER, MESSAGE_PAGING_HEADER } from '@backspace/shared';
+
+/** The optional filters and cursor of `GET /api/spaces/:id/audit-log`. */
+export interface SpaceAuditLogQuery {
+  /** The id of the oldest entry already shown: the page is the entries before it. */
+  before?: string;
+  limit?: number;
+  action?: SpaceAuditAction;
+  actorId?: string;
+}
 
 export type { FederationPeer, FederationOrphanedAccount, FederationResetEvent, FederationResetEventsResponse, ApprovalRequest, PeeringSubscription, PeeringNotification };
 
@@ -325,6 +335,8 @@ export class BackspaceApiClient {
     ban: (spaceId: string, userId: string, reason?: string) => Promise<{ success: boolean }>;
     unban: (spaceId: string, userId: string) => Promise<{ success: boolean }>;
     transferOwnership: (spaceId: string, newOwnerId: string) => Promise<Space>;
+    /** One page of the space's audit log, newest first (docs/systems/audit-log.md). */
+    auditLog: (spaceId: string, query?: SpaceAuditLogQuery) => Promise<SpaceAuditLogResponse>;
     invitePreview: (code: string) => Promise<InvitePreview>;
   };
 
@@ -851,6 +863,15 @@ export class BackspaceApiClient {
         request<{ success: boolean }>('DELETE', `/spaces/${spaceId}/bans/${userId}`),
       transferOwnership: (spaceId: string, newOwnerId: string) =>
         request<Space>('PATCH', `/spaces/${spaceId}/transfer-ownership`, { newOwnerId }),
+      auditLog: (spaceId: string, query?: SpaceAuditLogQuery) => {
+        const qs = new URLSearchParams();
+        if (query?.before) qs.set('before', query.before);
+        if (query?.limit !== undefined) qs.set('limit', String(query.limit));
+        if (query?.action) qs.set('action', query.action);
+        if (query?.actorId) qs.set('actorId', query.actorId);
+        const suffix = qs.toString() ? `?${qs}` : '';
+        return request<SpaceAuditLogResponse>('GET', `/spaces/${encodeURIComponent(spaceId)}/audit-log${suffix}`);
+      },
       invitePreview: (code: string) =>
         request<InvitePreview>('GET', `/spaces/invite/${encodeURIComponent(code)}/preview`, undefined, false),
     };
