@@ -22,6 +22,8 @@ type ModalType =
   | 'connectAndJoin'
   | 'memberRoles'
   | 'bookmarks'
+  | 'quickSwitcher'
+  | 'shortcuts'
   | null;
 
 /**

@@ -575,7 +575,8 @@
     "conflict": {
       "message": "<strong>{{combo}}</strong> is already bound to <strong>{{action}}</strong>. Overwrite?",
       "overwrite": "Overwrite"
-    }
+    },
+    "viewAll": "View all shortcuts"
   },
   "desktop": {
     "title": "Desktop",
@@ -715,5 +716,26 @@
     "gameFallbackOff": "Do not show anything or play sound",
     "gameHelp": "Game and monitor detection depends on the system and game. When the game monitor is unknown, the fallback avoids animating it. Exclusive fullscreen games may prevent desktop notices from appearing.",
     "appHelp": "In-app notices never bring the window forward. They are not displayed while Backspace is minimized."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "section": {
+      "navigation": "Navigation",
+      "voice": "Voice (configurable)",
+      "messages": "Messages and dialogs"
+    },
+    "action": {
+      "quickSwitcher": "Open the quick switcher",
+      "shortcutsHelp": "Show keyboard shortcuts",
+      "channelPrevious": "Previous channel or DM",
+      "channelNext": "Next channel or DM",
+      "unreadPrevious": "Previous unread channel or DM",
+      "unreadNext": "Next unread channel or DM",
+      "editLast": "Edit your last message (message box empty)",
+      "closePopup": "Close a dialog, menu or picker",
+      "cancelEdit": "Cancel editing a message"
+    },
+    "navigationNote": "Channel shortcuts work while the message box is empty. They skip voice channels and categories you collapsed.",
+    "voiceNote": "Change these under Settings, Keybinds."
   }
 }

@@ -1043,6 +1043,7 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
             placeholder={placeholderText}
             className="input-embedded relative block w-full py-[10px] px-1 resize-none text-ui-message leading-[1.375rem] max-h-[calc(50*var(--app-vh))] scrollbar-thin"
             rows={1}
+            data-composer="message"
           />
 
           {/* Active-upload indicator */}

@@ -32,5 +32,26 @@
     "attachments_one": "{{count}} anexo",
     "attachments_many": "{{count}} anexos",
     "attachments_other": "{{count}} anexos"
+  },
+  "switcher": {
+    "title": "Troca rápida",
+    "placeholder": "Para onde você quer ir?",
+    "inputLabel": "Ir para um canal, mensagem direta ou espaço",
+    "listLabel": "Resultados",
+    "empty": "Nenhuma correspondência encontrada",
+    "suggested": "Não lidas e recentes",
+    "unread": "Não lida",
+    "kind": {
+      "text": "Canal de texto",
+      "voice": "Canal de voz",
+      "dm": "Mensagem direta",
+      "space": "Espaço"
+    },
+    "hint": {
+      "navigate": "Navegar",
+      "open": "Abrir",
+      "close": "Fechar"
+    },
+    "prefixTip": "Comece com # para canais, ! para voz, @ para pessoas, * para espaços"
   }
 }

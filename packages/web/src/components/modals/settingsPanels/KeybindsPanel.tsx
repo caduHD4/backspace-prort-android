@@ -3,6 +3,7 @@ import { useTranslation, Trans } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useKeybindStore, BINDABLE_ACTIONS, Keybind } from '../../../stores/keybindStore';
 import { isElectron, isElectronMac } from '../../../platform/platform';
+import { useUIStore } from '../../../stores/uiStore';
 import { useKeybindPortalStatus } from '../../../hooks/useKeybindPortalStatus';
 
 // ---------------------------------------------------------------------------
@@ -369,6 +370,10 @@ export function KeybindsPanel() {
   return (
     <div className="space-y-5">
       <h2 className="text-lg font-semibold text-txt-primary mb-6">{t('keybinds.title')}</h2>
+      <button data-icon-motion="arrow" type="button" onClick={() => useUIStore.getState().openModal('shortcuts')}
+        className="text-sm px-3 py-1.5 rounded bg-wash/[0.06] text-txt-primary hover:bg-wash/[0.1] transition-colors">
+        {t('keybinds.viewAll')}
+      </button>
       {/* macOS Accessibility Warning */}
       {isElectronMac() && accessibilityTrusted === false && (
         <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3.5">

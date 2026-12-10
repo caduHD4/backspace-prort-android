@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
 import type { Channel } from '@backspace/shared';
+import { collapsedCategoriesKey } from '../../utils/channelNavigation';
 import { useSpaceStore, getChannelOrigin, getMyUserIdForOrigin } from '../../stores/spaceStore';
 import { useChatStore } from '../../stores/chatStore';
 import { useUIStore } from '../../stores/uiStore';
@@ -134,7 +135,7 @@ export function ChannelSidebar() {
   const openContextMenu = useContextMenuStore((s) => s.open);
 
   // Collapse state — persisted in localStorage
-  const collapseKey = `backspace:collapsed-categories:${currentSpaceId}`;
+  const collapseKey = collapsedCategoriesKey(currentSpaceId);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(() => {
     try {
       const stored = localStorage.getItem(collapseKey);

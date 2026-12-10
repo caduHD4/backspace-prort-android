@@ -28,5 +28,26 @@
     "count_other": "{{count}} 条结果",
     "loadMore": "加载更多（还剩 {{remaining}} 条）",
     "attachments_other": "{{count}} 个附件"
+  },
+  "switcher": {
+    "title": "快速切换",
+    "placeholder": "想去哪里？",
+    "inputLabel": "跳转到频道、私信或空间",
+    "listLabel": "结果",
+    "empty": "未找到匹配项",
+    "suggested": "未读与最近",
+    "unread": "未读",
+    "kind": {
+      "text": "文字频道",
+      "voice": "语音频道",
+      "dm": "私信",
+      "space": "空间"
+    },
+    "hint": {
+      "navigate": "选择",
+      "open": "打开",
+      "close": "关闭"
+    },
+    "prefixTip": "以 # 搜索频道，! 搜索语音，@ 搜索人员，* 搜索空间"
   }
 }
