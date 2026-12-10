@@ -1,3 +1,4 @@
+import { useSlowmodeCooldownStore } from './slowmodeCooldownStore';
 import { usePendingMessageStore, type PendingBubble } from './pendingMessageStore';
 import { useTransferStore } from './transferStore';
 import { useUIStore } from './uiStore';
@@ -214,6 +215,14 @@ async function deferredSend(b: PendingBubble, attempt = 0): Promise<void> {
     // 4xx (client error) and rate limits are permanent — mark failed,
     // user retries manually.
     if ((status >= 400 && status < 500) || isRateLimited) {
+      // The composer started a slowmode countdown at submit: follow the
+      // server's count when slowmode refused the send, and drop it when the
+      // send failed for another reason and so did not count.
+      if (isRateLimited && err.code === 'slowmode_active') {
+        useSlowmodeCooldownStore.getState().start(b.channelId, err.retryAfter);
+      } else {
+        useSlowmodeCooldownStore.getState().clear(b.channelId);
+      }
       usePendingMessageStore.getState().markFailed(b.clientId);
       return;
     }
@@ -223,6 +232,7 @@ async function deferredSend(b: PendingBubble, attempt = 0): Promise<void> {
       void deferredSend(b, 1);
       return;
     }
+    useSlowmodeCooldownStore.getState().clear(b.channelId);
     usePendingMessageStore.getState().markFailed(b.clientId);
   }
 }

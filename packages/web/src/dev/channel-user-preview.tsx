@@ -61,6 +61,7 @@ import { initI18n, setLanguage } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import { ALL_PERMISSIONS, permissionsToString } from '../utils/permissions';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const STATES = {
   'dm-mention': 'DM opened straight after a start, no space roster: mentions of the other member.',
@@ -425,6 +426,8 @@ async function start(): Promise<void> {
   const language = languageOf(state);
   if (language) await setLanguage(language);
   seedStores(state);
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(
     <MemoryRouter>
       <Frame

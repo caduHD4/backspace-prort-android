@@ -38,7 +38,10 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const [clearAfter, setClearAfter] = useState<CustomStatusClearAfter>('never');
+  // 'keep' leaves a timed status's expiry as it is, so editing the text of a
+  // status that clears in an hour does not quietly make it permanent.
+  const hasExpiry = !!user?.customStatus && !!user.customStatusExpiresAt;
+  const [clearAfter, setClearAfter] = useState<CustomStatusClearAfter | 'keep'>(hasExpiry ? 'keep' : 'never');
   const { formatRelativeTime } = useFormatters();
   const inputRef = useRef<HTMLInputElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
@@ -83,7 +86,7 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
       const trimmed = value.trim();
       await updateProfile({
         customStatus: trimmed,
-        customStatusExpiresAt: trimmed ? customStatusExpiryFor(clearAfter, new Date()) : null,
+        customStatusExpiresAt: trimmed ? expiryToSend(clearAfter) : null,
       });
       onClose();
     } catch (err) {
@@ -91,6 +94,12 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
     } finally {
       setPending(false);
     }
+  };
+
+  const expiryToSend = (choice: CustomStatusClearAfter | 'keep'): number | null => {
+    if (choice !== 'keep') return customStatusExpiryFor(choice, new Date());
+    const current = user.customStatusExpiresAt ?? null;
+    return current !== null && current > Date.now() ? current : null;
   };
 
   // Insert at the caret (or replace the selection), within the field's length cap,
@@ -200,10 +209,16 @@ export function UserStatusMenu({ onClose }: { onClose: () => void }) {
             value={clearAfter}
             disabled={pending}
             onChange={(e) => {
-              if (isCustomStatusClearAfter(e.target.value)) setClearAfter(e.target.value);
+              const choice = e.target.value;
+              if (choice === 'keep' || isCustomStatusClearAfter(choice)) setClearAfter(choice);
             }}
             className="ui-select flex-1 min-w-0 text-ui-caption"
           >
+            {hasExpiry && user.customStatusExpiresAt && (
+              <option value="keep">
+                {t('spaces:sidebar.userArea.clearAfter.current', { when: formatRelativeTime(user.customStatusExpiresAt) })}
+              </option>
+            )}
             {CUSTOM_STATUS_CLEAR_AFTER.map((choice) => (
               <option key={choice} value={choice}>{t(`spaces:sidebar.userArea.clearAfter.${choice}`)}</option>
             ))}

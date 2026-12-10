@@ -60,6 +60,7 @@ import { describeErrorCode } from '../i18n/errors';
 import { ToastContainer } from '../components/ui/ToastContainer';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 type Scene =
   | 'members' | 'role-locked' | 'role-editable'
@@ -260,6 +261,8 @@ async function start(): Promise<void> {
   else seed();
   const host = document.getElementById('root');
   if (!host) throw new Error('missing #root');
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(<Workbench scene={scene} />);
   if (scene === 'voice-refusal') {
     useUIStore.getState().addToast(describeErrorCode('role_hierarchy', 'You can only do that to members and roles ranked below your highest role.'), 'warning', 0);

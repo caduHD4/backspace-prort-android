@@ -25,6 +25,7 @@ import { useVoiceStore } from '../stores/voiceStore';
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const STATES = {
   idle: '1:1 DM, nothing ringing: the call button starts a call.',
@@ -181,6 +182,8 @@ async function start(): Promise<void> {
   initializeInterfaceScale();
   const state = readState(window.location.search);
   if (state === null) {
+    // The app sets this in main.tsx; the CSS reads it instead of the media query.
+    initializeReducedMotion();
     createRoot(host).render(<Index />);
     return;
   }

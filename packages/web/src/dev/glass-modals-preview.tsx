@@ -32,6 +32,7 @@ import { ALL_PERMISSIONS, permissionsToString } from '../utils/permissions';
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 type Scene = 'space-settings' | 'create-space' | 'join-space' | 'transfer' | 'confirm';
 const SCENES: readonly Scene[] = ['space-settings', 'create-space', 'join-space', 'transfer', 'confirm'];
@@ -155,6 +156,8 @@ async function start(): Promise<void> {
   useUIStore.setState({ activeModal: modal, modalData: {} });
   const host = document.getElementById('root');
   if (!host) throw new Error('missing #root');
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(<Workbench scene={scene} />);
   if (scene === 'space-settings') {
     const name = await waitFor(() => document.querySelector<HTMLInputElement>('.glass-modal input[type="text"]'));

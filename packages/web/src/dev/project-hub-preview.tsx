@@ -65,6 +65,7 @@ import { browserHubStorage, writeHubSeenVersion } from '../utils/hubSeenVersion'
 import i18n, { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const STATES = {
   current: 'Version already seen, Support on, community idle (Join).',
@@ -427,6 +428,8 @@ async function start(): Promise<void> {
   initializeInterfaceScale();
 
   if (width === null) {
+    // The app sets this in main.tsx; the CSS reads it instead of the media query.
+    initializeReducedMotion();
     createRoot(host).render(<Overview state={state} />);
     return;
   }

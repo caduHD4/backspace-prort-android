@@ -12,6 +12,7 @@ import { useSettingsSections } from '../hooks/useSettingsSections';
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 /** Shaped like the preview endpoint's response, with the same two-significant-digit rounding. */
 const SAMPLE_PAYLOAD: TelemetryPayload = {
@@ -131,6 +132,8 @@ async function start(): Promise<void> {
   await initI18n();
   const host = document.getElementById('root');
   if (!host) throw new Error('missing #root');
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(<Harness />);
 }
 

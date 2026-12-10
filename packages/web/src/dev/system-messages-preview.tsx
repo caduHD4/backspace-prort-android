@@ -16,6 +16,7 @@ import { selfIdentityOf } from '../utils/identity';
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 function user(id: string, displayName: string | null, username: string): User {
   return {
@@ -92,6 +93,8 @@ async function start(): Promise<void> {
   if (!host) throw new Error('missing #root');
   initializeInterfaceScale();
   await initI18n();
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(
     <MemoryRouter>
       <Frame />

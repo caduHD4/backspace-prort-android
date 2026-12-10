@@ -42,6 +42,7 @@ import { initI18n } from '../i18n';
 import { loadEmojiShortcodeNames } from '../utils/emojiShortcodes';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 type View = 'popout' | 'modal' | 'rows';
 type ProfileName = 'reporter' | 'mixed' | 'spaced';
@@ -159,6 +160,8 @@ async function main(): Promise<void> {
     useUIStore.getState().openModal('userProfile', { userId: user.id, user, origin: '' });
   }
 
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(
     <MemoryRouter>
       <Workbench view={view} user={user} />

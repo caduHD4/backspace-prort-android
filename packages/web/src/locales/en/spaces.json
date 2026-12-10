@@ -597,7 +597,7 @@
         "1h": "1 hour",
         "4h": "4 hours",
         "today": "Today",
-        "week": "This week",
+        "week": "7 days",
         "current": "Clears {{when}}"
       }
     },

@@ -605,7 +605,7 @@
         "1h": "1 hora",
         "4h": "4 horas",
         "today": "Hoje",
-        "week": "Esta semana",
+        "week": "7 dias",
         "current": "Some {{when}}"
       }
     },

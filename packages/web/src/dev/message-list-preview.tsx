@@ -27,6 +27,7 @@ import { initializeInterfaceScale, isMobileViewport } from '../platform/interfac
 import { initI18n } from '../i18n';
 import { ALL_PERMISSIONS, permissionsToString } from '../utils/permissions';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const STATES = {
   unread: 'Opened at the first of nineteen unread messages, divider above it.',
@@ -210,6 +211,8 @@ async function start(): Promise<void> {
   document.head.appendChild(shell);
   await initI18n();
   seedStores(state);
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(
     <MemoryRouter>
       <Column width={width} />

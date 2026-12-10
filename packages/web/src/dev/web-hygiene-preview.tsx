@@ -45,6 +45,7 @@ import { ALL_PERMISSIONS, permissionsToString } from '../utils/permissions';
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const SCENES = [
   'create-space',
@@ -314,6 +315,8 @@ async function main(): Promise<void> {
   const host = document.getElementById('root');
   if (!host) throw new Error('root element missing');
   const initialPath = scene === 'register-invite' ? '/register' : '/';
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(
     <MemoryRouter initialEntries={[initialPath]}>
       <Workbench scene={scene} />

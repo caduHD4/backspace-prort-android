@@ -2,6 +2,7 @@
 // this file; the harness bundles it on its own and calls mount().
 import { createRoot, type Root } from 'react-dom/client';
 import { HelloScene, type SceneMood } from '../components/telemetry/scene/HelloScene';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const MOODS: readonly SceneMood[] = ['idle', 'happy', 'farewell'];
 
@@ -14,6 +15,8 @@ export function mount(root: HTMLElement, mood: string): void {
   host.style.height = '100%';
   root.appendChild(host);
   const chosen = MOODS.find((candidate) => candidate === mood) ?? 'idle';
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   current = createRoot(host);
   current.render(<HelloScene mood={chosen} />);
 }

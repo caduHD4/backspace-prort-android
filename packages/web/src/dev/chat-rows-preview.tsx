@@ -42,6 +42,7 @@ import { initializeInterfaceScale } from '../platform/interfaceScale';
 import { ALL_PERMISSIONS, permissionsToString } from '../utils/permissions';
 import { userKey } from '../utils/identity';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const STATES = {
   'reply-rest': 'Conversation at the bottom, reply previews at rest.',
@@ -391,6 +392,8 @@ async function start(): Promise<void> {
   initializeInterfaceScale();
   await initI18n();
   seedStores(state);
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(
     <MemoryRouter>
       <Frame />

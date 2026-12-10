@@ -8,6 +8,7 @@ import { AVATAR_FRAMES, type AvatarFrame } from '@backspace/shared';
 import { Avatar } from '../components/ui/Avatar';
 import { isArtFrame } from '../components/ui/avatarFrameArt';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const SIZES = [20, 32, 40, 56, 80, 120];
 
@@ -33,4 +34,6 @@ function Workbench() {
   );
 }
 
+// The app sets this in main.tsx; the CSS reads it instead of the media query.
+initializeReducedMotion();
 createRoot(document.getElementById('root')!).render(<Workbench />);

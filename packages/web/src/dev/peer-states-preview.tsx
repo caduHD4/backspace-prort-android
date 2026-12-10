@@ -28,6 +28,7 @@ import { peerRejectedToast } from '../utils/peerRejectedToast';
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 type Scene = 'list' | 'expanded' | 'toasts';
 const SCENES: ReadonlySet<string> = new Set<Scene>(['list', 'expanded', 'toasts']);
@@ -198,6 +199,8 @@ async function start(): Promise<void> {
   }
   const host = document.getElementById('root');
   if (!host) throw new Error('missing #root');
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(<Workbench scene={scene} />);
   if (scene === 'expanded') expandRow(params.get('peer') ?? 'rj-stale');
 }

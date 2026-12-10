@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HiButton } from '../components/telemetry/answers/HiButton';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const LABEL = 'Hiii 👋';
 
@@ -72,4 +73,6 @@ function Workbench() {
 
 const host = document.getElementById('root');
 if (!host) throw new Error('missing #root');
+// The app sets this in main.tsx; the CSS reads it instead of the media query.
+initializeReducedMotion();
 createRoot(host).render(<Workbench />);

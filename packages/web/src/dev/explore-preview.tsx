@@ -82,6 +82,7 @@ import { useUIStore } from '../stores/uiStore';
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 type Scene =
   | 'both'
@@ -711,6 +712,8 @@ async function start(): Promise<void> {
   seedHomeSidebarScene(scene);
   const host = document.getElementById('root');
   if (!host) throw new Error('missing #root');
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(
     <MemoryRouter initialEntries={[scene === 'home-sidebar' ? '/explore' : '/']}>
       <Workbench scene={scene} width={width} />

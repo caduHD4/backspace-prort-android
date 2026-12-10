@@ -13,6 +13,7 @@ import { useSettingsStore } from '../stores/settingsStore';
 import i18n, { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 const HOME_LIMITS: InstanceStreamingLimits = {
   maxBitrateKbps: 20000,
@@ -250,6 +251,8 @@ async function main(): Promise<void> {
   const scene = SCENES[key] ?? SCENES.remote!;
   await initI18n(); // reads `?lang=` itself in dev
   seed(scene);
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(<Workbench scene={scene} />);
 }
 

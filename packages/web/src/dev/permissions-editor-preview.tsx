@@ -39,6 +39,7 @@ import { ALL_PERMISSIONS, PermissionBits, permissionsToString } from '../utils/p
 import { initI18n } from '../i18n';
 import { initializeInterfaceScale } from '../platform/interfaceScale';
 import '../styles/globals.css';
+import { initializeReducedMotion } from '../platform/reducedMotion';
 
 type Scene = 'many' | 'expanded' | 'removed' | 'empty' | 'everyone' | 'picker' | 'full' | 'members' | 'no-match' | 'private-removed' | 'private-cleared' | 'long-edit' | 'overview-private' | 'overview-after-save';
 const SCENES: readonly Scene[] = ['many', 'expanded', 'removed', 'empty', 'everyone', 'picker', 'full', 'members', 'no-match', 'private-removed', 'private-cleared', 'long-edit', 'overview-private', 'overview-after-save'];
@@ -259,6 +260,8 @@ async function start(): Promise<void> {
   seedStores(entity);
   const host = document.getElementById('root');
   if (!host) throw new Error('missing #root');
+  // The app sets this in main.tsx; the CSS reads it instead of the media query.
+  initializeReducedMotion();
   createRoot(host).render(entity === 'category' ? <CategorySettingsModal /> : <ChannelSettingsModal />);
   await drive(scene);
 }
