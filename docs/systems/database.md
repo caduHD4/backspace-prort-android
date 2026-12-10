@@ -39,6 +39,8 @@ IDs: Snowflake text, permissions: bigint decimal strings
 | federationHomeOrphaned | integer | 0 | Instance-epoch self-healing: **1 = DETACHED / sovereign local account** (its home instance was reset/lost), not "frozen." **Set** to 1 by `quarantineOrphanedAccounts` on every real account from a reset home incarnation (flag-only detach — no rename, no login block). **Read** by: the login flow (self-heal path permanently disabled for detached rows; local-password login still works — `auth.md` §4), `users.ts` (unlocks local profile edit + local change-password), the S2S binding guards (`findFederatedUser` tier-2, `profile_update`, identity-delete all exclude detached rows — `federation.md`), and the `GET /api/federation/reset-events` admin surface. Cleared by `tombstoneUser` (deletion) and by re-attach. Detach spec §3/§4. Since #310 a detached row is homed here: `home_instance`/`home_user_id` are NULL and its former identity is in the two columns below |
 | detachedHomeInstance | text | | The home instance a detached account was federated from (`federation.md`, "Detached accounts are homed here"). Detaching (`rehomeDetachedAccount`) moves `home_instance` here and clears it, so the account presents itself to peers as one of this instance's users. Read by `resolveRelayActor` (a reference to the former identity resolves to the row), `resolveOrCreateReplicatedUser`'s deleted-identity check, the sync page's friend relevance, re-attach (the home it re-attaches to), the reset-cleanup listing (`detachedHomeInstanceMatch`) and the self-view (`User.detachedHomeInstance`). Cleared by re-attach; kept on a tombstone. Migration `0025_detached_identity` |
 | detachedHomeUserId | text | | The account's id on its former home, moved from `home_user_id` with `detachedHomeInstance`. Same readers. |
+| email | text | | Optional recovery address, trimmed and lowercased. Unique index `idx_users_email` (NULLs distinct). Owner-only: never in the public projection or any federation payload. Nulled by `tombstoneUser`. `auth.md` §5a |
+| emailVerifiedAt | integer | | When the current `email` was confirmed; null while unconfirmed. Reset whenever the address changes |
 | lastActiveDay | text | | UTC day (`YYYY-MM-DD`) of the last authenticated WebSocket activity; written at most once per day. Used by telemetry to count active accounts. |
 | lastClient | text | | `'web'`, `'desktop'` or `'mobile'`, taken from the client's WebSocket auth message. |
 | createdAt | integer NOT NULL | | Epoch ms |
@@ -576,6 +578,22 @@ Instance-epoch self-healing ledger. One row per origin recording a detected fede
 | stubCount | integer NOT NULL | 0 | Count of replicated identity stubs affected by the reset |
 | orphanedAccountCount | integer NOT NULL | 0 | Count of accounts that could not be re-linked to the new epoch |
 | acknowledgedAt | integer | | Epoch ms the admin dismissed this reset event from the banner (`POST /api/federation/reset-events/acknowledge`, idempotent); `NULL` while unacknowledged. Purely informational — detach spec §4.6 |
+
+### account_email_tokens
+One-time links sent by email (`auth.md` §5a). Migration `0046_account_email`.
+
+| Column | Type | Default | Notes |
+|--------|------|---------|-------|
+| id | text PK | | Snowflake |
+| userId | text FK → users.id (CASCADE) | | Owner. `tombstoneUser` deletes the rows itself, since a tombstoned row is never hard-deleted |
+| purpose | text | | `password_reset` (30 min) or `email_verification` (24 h) |
+| tokenHash | text | | SHA-256 hex of the token; the raw token exists only in the email. Unique index `idx_account_email_tokens_hash` |
+| email | text | | The address the link was sent to. A reset or confirmation only succeeds while the account still has this address |
+| createdAt | integer | | Also read for the per-account reset cooldown (60 s) |
+| expiresAt | integer | | Expired rows are swept whenever a token is issued |
+| usedAt | integer | | Set when spent, guarded on `used_at IS NULL` so a link works once |
+
+Index `idx_account_email_tokens_user (user_id, purpose)`. Issuing a token deletes the user's other unused tokens of the same purpose.
 
 ### federation_attach_proofs
 One-time proof tokens for **detached-account re-attach** (re-attach spec §3.1). Minted on the owner's re-created **native** account on the reset home instance via `POST /api/auth/attach-proof` (bound to the peer domain the account is detached on), then redeemed exactly once by that peer over signed S2S via `POST /api/federation/verify-attach-proof` to re-bind the detached row to the new home identity. Tokens are single-use (`used_at` set atomically on redemption), short-lived (60s TTL), and peer-domain-bound (verified against the authenticated peer's domain, not the token bearer). Expired rows are janitored opportunistically on each mint, so the table needs no background worker.

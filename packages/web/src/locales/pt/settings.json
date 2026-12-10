@@ -442,6 +442,24 @@
         "spacesFailed": "Falha ao processar os espaços",
         "deleteFailed": "Falha ao excluir a conta"
       }
+    },
+    "email": {
+      "title": "E-mail de recuperação",
+      "none": "Nenhum endereço de e-mail",
+      "verified": "Confirmado",
+      "unverified": "Ainda não confirmado: procure o link na sua caixa de entrada",
+      "add": "Adicionar e-mail",
+      "change": "Alterar",
+      "remove": "Remover",
+      "resend": "Reenviar link",
+      "resending": "Enviando…",
+      "addressLabel": "Endereço de e-mail",
+      "passwordRequired": "Informe sua senha atual para alterar o e-mail",
+      "explanation": "Só você vê este endereço. Ele é usado para enviar um link caso você esqueça sua senha.",
+      "unavailable": "Esta instância não consegue enviar e-mails no momento, então o endereço ainda não pode ser confirmado nem usado para recuperação.",
+      "sentToast": "Enviamos um link de confirmação para {{email}}.",
+      "savedToast": "E-mail salvo.",
+      "removedToast": "E-mail removido."
     }
   },
   "privacy": {

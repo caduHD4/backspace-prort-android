@@ -10,6 +10,8 @@ import { checkVoicePermissions } from '../ws/events.js';
 import { tombstoneUser, collectDeletionBroadcastTargets } from '../utils/userDeletion.js';
 import { deleteUploadFile } from '../utils/fileCleanup.js';
 import { sanitizeUser } from '../utils/sanitize.js';
+import { ownsLocalPassword, sendPasswordResetEmail } from '../utils/accountEmail.js';
+import { isMailEnabled } from '../utils/mailer.js';
 import { sendError, ERROR_MESSAGES } from '../utils/httpErrors.js';
 import type { AdminUser, AdminUserListResponse, AdminResetPasswordResponse } from '@backspace/shared';
 
@@ -28,6 +30,7 @@ function toAdminUser(row: typeof schema.users.$inferSelect): AdminUser {
     isAdmin: row.isAdmin === 1,
     isDeleted: row.isDeleted === 1,
     homeInstance: row.homeInstance,
+    hasVerifiedEmail: !!row.email && row.emailVerifiedAt !== null,
     createdAt: row.createdAt,
   };
 }
@@ -332,6 +335,42 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
       const response: AdminResetPasswordResponse = { temporaryPassword };
       return reply.code(200).send(response);
+    },
+  );
+
+  // POST /api/admin/users/:id/send-password-reset — mail the user a reset
+  // link instead of inventing a password for them. The admin never learns the
+  // new password and nothing changes until the user follows the link, so this
+  // is the preferred path whenever the user has a confirmed address; the
+  // temporary password above remains for accounts without one.
+  app.post<{ Params: { id: string }; Body: { language?: string } | undefined }>(
+    '/api/admin/users/:id/send-password-reset',
+    {
+      preHandler: [authenticate, requireAdmin],
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    },
+    async (request, reply) => {
+      if (!isMailEnabled()) {
+        return sendError(reply, 503, 'password_recovery_unavailable');
+      }
+      const target = getDb().select().from(schema.users).where(eq(schema.users.id, request.params.id)).get();
+      if (!target) {
+        return sendError(reply, 404, 'user_not_found');
+      }
+      if (target.isDeleted === 1) {
+        return sendError(reply, 400, 'deleted_user_password_reset');
+      }
+      if (!ownsLocalPassword(target)) {
+        return sendError(reply, 400, 'federated_user_password_managed_by_home');
+      }
+      if (!target.email || target.emailVerifiedAt === null) {
+        return sendError(reply, 400, 'user_email_unverified');
+      }
+      const sent = await sendPasswordResetEmail(target, target.email, request.body?.language, request.log);
+      if (!sent) {
+        return sendError(reply, 503, 'password_recovery_unavailable');
+      }
+      return reply.code(200).send({ ok: true });
     },
   );
 

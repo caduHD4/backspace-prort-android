@@ -54,6 +54,10 @@ import type {
   VerifyPasswordResponse,
   ChangePasswordRequest,
   ChangePasswordResponse,
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
+  UpdateEmailRequest,
+  VerifyEmailResponse,
   FederationCredentialRequest,
   FederationCredentialResponse,
   DeleteAccountRequest,
@@ -239,6 +243,10 @@ export class BackspaceApiClient {
     checkUsername: (username: string) => Promise<CheckUsernameResponse>;
     checkInvite: (token: string) => Promise<CheckInviteResponse>;
     attachProof: (targetDomain: string) => Promise<AttachProofResponse>;
+    forgotPassword: (data: ForgotPasswordRequest) => Promise<{ ok: true }>;
+    checkResetToken: (token: string) => Promise<{ valid: boolean }>;
+    resetPassword: (data: ResetPasswordRequest) => Promise<{ ok: true }>;
+    verifyEmail: (token: string) => Promise<VerifyEmailResponse>;
   };
 
   readonly users: {
@@ -247,6 +255,8 @@ export class BackspaceApiClient {
     get: (id: string) => Promise<User>;
     verifyPassword: (password: string) => Promise<VerifyPasswordResponse>;
     changePassword: (data: ChangePasswordRequest) => Promise<ChangePasswordResponse>;
+    updateEmail: (data: UpdateEmailRequest) => Promise<User>;
+    resendEmailVerification: (language: string) => Promise<{ ok: true }>;
     federationCredential: (data: FederationCredentialRequest) => Promise<FederationCredentialResponse>;
     deleteAccount: (data: DeleteAccountRequest) => Promise<{ success: boolean }>;
     getMutuals: (id: string, homeUserId?: string) => Promise<{ mutualFriends: User[]; mutualSpaces: { id: string; name: string; icon: string | null; avatarColor: string | null }[] }>;
@@ -470,6 +480,7 @@ export class BackspaceApiClient {
     getSpaceMessages: (spaceId: string, channelId: string, params?: { before?: string; limit?: number }) => Promise<AdminSpaceMessagesResponse>;
     setUserRole: (userId: string, isAdmin: boolean) => Promise<AdminUser>;
     resetUserPassword: (userId: string) => Promise<AdminResetPasswordResponse>;
+    sendUserPasswordReset: (userId: string, language: string) => Promise<{ ok: true }>;
     deleteUser: (userId: string) => Promise<{ success: boolean }>;
     updateStatus: (refresh?: boolean) => Promise<InstanceUpdateStatus>;
     telemetry: {
@@ -711,6 +722,14 @@ export class BackspaceApiClient {
         request<CheckInviteResponse>('GET', `/auth/check-invite?token=${encodeURIComponent(token)}`, undefined, false),
       attachProof: (targetDomain: string) =>
         request<AttachProofResponse>('POST', '/auth/attach-proof', { targetDomain }),
+      forgotPassword: (data: ForgotPasswordRequest) =>
+        request<{ ok: true }>('POST', '/auth/forgot-password', data, false),
+      checkResetToken: (token: string) =>
+        request<{ valid: boolean }>('POST', '/auth/reset-password/check', { token }, false),
+      resetPassword: (data: ResetPasswordRequest) =>
+        request<{ ok: true }>('POST', '/auth/reset-password', data, false),
+      verifyEmail: (token: string) =>
+        request<VerifyEmailResponse>('POST', '/auth/verify-email', { token }, false),
     };
 
     this.users = {
@@ -721,6 +740,10 @@ export class BackspaceApiClient {
         request<VerifyPasswordResponse>('POST', '/users/@me/verify-password', { password }),
       changePassword: (data: ChangePasswordRequest) =>
         request<ChangePasswordResponse>('POST', '/users/@me/change-password', data),
+      updateEmail: (data: UpdateEmailRequest) =>
+        request<User>('PUT', '/users/@me/email', data),
+      resendEmailVerification: (language: string) =>
+        request<{ ok: true }>('POST', '/users/@me/email/resend-verification', { language }),
       federationCredential: (data: FederationCredentialRequest) =>
         request<FederationCredentialResponse>('POST', '/users/@me/federation-credential', data),
       deleteAccount: (data: DeleteAccountRequest) =>
@@ -1173,6 +1196,8 @@ export class BackspaceApiClient {
         request<AdminUser>('PATCH', `/admin/users/${userId}/role`, { isAdmin }),
       resetUserPassword: (userId) =>
         request<AdminResetPasswordResponse>('POST', `/admin/users/${userId}/reset-password`),
+      sendUserPasswordReset: (userId: string, language: string) =>
+        request<{ ok: true }>('POST', `/admin/users/${userId}/send-password-reset`, { language }),
       deleteUser: (userId) =>
         request<{ success: boolean }>('DELETE', `/admin/users/${userId}`),
       // `refresh` bypasses the server's six-hour cache for an explicit

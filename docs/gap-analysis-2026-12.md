@@ -21,7 +21,7 @@ federation.
 
 | # | Gap | Area | Size | Status on this branch |
 |---|-----|------|------|-----------------------|
-| 1 | **Self-service password recovery by email.** Today only an admin can reset a password, and a locked-out sole admin has no way back. Needs an optional email, verification, SMTP and a token flow | Accounts | L | Planned |
+| 1 | **Self-service password recovery by email.** Today only an admin can reset a password, and a locked-out sole admin has no way back. Needs an optional email, verification, SMTP and a token flow | Accounts | L | Implemented |
 | 2 | **Pinned messages** per channel | Chat | M | Planned |
 | 3 | **Quick switcher (Ctrl+K), Alt+Up/Down channel navigation, keyboard shortcuts dialog** | UX | M | Planned |
 | 4 | **Mark space as read / mark all as read** | Chat | S | Planned |

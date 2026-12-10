@@ -12,6 +12,7 @@ import { ProfileBio } from '../../ui/ProfileBio';
 import { PresenceIndicator } from '../../ui/PresenceIndicator';
 import { ImageCropModal } from '../../ui/ImageCropModal';
 import { DeleteAccountModal } from '../DeleteAccountModal';
+import { AccountEmailSection } from './AccountEmailSection';
 import { api } from '../../../api/client';
 import { useTransferStore } from '../../../stores/transferStore';
 import { waitForTransferAttachment } from '../../../utils/waitForTransfer';
@@ -802,6 +803,9 @@ export function AccountPanel() {
           </div>
         </div>
       </div>
+
+      {/* ── Recovery email ── */}
+      <AccountEmailSection user={user} />
 
       {/* ── Password ── */}
       <div>

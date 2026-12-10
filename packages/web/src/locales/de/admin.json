@@ -502,7 +502,9 @@
     "resetDialog": {
       "title": "Passwort zurücksetzen",
       "description": "Das Passwort von <strong>{{username}}</strong> zurücksetzen? Die Person wird sofort getrennt und muss sich mit dem neuen temporären Passwort anmelden.",
-      "confirm": "Passwort zurücksetzen"
+      "confirm": "Passwort zurücksetzen",
+      "descriptionEmail": "<strong>{{username}}</strong> per E-Mail einen Link senden, um ein neues Passwort zu wählen? Das aktuelle Passwort funktioniert weiter, bis der Link benutzt wird.",
+      "confirmEmail": "Link zum Zurücksetzen senden"
     },
     "demoteDialog": {
       "title": "Administratorrechte entziehen",
@@ -513,7 +515,8 @@
       "title": "Nutzer löschen",
       "description": "<strong>{{username}}</strong> endgültig löschen? Die Person wird aus allen Spaces, Direktnachrichten und Freundeslisten entfernt. Das lässt sich nicht rückgängig machen.",
       "confirm": "Nutzer löschen"
-    }
+    },
+    "resetEmailSent": "Ein Link zum Zurücksetzen wurde per E-Mail an {{username}} gesendet."
   },
   "spaces": {
     "title": "Alle Spaces",

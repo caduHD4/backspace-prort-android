@@ -295,6 +295,12 @@ Remediation applies only to pre-change instances; newly installed instances neve
 
 ---
 
+## 2b. Email (Password Recovery)
+
+Optional. Set `SMTP_HOST` (plus `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` if `no-reply@DOMAIN` is not acceptable to your mail provider) in `.env` and restart. Users can then add a recovery address in Account settings and reset a forgotten password from the login page; the admin's Users panel sends those users a link instead of generating a temporary password. Without SMTP nothing changes: the admin's temporary password remains the only reset.
+
+Links point at `APP_URL`, else `PUBLIC_ORIGIN`, else `https://DOMAIN`; set `APP_URL` when users reach the instance at a different address than `DOMAIN`. `MAIL_TRANSPORT=log` writes the mails to the server log instead of sending them, for trying the flow before an SMTP account exists. Never leave it on for real users: whoever reads the log can use the links. Details: `auth.md` §5a.
+
 ## 3. Database Backups
 
 Backspace takes **DB-only** SQLite snapshots via `VACUUM INTO`, which produces a consistent, fully-checkpointed copy of the live database without locking it for the duration of a file copy. Snapshots live in `data/backups/` (configurable). Uploads and other files under `data/` are **not** included — see the same-disk limitation below.

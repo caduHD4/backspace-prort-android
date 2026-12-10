@@ -7,10 +7,13 @@ import { api } from '../../../api/client';
 import { Avatar } from '../../ui/Avatar';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { useAuthStore } from '../../../stores/authStore';
+import { useUIStore } from '../../../stores/uiStore';
+import { useHomeInstanceInfo } from '../../../hooks/useHomeInstanceInfo';
 import type { AdminUser, AdminUserListResponse } from '@backspace/shared';
 
 export function UsersPanel() {
-  const { t } = useTranslation(['admin', 'common']);
+  const { t, i18n } = useTranslation(['admin', 'common']);
+  const addToast = useUIStore((s) => s.addToast);
   const currentUser = useAuthStore((s) => s.user);
   const f = useFormatters();
   const [data, setData] = useState<AdminUserListResponse | null>(null);
@@ -104,12 +107,24 @@ export function UsersPanel() {
     setResetConfirmUser(user);
   };
 
+  // A user with a confirmed address gets a reset link: the admin never learns
+  // the new password and nothing changes until the user acts. The temporary
+  // password stays for accounts without one, or when mail is not configured.
+  const recoveryAvailable = useHomeInstanceInfo()?.passwordRecoveryAvailable === true;
+  const resetsByEmail = (user: AdminUser | null): boolean => !!user && recoveryAvailable && user.hasVerifiedEmail;
+
   const handleResetConfirm = async () => {
     if (!resetConfirmUser) return;
     setResetLoading(true);
     setError('');
     setTempPassword(null);
     try {
+      if (resetsByEmail(resetConfirmUser)) {
+        await api.admin.sendUserPasswordReset(resetConfirmUser.id, i18n.resolvedLanguage ?? i18n.language);
+        addToast(t('admin:users.resetEmailSent', { username: resetConfirmUser.username }), 'success');
+        setResetConfirmUser(null);
+        return;
+      }
       const result = await api.admin.resetUserPassword(resetConfirmUser.id);
       setTempPassword({ userId: resetConfirmUser.id, password: result.temporaryPassword });
       setResetConfirmUser(null);
@@ -439,12 +454,12 @@ export function UsersPanel() {
         description={
           <Trans
             t={t}
-            i18nKey="admin:users.resetDialog.description"
+            i18nKey={resetsByEmail(resetConfirmUser) ? 'admin:users.resetDialog.descriptionEmail' : 'admin:users.resetDialog.description'}
             values={{ username: resetConfirmUser?.username ?? '' }}
             components={{ strong: <strong /> }}
           />
         }
-        confirmLabel={t('admin:users.resetDialog.confirm')}
+        confirmLabel={resetsByEmail(resetConfirmUser) ? t('admin:users.resetDialog.confirmEmail') : t('admin:users.resetDialog.confirm')}
         variant="warning"
         loading={resetLoading}
       />

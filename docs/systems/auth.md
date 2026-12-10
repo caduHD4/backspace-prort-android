@@ -5,7 +5,12 @@ Source files:
 - `packages/server/src/routes/invites.ts` -- Admin invite-link CRUD (create / list / patch / revoke / reinstate / delete / redemptions)
 - `packages/server/src/utils/inviteService.ts` -- Invite token generation, status derivation, atomic `redeemInvite()` transaction
 - `packages/server/src/routes/users.ts` -- Password change, account deletion endpoints (lines 58-156)
-- `packages/server/src/routes/admin.ts` -- Admin password reset endpoint (lines 232-265)
+- `packages/server/src/routes/admin.ts` -- Admin password reset endpoints (`reset-password`, `send-password-reset`)
+- `packages/server/src/utils/accountEmail.ts` -- Recovery address rules, email token issue/lookup, reset and confirmation mails
+- `packages/server/src/utils/mailer.ts` -- Outgoing mail transport (`smtp` / `log` / `none`), `isMailEnabled()`
+- `packages/server/src/utils/mailTemplates.ts` -- Reset and confirmation email text in en/pt/de/ru/zh
+- `packages/web/src/components/auth/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, `VerifyEmailPage.tsx`, `AuthCard.tsx` -- Recovery pages
+- `packages/web/src/components/modals/settingsPanels/AccountEmailSection.tsx` -- Recovery address in Account settings
 - `packages/server/src/utils/auth.ts` -- Password hashing, JWT sign/verify, `authenticate` preHandler, `requireAdmin`
 - `packages/server/src/utils/userDeletion.ts` -- `tombstoneUser()` transactional account erasure
 - `packages/server/src/utils/sanitize.ts` -- `sanitizeUser()` strips internal fields, anonymizes deleted users
@@ -18,7 +23,7 @@ Source files:
 - `packages/web/src/stores/instanceStore.ts` -- `resolveCredentialHomeApi()` / `ensureRemoteCredential()`: per-remote federation credentials (§5b)
 - `packages/server/src/config.ts` -- `jwtSecret`, `jwtExpiresIn`, `registrationOpen` config
 
-DB tables: `users`, `instanceSettings`, `userFederationCredentials`. See `database.md` for full schemas.
+DB tables: `users`, `instanceSettings`, `userFederationCredentials`, `accountEmailTokens`. See `database.md` for full schemas.
 
 ---
 
@@ -346,6 +351,71 @@ Detach is sovereign but not permanent: the legitimate owner who re-created their
 3. `connectionManager.forceDisconnectUser(targetId)` -- closes all WS connections, forcing re-auth
 4. Return `{ temporaryPassword }` -- admin must relay this to the user out-of-band
 
+This is now the fallback. When the target has a confirmed recovery address and the instance can send mail (`hasVerifiedEmail` on the admin user list, `passwordRecoveryAvailable` on instance info), the Users panel calls the endpoint below instead, and the admin never learns a password.
+
+### Admin-Sent Reset Link
+
+**Endpoint:** `POST /api/admin/users/:id/send-password-reset`
+**Auth:** JWT + `requireAdmin`. **Rate limit:** 10 / 15 minutes.
+**Body:** `{ language? }` (language of the mail).
+
+Mails the user a reset link (§5a). Nothing changes on the account until the user follows it; the current password keeps working until then. Errors: `503 password_recovery_unavailable` (mail not configured, or the transport refused the message), `404 user_not_found`, `400 deleted_user_password_reset`, `400 federated_user_password_managed_by_home` (the account does not own a local password, `ownsLocalPassword`), `400 user_email_unverified`.
+
+---
+
+## 5a. Email and Password Recovery
+
+An account that owns its password here (native, or detached: `ownsLocalPassword()` in `accountEmail.ts`, the same rule as the admin reset) may carry one **recovery address**. A confirmed address lets the owner reset a forgotten password by email, without an admin.
+
+### Data
+
+- `users.email`: trimmed and lowercased, unique (`idx_users_email`; NULLs are distinct, so accounts without an address never collide). `users.email_verified_at`: when the current address was confirmed, null otherwise.
+- `account_email_tokens`: one row per outstanding link, `purpose` = `password_reset` | `email_verification`, `email` = the address the link was sent to, `token_hash` = SHA-256 of the token (the raw token exists only in the email), `expires_at`, `used_at`. Issuing a token deletes the user's other unused tokens of that purpose (only the newest link works) and sweeps every expired row.
+
+The address is **private**. `sanitizeUser(row, true)` returns `email` and `emailVerified` to the owner; the public projection never carries them, and no federation payload does. The public `user_updated` event built by `PATCH /api/users/@me` uses `sanitizeUser(row, false)`; it used to spread the self projection, which also leaked `showActivity` and the detach fields to every recipient. Admins see only `hasVerifiedEmail`.
+
+### Lifetimes
+
+| Link | TTL | Notes |
+|------|-----|-------|
+| Password reset | 30 minutes | Single use. At most one mail per account per 60 s (`PASSWORD_RESET_COOLDOWN_MS`), however many requests arrive |
+| Address confirmation | 24 hours | Single use. Dead once the account's address changes |
+
+### Links
+
+Links are `${APP_URL}/reset-password#token=...` and `${APP_URL}/verify-email#token=...`. `APP_URL` falls back to `PUBLIC_ORIGIN`, then `https://DOMAIN`. The origin is **never** taken from the request: `Host` and `X-Forwarded-Host` are client-controlled (see `config.ts`, `trustedProxyHops`), and a link pointing at a host an attacker chose would hand them the token. The token travels in the **fragment**, which browsers do not send to servers or put in `Referer`, so it stays out of access logs; the pages read it once and remove it from the address bar (`readFragmentToken` / `clearFragment` in `AuthCard.tsx`).
+
+### Endpoints
+
+| Endpoint | Auth | Rate limit | Behaviour |
+|----------|------|-----------|-----------|
+| `POST /api/auth/forgot-password` `{ identifier, language? }` | none | 5 / 15 min / IP | Finds the account by email, then by username. Mails a reset link when the account owns a local password, has a **confirmed** address and is outside the cooldown. Always `200 { ok: true }`, so it reveals nothing about which names or addresses exist; the mail is sent without awaiting so timing does not reveal it either. `503 password_recovery_unavailable` when mail is not configured |
+| `POST /api/auth/reset-password/check` `{ token }` | none | 30 / min / IP | `{ valid }`, so the page can say "expired" before the user types |
+| `POST /api/auth/reset-password` `{ token, newPassword }` | none | 10 / 15 min / IP | Hashes first (bcrypt is async), then in one transaction: spends the token (`used_at`, guarded on `used_at IS NULL`), re-checks that the account still owns a local password and still has that **confirmed** address, sets `passwordHash` and `passwordChangedAt` (revoking every JWT), deletes the account's reset tokens. Then `forceDisconnectUser`. Errors: `password_too_short`, `reset_token_invalid` |
+| `POST /api/auth/verify-email` `{ token }` | none (the token is the proof; the link is often opened in another browser) | 20 / 15 min / IP | Spends the token and sets `email_verified_at` if the account's address still equals the token's. Sends the owner `user_updated` (self projection). Returns `{ email }`. Error: `verification_token_invalid` |
+| `PUT /api/users/@me/email` `{ email \| null, currentPassword, language? }` | JWT | 5 / 15 min | Sets, replaces or removes the address. **Requires the current password** for every account it applies to, like change-password: the address decides who can take the account over. A new address starts unconfirmed, voids every outstanding link of the account, and gets a confirmation mail. Errors: `email_managed_by_home` (replicated federated account), `email_invalid`, `email_taken` (also on a lost race, from the unique index), `password_required`, `current_password_incorrect`. Returns the self projection and sends it as `user_updated` |
+| `POST /api/users/@me/email/resend-verification` `{ language? }` | JWT | 3 / 15 min | New confirmation link. Errors: `email_not_set`, `email_already_verified`, `password_recovery_unavailable` |
+
+`POST /api/auth/register` accepts an optional `email` (and `language`) on the **local** path only; a federated registration ignores it. It is validated before bcrypt (`email_invalid`), checked after the username (`email_taken`), stored unconfirmed, and a confirmation mail is sent without holding up the response.
+
+Other paths that void reset links: `POST /api/users/@me/change-password` deletes the account's reset tokens (a link requested before the change would undo it), and `tombstoneUser` nulls `email` / `email_verified_at` and deletes every token (the row survives, so the FK cascade never fires).
+
+### Mail
+
+`mailer.ts` builds one transport per process from `config.mail` (`MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM`, `APP_URL`; see `.env.example`). `smtp` uses nodemailer with `requireTLS` unless the port speaks implicit TLS, so credentials never cross an un-upgraded connection. `log` writes the message, links included, to the server log instead of sending it: for development and the test environment only. `sendMail` never throws (every caller sends after its state change is committed); failures are logged. `isMailEnabled()` is true when there is a transport and a link origin, and is what `/api/instance/info` reports as `passwordRecoveryAvailable`.
+
+Mail text lives in `mailTemplates.ts`, one catalog per shipped language. The server does not localize error text, but a mail has no client to do it, so the requesting client sends its UI language and `mailLanguage()` maps it (`pt-BR` → `pt`, unknown → `en`). Values are substituted before HTML escaping.
+
+**Dependency.** `nodemailer` was added for this. SMTP with STARTTLS, authentication and MIME encoding is not something to re-implement, and it has no runtime dependencies of its own.
+
+### Client
+
+- Login page shows "Forgot your password?" only when `passwordRecoveryAvailable`.
+- Register step 1 shows an optional email field under the same condition (shared `isPlausibleEmail` in `@backspace/shared` constants, the check `normalizeEmail` uses).
+- `/forgot-password` (behind `AuthRedirect`) always ends on the same "check your inbox" notice.
+- `/reset-password` and `/verify-email` are **not** behind `AuthRedirect`: a link must work in a browser that is still signed in. A successful reset logs this browser out too, since every session was revoked.
+- Account settings → Recovery email (`AccountEmailSection`), hidden for replicated federated accounts.
+
 ---
 
 ## 5b. Per-Remote Federation Credentials
@@ -654,6 +724,12 @@ Splits a potentially federated username:
 | `POST /api/auth/login` | 15 | 2 min |
 | `POST /api/users/@me/change-password` | 5 | 15 min |
 | `DELETE /api/users/@me` | 3 | 15 min |
+| `POST /api/auth/forgot-password` | 5 | 15 min |
+| `POST /api/auth/reset-password/check` | 30 | 1 min |
+| `POST /api/auth/reset-password` | 10 | 15 min |
+| `POST /api/auth/verify-email` | 20 | 15 min |
+| `PUT /api/users/@me/email` | 5 | 15 min |
+| `POST /api/users/@me/email/resend-verification` | 3 | 15 min |
 
 All keyed by `request.ip`.
 
@@ -667,6 +743,10 @@ All keyed by `request.ip`.
 | `jwtExpiresIn` | `JWT_EXPIRES_IN` | `'30d'` | Passed to `jsonwebtoken` `expiresIn` option |
 | `registrationOpen` | `REGISTRATION_OPEN` | `true` | Overridden by `instanceSettings.registrationOpen` in DB (null DB row = env fallback). Local anonymous signup gate. |
 | (no env) | -- | `true` | `instanceSettings.federatedRegistrationOpen` is DB-only (NOT NULL DEFAULT 1) — no env override. Federated identity replication gate. |
+| `mail.transport` | `MAIL_TRANSPORT` | `smtp` if `SMTP_HOST`, else `none` | `smtp` / `log` / `none` (§5a) |
+| `mail.smtp.*` | `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_SECURE` (true on 465), `SMTP_USER`, `SMTP_PASS` | -- | |
+| `mail.from` | `MAIL_FROM` | `Backspace <no-reply@DOMAIN>` | Required when sending |
+| `mail.appUrl` | `APP_URL` | `PUBLIC_ORIGIN`, then `https://DOMAIN` | Origin of emailed links. Never the request host |
 
 ---
 

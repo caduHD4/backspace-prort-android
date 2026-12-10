@@ -487,7 +487,9 @@
     "resetDialog": {
       "title": "重置密码",
       "description": "确定重置 <strong>{{username}}</strong> 的密码吗？该用户将立即断开连接，必须使用新的临时密码重新登录。",
-      "confirm": "重置密码"
+      "confirm": "重置密码",
+      "descriptionEmail": "通过电子邮件向 <strong>{{username}}</strong> 发送设置新密码的链接吗？在使用该链接之前，当前密码仍然有效。",
+      "confirmEmail": "发送重置链接"
     },
     "demoteDialog": {
       "title": "取消管理员",
@@ -498,7 +500,8 @@
       "title": "删除用户",
       "description": "确定永久删除 <strong>{{username}}</strong> 吗？这将把他们从所有空间、私信和好友列表中移除。此操作无法撤销。",
       "confirm": "删除用户"
-    }
+    },
+    "resetEmailSent": "已通过电子邮件向 {{username}} 发送重置链接。"
   },
   "spaces": {
     "title": "空间",

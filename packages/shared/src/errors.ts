@@ -45,6 +45,17 @@ export const ERROR_CODES = [
   'account_deletion_blocked_owned_spaces',
   'account_deletion_password_incorrect',
 
+  // Account email and password recovery
+  'email_invalid',
+  'email_taken',
+  'email_not_set',
+  'email_already_verified',
+  'email_managed_by_home',
+  'password_recovery_unavailable',
+  'reset_token_invalid',
+  'verification_token_invalid',
+  'user_email_unverified',
+
   // Social
   'cannot_friend_self',
   'user_not_found',

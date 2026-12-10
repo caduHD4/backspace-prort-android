@@ -240,6 +240,73 @@ if (federationBackoffDivisor < 1) {
   throw new Error('Environment variable FEDERATION_BACKOFF_DIVISOR must be at least 1, got: 0');
 }
 
+/**
+ * Outgoing mail, used only for account email: address confirmation and
+ * password reset links (docs/systems/auth.md, "Email and password recovery").
+ *
+ * `MAIL_TRANSPORT` picks how a message leaves:
+ * - `smtp`: through `SMTP_HOST`. The default whenever `SMTP_HOST` is set.
+ * - `log`: written to the server log instead of sent. For development and for
+ *   trying the flow before an SMTP account exists; never for real users, since
+ *   whoever reads the log can use the links.
+ * - `none`: no mail. The default without `SMTP_HOST`. Email recovery is then
+ *   unavailable and the admin's temporary-password reset is the only way back.
+ *
+ * Links point at `APP_URL`, else `PUBLIC_ORIGIN`, else `https://DOMAIN`. They
+ * are never built from the request's Host or X-Forwarded-Host, which a client
+ * can choose (see `trustedProxyHops` above): a reset link pointing at a host
+ * the attacker picked would hand them the token.
+ */
+type MailTransportKind = 'smtp' | 'log' | 'none';
+
+function readMailConfig() {
+  const smtpHost = envOptional('SMTP_HOST');
+  const rawTransport = envOptional('MAIL_TRANSPORT');
+  let transport: MailTransportKind;
+  if (rawTransport === undefined) {
+    transport = smtpHost ? 'smtp' : 'none';
+  } else if (rawTransport === 'smtp' || rawTransport === 'log' || rawTransport === 'none') {
+    transport = rawTransport;
+  } else {
+    throw new Error(`MAIL_TRANSPORT must be smtp, log or none, got: ${JSON.stringify(rawTransport)}`);
+  }
+  if (transport === 'smtp' && !smtpHost) {
+    throw new Error('MAIL_TRANSPORT=smtp needs SMTP_HOST.');
+  }
+
+  const smtpPort = envInt('SMTP_PORT', 587);
+  // Implicit TLS is what port 465 speaks; every other port starts plain and
+  // upgrades with STARTTLS, which nodemailer requires when the server offers it.
+  const smtpSecure = envBool('SMTP_SECURE', smtpPort === 465);
+
+  const domain = envOptional('DOMAIN');
+  const from = envOptional('MAIL_FROM') ?? (domain ? `Backspace <no-reply@${domain}>` : undefined);
+  if (transport !== 'none' && !from) {
+    throw new Error('Sending mail needs MAIL_FROM (or DOMAIN, which defaults it to no-reply@DOMAIN).');
+  }
+
+  const appUrlRaw = envOptional('APP_URL') ?? publicOrigin ?? (domain ? `https://${domain}` : undefined);
+  if (appUrlRaw !== undefined && !/^https?:\/\/[^/]+/i.test(appUrlRaw)) {
+    throw new Error(`APP_URL must start with http:// or https:// — got: ${appUrlRaw}`);
+  }
+  const appUrl = appUrlRaw?.replace(/\/+$/, '');
+
+  return {
+    transport,
+    from: from ?? '',
+    appUrl,
+    smtp: {
+      host: smtpHost ?? '',
+      port: smtpPort,
+      secure: smtpSecure,
+      user: envOptional('SMTP_USER'),
+      pass: envOptional('SMTP_PASS'),
+    },
+    /** Whether email links can be sent at all: a transport and somewhere for the link to point. */
+    enabled: transport !== 'none' && appUrl !== undefined,
+  };
+}
+
 export const config = {
   port: envInt('PORT', 3000),
   host: env('HOST', '0.0.0.0'),
@@ -297,6 +364,8 @@ export const config = {
   maxUploadSize: envInt('MAX_UPLOAD_SIZE', 104857600),
   maxStickerSize: envInt('MAX_STICKER_SIZE', 5242880),
   registrationOpen: envBool('REGISTRATION_OPEN', true),
+
+  mail: readMailConfig(),
 
   updates: {
     /**

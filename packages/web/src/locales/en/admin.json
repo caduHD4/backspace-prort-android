@@ -502,7 +502,9 @@
     "resetDialog": {
       "title": "Reset Password",
       "description": "Reset the password for <strong>{{username}}</strong>? They will be disconnected immediately and must log in with the new temporary password.",
-      "confirm": "Reset Password"
+      "confirm": "Reset Password",
+      "descriptionEmail": "Email <strong>{{username}}</strong> a link to choose a new password? Their current password keeps working until they use the link.",
+      "confirmEmail": "Send reset link"
     },
     "demoteDialog": {
       "title": "Demote Admin",
@@ -513,7 +515,8 @@
       "title": "Delete User",
       "description": "Permanently delete <strong>{{username}}</strong>? This will remove them from all spaces, DMs, and friends lists. This cannot be undone.",
       "confirm": "Delete User"
-    }
+    },
+    "resetEmailSent": "A reset link was emailed to {{username}}."
   },
   "spaces": {
     "title": "Spaces",

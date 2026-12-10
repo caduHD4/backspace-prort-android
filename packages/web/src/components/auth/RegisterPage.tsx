@@ -7,7 +7,7 @@ import { ImageCropModal } from '../ui/ImageCropModal';
 import { isAnimatedImageFile, profileImageFileName } from '../../utils/animatedImage';
 import { AVATAR_GRADIENT_MAP } from '../../utils/gradients';
 import { AVATAR_COLORS } from '@backspace/shared';
-import { PASSWORD_MIN_LENGTH } from '@backspace/shared/src/constants';
+import { PASSWORD_MIN_LENGTH, isPlausibleEmail } from '@backspace/shared/src/constants';
 import type { AvatarColor, CheckInviteResponse, InstanceInfoResponse } from '@backspace/shared';
 import { api, HttpError, RateLimitError } from '../../api/client';
 import { useTransferStore } from '../../stores/transferStore';
@@ -25,7 +25,7 @@ const USERNAME_MAX_LENGTH = 32;
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
 
 export function RegisterPage() {
-  const { t } = useTranslation(['auth', 'common']);
+  const { t, i18n } = useTranslation(['auth', 'common', 'errors']);
   // Step state
   const [step, setStep] = useState<1 | 2>(1);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
@@ -34,6 +34,7 @@ export function RegisterPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [email, setEmail] = useState('');
 
   // Username availability check
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
@@ -303,6 +304,10 @@ export function RegisterPage() {
       setError(t('auth:validation.passwordMismatch'));
       return;
     }
+    if (email.trim() && !isPlausibleEmail(email.trim().toLowerCase())) {
+      setError(t('errors:email_invalid'));
+      return;
+    }
 
     setDirection('forward');
     setStep(2);
@@ -372,6 +377,7 @@ export function RegisterPage() {
         displayName: dn,
         avatarColor: ac,
         ...(tokenForRegister ? { inviteToken: tokenForRegister } : {}),
+        ...(email.trim() ? { email: email.trim(), language: i18n.resolvedLanguage ?? i18n.language } : {}),
       });
       localStorage.setItem('backspace_token', response.token);
 
@@ -588,6 +594,24 @@ export function RegisterPage() {
                   autoComplete="new-password"
                 />
               </div>
+
+              {instanceInfo?.passwordRecoveryAvailable && (
+                <div className="mb-5">
+                  <label htmlFor="register-email" className="block text-xs font-bold text-txt-secondary uppercase mb-2">
+                    {t('auth:fields.email')} <span className="normal-case font-normal text-txt-tertiary">{t('auth:fields.optional')}</span>
+                  </label>
+                  <input
+                    id="register-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="input-standard w-full py-2.5 text-base md:text-sm"
+                    autoComplete="email"
+                    inputMode="email"
+                  />
+                  <p className="text-xs text-txt-tertiary mt-1.5">{t('auth:register.emailHint')}</p>
+                </div>
+              )}
 
               <button data-icon-motion="press"
                 type="submit"

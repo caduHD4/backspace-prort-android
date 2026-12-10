@@ -438,6 +438,24 @@
         "spacesFailed": "处理空间失败",
         "deleteFailed": "注销账号失败"
       }
+    },
+    "email": {
+      "title": "恢复邮箱",
+      "none": "未设置电子邮件地址",
+      "verified": "已确认",
+      "unverified": "尚未确认：请在收件箱中查找确认链接",
+      "add": "添加电子邮件",
+      "change": "更改",
+      "remove": "移除",
+      "resend": "重新发送链接",
+      "resending": "正在发送…",
+      "addressLabel": "电子邮件地址",
+      "passwordRequired": "请输入当前密码以更改电子邮件",
+      "explanation": "只有你能看到此地址。忘记密码时，我们会通过它向你发送链接。",
+      "unavailable": "此实例目前无法发送邮件，因此该地址暂时无法确认或用于恢复。",
+      "sentToast": "我们已向 {{email}} 发送确认链接。",
+      "savedToast": "电子邮件已保存。",
+      "removedToast": "电子邮件已移除。"
     }
   },
   "privacy": {

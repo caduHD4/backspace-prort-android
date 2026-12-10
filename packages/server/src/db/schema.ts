@@ -51,8 +51,19 @@ export const users = sqliteTable('users', {
   lastActiveDay: text('last_active_day'),
   /** 'web' | 'desktop' | 'mobile', from the client's auth message. */
   lastClient: text('last_client'),
+  /**
+   * Optional recovery address, stored trimmed and lowercased so the unique
+   * index compares addresses case-insensitively. Private to the account: it is
+   * returned only by `sanitizeUser(row, true)` and never leaves this instance
+   * (no federation payload carries it). Nulled by `tombstoneUser`.
+   */
+  email: text('email'),
+  /** When the current `email` was confirmed. Null while unconfirmed; reset when the address changes. */
+  emailVerifiedAt: integer('email_verified_at'),
   createdAt: integer('created_at').notNull(),
 }, (table) => ({
+  /** One account per address. SQLite treats NULLs as distinct, so accounts without one never collide. */
+  emailUnique: uniqueIndex('idx_users_email').on(table.email),
   /**
    * Every federated identity lookup starts with `home_user_id = ?`
    * (`resolveRelayActor`, `resolveLocalUser`, the relay mention lists).
@@ -666,6 +677,28 @@ export const federationAttachProofs = sqliteTable('federation_attach_proofs', {
   expiresAt: integer('expires_at').notNull(),
   usedAt: integer('used_at'),
 });
+
+/**
+ * One-time tokens sent by email: password reset links and address
+ * confirmation links (docs/systems/auth.md, "Email and password recovery").
+ * Only the SHA-256 of a token is stored, so a copy of the database cannot be
+ * turned into working links. `email` is the address a verification token
+ * confirms; a token whose address no longer matches the account's is dead.
+ */
+export const accountEmailTokens = sqliteTable('account_email_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  /** 'password_reset' | 'email_verification' */
+  purpose: text('purpose').notNull(),
+  tokenHash: text('token_hash').notNull(),
+  email: text('email').notNull(),
+  createdAt: integer('created_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+  usedAt: integer('used_at'),
+}, (table) => ({
+  tokenHashUnique: uniqueIndex('idx_account_email_tokens_hash').on(table.tokenHash),
+  userPurposeIdx: index('idx_account_email_tokens_user').on(table.userId, table.purpose),
+}));
 
 // SQL-level CHECK constraint enforces (direction='inbound' → hmac_secret NOT NULL).
 // See packages/server/drizzle/0003_brave_inhumans.sql. drizzle-kit cannot represent

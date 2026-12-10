@@ -54,12 +54,18 @@ plus `retryAfter` in whole seconds, and the plugin's own `Retry-After` header.
 
 ## Auth (`routes/auth.ts`) — public, rate-limited
 ```
-POST /auth/register         { username, password, displayName?, avatarColor?, homeInstance?, homeUserId?, inviteToken? } → { token, user }
+POST /auth/register         { username, password, displayName?, avatarColor?, homeInstance?, homeUserId?, inviteToken?, email?, language? } → { token, user }
 GET  /auth/check-username    ?username= → { available, reason? }
 GET  /auth/check-invite      ?token=    → CheckInviteResponse
 POST /auth/login             { username, password } → { token, user }
 POST /auth/attach-proof      (JWT, rate-limited 5/15min)  { targetDomain } → { token }   (AttachProofResponse)
+POST /auth/forgot-password   (5/15min/IP)  { identifier, language? } → { ok: true }  (always, whether or not an account matched; 503 password_recovery_unavailable without mail)
+POST /auth/reset-password/check (30/min/IP) { token } → { valid }
+POST /auth/reset-password    (10/15min/IP) { token, newPassword } → { ok: true }   (revokes every session)
+POST /auth/verify-email      (20/15min/IP) { token } → { email }                   (VerifyEmailResponse)
 ```
+
+Email and password recovery, its rules and errors: `auth.md` §5a.
 
 **`POST /auth/attach-proof`** — JWT-authenticated. Mints a one-time 256-bit token (`randomBytes(32).toString('hex')`) for the logged-in **native** user, stored in `federation_attach_proofs` bound to `{ homeUserId, targetDomain, expiresAt = now+60s }`; expired rows are janitored on each mint (the delete targets `expires_at < now`; a used-but-unexpired row lingers until it expires). The token is handed to the peer named by `targetDomain`, which redeems it via `POST /federation/verify-attach-proof` to re-attach the caller's detached account there. See `federation.md` "S2S Detached-Account Re-Attach Proof" and re-attach spec §3.1.
 
@@ -95,7 +101,9 @@ PATCH  /users/@me             { displayName?, avatar?, banner?, avatarCrop?, ban
                               avatar / banner alongside, not a .gif, a region outside the image or a
                               GIF over the decode limits; 403 forbidden: not the caller's upload.
 POST   /users/@me/verify-password  { password }          → { valid }
-POST   /users/@me/change-password  { currentPassword?, newPassword } → { token }
+POST   /users/@me/change-password  { currentPassword?, newPassword } → { token }   (also voids outstanding reset links)
+PUT    /users/@me/email       { email | null, currentPassword, language? } → User (self)   (auth.md §5a)
+POST   /users/@me/email/resend-verification  { language? } → { ok: true }
 DELETE /users/@me             { password, username }      → { success }
 PUT    /users/@me/space-layout { items, folders, updatedAt? } → { items, folders, updatedAt }
 GET    /users/@me/federation-registry                    → { registry: FederationRegistryEntry[], updatedAt: number }
@@ -471,6 +479,7 @@ GET    /admin/spaces/:id                                   → AdminSpaceDetail 
 GET    /admin/spaces/:id/channels/:channelId/messages ?before=&limit= → AdminSpaceMessagesResponse
 PATCH  /admin/users/:id/role         { isAdmin }           → AdminUser
 POST   /admin/users/:id/reset-password                     → { temporaryPassword }
+POST   /admin/users/:id/send-password-reset  { language? }  → { ok: true }   (emails a reset link; needs a confirmed address)
 DELETE /admin/users/:id                                    → { success }
 ```
 

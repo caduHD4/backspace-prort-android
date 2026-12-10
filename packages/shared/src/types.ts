@@ -66,6 +66,13 @@ export interface User {
    * Read it through {@link detachedHomeOf}.
    */
   detachedHomeInstance?: string | null;
+  /**
+   * Self-view only: the account's recovery address, or null. Never sent to
+   * anyone but the owner and never relayed to another instance.
+   */
+  email?: string | null;
+  /** Self-view only: whether `email` has been confirmed through its link. Only a confirmed address can receive a reset link. */
+  emailVerified?: boolean;
 }
 
 export interface ReplicatedInstance {
@@ -916,6 +923,36 @@ export interface RegisterRequest {
   homeInstance?: string;
   homeUserId?: string;
   inviteToken?: string;
+  /** Optional recovery address. Local registrations only; a federated registration ignores it. */
+  email?: string;
+  /** UI language of the registering client (e.g. 'pt-BR'), used for the confirmation email. */
+  language?: string;
+}
+
+/** `POST /api/auth/forgot-password`. `identifier` is a username or an email address. */
+export interface ForgotPasswordRequest {
+  identifier: string;
+  /** UI language of the requesting client, used for the email. */
+  language?: string;
+}
+
+/** `POST /api/auth/reset-password`. `token` is the one from the emailed link. */
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+/** `PUT /api/users/@me/email`. `email: null` removes the address. */
+export interface UpdateEmailRequest {
+  email: string | null;
+  /** Required for local and detached accounts, like change-password. */
+  currentPassword?: string;
+  language?: string;
+}
+
+/** `POST /api/auth/verify-email`. */
+export interface VerifyEmailResponse {
+  email: string;
 }
 
 export interface LoginRequest {
@@ -1360,6 +1397,12 @@ export interface InstanceInfoResponse {
    * Maximum custom sticker / emoji upload size in megabytes.
    */
   maxStickerSizeMb?: number;
+  /**
+   * Whether this instance can email a password reset link: mail is configured
+   * and links have an origin to point at. The login page shows its
+   * "Forgot password?" link only when this is true.
+   */
+  passwordRecoveryAvailable?: boolean;
 }
 
 /**
@@ -1538,6 +1581,8 @@ export interface AdminUser {
   isAdmin: boolean;
   isDeleted: boolean;
   homeInstance: string | null;
+  /** Whether the account has a confirmed recovery address. The address itself is not shown to admins. */
+  hasVerifiedEmail: boolean;
   createdAt: number;
 }
 

@@ -518,7 +518,9 @@
     "resetDialog": {
       "title": "Redefinir senha",
       "description": "Redefinir a senha de <strong>{{username}}</strong>? A pessoa será desconectada imediatamente e deverá fazer login com a nova senha temporária.",
-      "confirm": "Redefinir senha"
+      "confirm": "Redefinir senha",
+      "descriptionEmail": "Enviar a <strong>{{username}}</strong> um link por e-mail para escolher uma nova senha? A senha atual continua funcionando até o link ser usado.",
+      "confirmEmail": "Enviar link de redefinição"
     },
     "demoteDialog": {
       "title": "Remover administrador",
@@ -529,7 +531,8 @@
       "title": "Excluir usuário",
       "description": "Excluir permanentemente <strong>{{username}}</strong>? Isso removerá a pessoa de todos os espaços, DMs e listas de amigos. Isso não pode ser desfeito.",
       "confirm": "Excluir usuário"
-    }
+    },
+    "resetEmailSent": "Um link de redefinição foi enviado por e-mail para {{username}}."
   },
   "spaces": {
     "title": "Espaços",

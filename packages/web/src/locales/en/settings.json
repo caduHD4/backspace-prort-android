@@ -440,6 +440,24 @@
         "spacesFailed": "Failed to process spaces",
         "deleteFailed": "Failed to delete account"
       }
+    },
+    "email": {
+      "title": "Recovery email",
+      "none": "No email address",
+      "verified": "Confirmed",
+      "unverified": "Not confirmed yet: check your inbox for the link",
+      "add": "Add email",
+      "change": "Change",
+      "remove": "Remove",
+      "resend": "Resend link",
+      "resending": "Sending…",
+      "addressLabel": "Email address",
+      "passwordRequired": "Enter your current password to change your email",
+      "explanation": "Only you can see this address. It is used to send you a link if you forget your password.",
+      "unavailable": "This instance cannot send email right now, so the address cannot be confirmed or used for recovery yet.",
+      "sentToast": "We sent a confirmation link to {{email}}.",
+      "savedToast": "Email saved.",
+      "removedToast": "Email removed."
     }
   },
   "privacy": {

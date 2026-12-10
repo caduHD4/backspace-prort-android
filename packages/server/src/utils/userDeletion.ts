@@ -289,7 +289,13 @@ export function tombstoneUser(uid: string, options?: TombstoneOptions): string[]
       status: 'offline',
       isAdmin: 0,
       federationHomeOrphaned: 0,
+      // The address is personal data and must be free for a new account.
+      email: null,
+      emailVerifiedAt: null,
     }).where(eq(schema.users.id, uid)).run();
+    // The row survives as a tombstone, so the FK cascade never fires: links
+    // already in someone's inbox are removed here.
+    tx.delete(schema.accountEmailTokens).where(eq(schema.accountEmailTokens.userId, uid)).run();
   });
   // The tombstone shows 'offline' for good; a replicated row's projection goes with it.
   forgetReplicaProjection(uid);

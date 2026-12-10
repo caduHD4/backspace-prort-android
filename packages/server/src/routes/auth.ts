@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { eq, or, lt } from 'drizzle-orm';
+import { eq, or, lt, and, isNull } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { getDb, schema } from '../db/index.js';
 import { hashPassword, verifyPassword, signJwt, authenticate } from '../utils/auth.js';
@@ -15,6 +15,17 @@ import { stripTrailingSlashes } from '../utils/federationAuth.js';
 import { getInviteByToken, inviteStatus, redeemInvite, InviteUnavailableError } from '../utils/inviteService.js';
 import { sendError, errorText } from '../utils/httpErrors.js';
 import type { ErrorCode, ErrorDetails } from '@backspace/shared/src/errors';
+import type { ForgotPasswordRequest, ResetPasswordRequest, VerifyEmailResponse } from '@backspace/shared';
+import {
+  canReceivePasswordReset,
+  findLiveToken,
+  normalizeEmail,
+  ownsLocalPassword,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from '../utils/accountEmail.js';
+import { isMailEnabled } from '../utils/mailer.js';
+import { connectionManager } from '../ws/handler.js';
 
 const USERNAME_MIN = 3;
 const USERNAME_MAX = 32;
@@ -117,6 +128,18 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 400, 'password_too_short', { min: PASSWORD_MIN_LENGTH });
     }
 
+    // Optional recovery address, local registrations only: a federated row's
+    // password belongs to its home, so recovery by email has nothing to reset
+    // here. An empty value means "none".
+    let email: string | null = null;
+    const rawEmail = request.body.email;
+    if (!homeInstance && rawEmail !== undefined && rawEmail !== null && rawEmail !== '') {
+      email = normalizeEmail(rawEmail);
+      if (!email) {
+        return sendError(reply, 400, 'email_invalid');
+      }
+    }
+
     const db = getDb();
 
     // Read both gates from instance_settings.
@@ -187,6 +210,9 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     if (existing) {
       return sendError(reply, 409, 'username_taken');
     }
+    if (email && db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).get()) {
+      return sendError(reply, 409, 'email_taken');
+    }
 
     const userId = generateSnowflake();
     const now = Date.now();
@@ -216,6 +242,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       homeInstance: homeInstance || null,
       homeUserId: (homeInstance && homeUserId && typeof homeUserId === 'string') ? homeUserId : null,
       avatarColor,
+      email,
+      emailVerifiedAt: null,
       createdAt: now,
     };
 
@@ -253,6 +281,12 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const token = signJwt({ userId: user.id, username: user.username });
+
+    if (email) {
+      // Not awaited: the account exists either way, and a slow mail server
+      // must not hold up the sign-up. Failures are logged by the mailer.
+      void sendVerificationEmail(user, email, request.body.language, request.log);
+    }
 
     const response: AuthResponse = {
       token,
@@ -539,5 +573,180 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }).run();
 
     return reply.code(200).send({ token });
+  });
+
+  // --- Email and password recovery (docs/systems/auth.md §5a) ---
+
+  // POST /api/auth/forgot-password — mail a reset link to the account's
+  // confirmed address. The answer is the same 200 whether or not the account
+  // exists, has an address, or was mailed: anything else would let a stranger
+  // test which usernames and addresses are registered here.
+  app.post<{ Body: ForgotPasswordRequest }>('/api/auth/forgot-password', {
+    config: {
+      rateLimit: {
+        max: 5,
+        timeWindow: '15 minutes',
+        keyGenerator: (request: FastifyRequest) => request.ip,
+      },
+    },
+  }, async (request, reply) => {
+    if (!isMailEnabled()) {
+      return sendError(reply, 503, 'password_recovery_unavailable');
+    }
+    const identifier = typeof request.body?.identifier === 'string' ? request.body.identifier.trim() : '';
+    if (identifier.length === 0 || identifier.length > 254) {
+      return sendError(reply, 400, 'username_required');
+    }
+
+    const db = getDb();
+    const asEmail = normalizeEmail(identifier);
+    const user = (asEmail
+      ? db.select().from(schema.users).where(eq(schema.users.email, asEmail)).get()
+      : undefined)
+      ?? db.select().from(schema.users).where(eq(schema.users.username, identifier.toLowerCase())).get();
+
+    if (user && canReceivePasswordReset(user)) {
+      // Not awaited, so the answer takes the same time whether a message is
+      // sent or not. The mailer logs a failure; it never throws.
+      void sendPasswordResetEmail(user, user.email, request.body.language, request.log);
+    }
+
+    return reply.code(200).send({ ok: true });
+  });
+
+  // POST /api/auth/reset-password/check — whether a link is still usable, so
+  // the reset page can say "expired" before the user types a new password.
+  app.post<{ Body: { token?: unknown } }>('/api/auth/reset-password/check', {
+    config: {
+      rateLimit: {
+        max: 30,
+        timeWindow: '1 minute',
+        keyGenerator: (request: FastifyRequest) => request.ip,
+      },
+    },
+  }, async (request, reply) => {
+    const row = findLiveToken(request.body?.token, 'password_reset');
+    return reply.code(200).send({ valid: row !== null });
+  });
+
+  // POST /api/auth/reset-password — set a new password with an emailed token.
+  app.post<{ Body: ResetPasswordRequest }>('/api/auth/reset-password', {
+    config: {
+      rateLimit: {
+        max: 10,
+        timeWindow: '15 minutes',
+        keyGenerator: (request: FastifyRequest) => request.ip,
+      },
+    },
+  }, async (request, reply) => {
+    const { token, newPassword } = request.body ?? ({} as ResetPasswordRequest);
+    if (typeof newPassword !== 'string' || newPassword.length === 0) {
+      return sendError(reply, 400, 'password_required');
+    }
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      return sendError(reply, 400, 'password_too_short', { min: PASSWORD_MIN_LENGTH });
+    }
+
+    const db = getDb();
+    const tokenRow = findLiveToken(token, 'password_reset');
+    if (!tokenRow) {
+      return sendError(reply, 400, 'reset_token_invalid');
+    }
+
+    // bcrypt is async and a better-sqlite3 transaction is not, so the hash is
+    // made first and the token is re-checked and spent inside the transaction.
+    const passwordHash = await hashPassword(newPassword);
+    const now = Date.now();
+
+    const outcome = db.transaction((tx): 'ok' | 'invalid' => {
+      const spent = tx.update(schema.accountEmailTokens)
+        .set({ usedAt: now })
+        .where(and(
+          eq(schema.accountEmailTokens.id, tokenRow.id),
+          isNull(schema.accountEmailTokens.usedAt),
+        ))
+        .run();
+      if (spent.changes !== 1) return 'invalid';
+
+      const user = tx.select().from(schema.users).where(eq(schema.users.id, tokenRow.userId)).get();
+      // The link was sent to an address; it stops working when the account
+      // no longer has that confirmed address, or no longer owns a password here.
+      if (!user || !ownsLocalPassword(user) || user.email !== tokenRow.email || user.emailVerifiedAt === null) {
+        return 'invalid';
+      }
+
+      tx.update(schema.users)
+        .set({ passwordHash, passwordChangedAt: now })
+        .where(eq(schema.users.id, user.id))
+        .run();
+      tx.delete(schema.accountEmailTokens)
+        .where(and(
+          eq(schema.accountEmailTokens.userId, user.id),
+          eq(schema.accountEmailTokens.purpose, 'password_reset'),
+        ))
+        .run();
+      return 'ok';
+    });
+
+    if (outcome !== 'ok') {
+      return sendError(reply, 400, 'reset_token_invalid');
+    }
+
+    // passwordChangedAt already rejects every older JWT; closing the sockets
+    // makes signed-in devices notice now rather than on their next request.
+    connectionManager.forceDisconnectUser(tokenRow.userId);
+    request.log.info({ userId: tokenRow.userId }, 'password reset by email link');
+
+    return reply.code(200).send({ ok: true });
+  });
+
+  // POST /api/auth/verify-email — confirm the address a link was sent to.
+  // Unauthenticated on purpose: the link is often opened in a different
+  // browser from the one signed in. The token is the proof.
+  app.post<{ Body: { token?: unknown } }>('/api/auth/verify-email', {
+    config: {
+      rateLimit: {
+        max: 20,
+        timeWindow: '15 minutes',
+        keyGenerator: (request: FastifyRequest) => request.ip,
+      },
+    },
+  }, async (request, reply) => {
+    const db = getDb();
+    const tokenRow = findLiveToken(request.body?.token, 'email_verification');
+    if (!tokenRow) {
+      return sendError(reply, 400, 'verification_token_invalid');
+    }
+    const now = Date.now();
+
+    const verified = db.transaction((tx) => {
+      const spent = tx.update(schema.accountEmailTokens)
+        .set({ usedAt: now })
+        .where(and(
+          eq(schema.accountEmailTokens.id, tokenRow.id),
+          isNull(schema.accountEmailTokens.usedAt),
+        ))
+        .run();
+      if (spent.changes !== 1) return null;
+
+      const user = tx.select().from(schema.users).where(eq(schema.users.id, tokenRow.userId)).get();
+      // A link for an address the account has since replaced confirms nothing.
+      if (!user || user.isDeleted === 1 || user.email !== tokenRow.email) return null;
+
+      tx.update(schema.users)
+        .set({ emailVerifiedAt: user.emailVerifiedAt ?? now })
+        .where(eq(schema.users.id, user.id))
+        .run();
+      return tx.select().from(schema.users).where(eq(schema.users.id, user.id)).get() ?? null;
+    });
+
+    if (!verified || !verified.email) {
+      return sendError(reply, 400, 'verification_token_invalid');
+    }
+
+    connectionManager.sendToUser(verified.id, { type: 'user_updated', user: sanitizeUser(verified, true) });
+
+    const response: VerifyEmailResponse = { email: verified.email };
+    return reply.code(200).send(response);
   });
 }

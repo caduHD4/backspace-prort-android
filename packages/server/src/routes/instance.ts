@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { getInstanceId } from '../utils/federationEpoch.js';
 import { readDirectoryBrowseEnabled } from '../directory/state.js';
 import type { InstanceInfoResponse } from '@backspace/shared';
+import { isMailEnabled } from '../utils/mailer.js';
 
 export async function instanceRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/instance/info', async (_request, reply) => {
@@ -48,6 +49,7 @@ export async function instanceRoutes(app: FastifyInstance): Promise<void> {
       // falls back to the column default.
       supportCardEnabled: settings?.supportCardEnabled ?? true,
       maxStickerSizeMb,
+      passwordRecoveryAvailable: isMailEnabled(),
     };
 
     return reply.code(200).send(response);

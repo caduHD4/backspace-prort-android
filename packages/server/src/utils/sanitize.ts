@@ -63,6 +63,8 @@ export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = fal
           showActivity: row.showActivity !== 0,
           federationHomeOrphaned: row.federationHomeOrphaned === 1,
           detachedHomeInstance: row.detachedHomeInstance ?? null,
+          email: row.email ?? null,
+          emailVerified: !!row.email && row.emailVerifiedAt !== null,
         }
       : {}),
   };

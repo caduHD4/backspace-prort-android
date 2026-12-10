@@ -110,6 +110,20 @@ export const GROUP_DM_ICON_MIME_PREFIX = 'image/';
  */
 export const PASSWORD_MIN_LENGTH = 8;
 
+/** RFC 5321 caps a forward path at 256 octets including the angle brackets. */
+export const EMAIL_MAX_LENGTH = 254;
+
+/**
+ * Whether a string has the shape of an email address: something@domain.tld,
+ * no spaces, at most `EMAIL_MAX_LENGTH`. Deliberately loose; the confirmation
+ * link is the real test, and a strict pattern refuses valid addresses. The
+ * server (`normalizeEmail`) and the client forms both use it, so the client
+ * never accepts an address the server refuses.
+ */
+export function isPlausibleEmail(value: string): boolean {
+  return value.length > 0 && value.length <= EMAIL_MAX_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(value);
+}
+
 // ─── Space Nickname and Owner Title Constants ────────────────────────────────
 
 /**

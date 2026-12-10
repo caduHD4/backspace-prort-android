@@ -124,6 +124,11 @@ export function LoginPage() {
               className="input-standard w-full py-2.5"
               autoComplete="current-password"
             />
+            {instanceInfo?.passwordRecoveryAvailable && (
+              <Link to="/forgot-password" className="inline-block mt-2 text-xs text-accent-primary hover:underline">
+                {t('auth:login.forgotPassword')}
+              </Link>
+            )}
           </div>
 
           <button data-icon-motion="press"

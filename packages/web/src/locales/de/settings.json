@@ -440,6 +440,24 @@
         "spacesFailed": "Spaces konnten nicht verarbeitet werden",
         "deleteFailed": "Konto konnte nicht gelöscht werden"
       }
+    },
+    "email": {
+      "title": "Wiederherstellungs-E-Mail",
+      "none": "Keine E-Mail-Adresse",
+      "verified": "Bestätigt",
+      "unverified": "Noch nicht bestätigt: Sieh in deinem Posteingang nach dem Link",
+      "add": "E-Mail hinzufügen",
+      "change": "Ändern",
+      "remove": "Entfernen",
+      "resend": "Link erneut senden",
+      "resending": "Wird gesendet…",
+      "addressLabel": "E-Mail-Adresse",
+      "passwordRequired": "Gib dein aktuelles Passwort ein, um deine E-Mail-Adresse zu ändern",
+      "explanation": "Nur du siehst diese Adresse. Sie wird verwendet, um dir einen Link zu senden, wenn du dein Passwort vergisst.",
+      "unavailable": "Diese Instanz kann gerade keine E-Mails senden. Die Adresse kann daher noch nicht bestätigt oder zur Wiederherstellung genutzt werden.",
+      "sentToast": "Wir haben einen Bestätigungslink an {{email}} gesendet.",
+      "savedToast": "E-Mail-Adresse gespeichert.",
+      "removedToast": "E-Mail-Adresse entfernt."
     }
   },
   "privacy": {

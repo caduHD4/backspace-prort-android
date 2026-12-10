@@ -37,6 +37,16 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   account_deletion_blocked_owned_spaces: 'Transfer or delete the spaces you own before deleting your account',
   account_deletion_password_incorrect: 'Password is incorrect',
 
+  email_invalid: 'Enter a valid email address',
+  email_taken: 'This email address is already used by another account',
+  email_not_set: 'This account has no email address',
+  email_already_verified: 'This email address is already confirmed',
+  email_managed_by_home: 'Federated accounts manage their email on their home instance',
+  password_recovery_unavailable: 'Password recovery by email is not available on this instance',
+  reset_token_invalid: 'This reset link is invalid or has expired',
+  verification_token_invalid: 'This confirmation link is invalid or has expired',
+  user_email_unverified: 'This user has no confirmed email address',
+
   cannot_friend_self: 'You cannot add yourself as a friend',
   user_not_found: 'User not found',
   already_friends: 'You are already friends with this user',

@@ -21,6 +21,9 @@ import { cropAnimatedGif, isBannerCrop, type CropBounds } from '../utils/cropAni
 import { config } from '../config.js';
 import { buildFederationHeaders, getOurOrigin, normalizeOriginForCompare, canonicalizeHomeInstance } from '../utils/federationAuth.js';
 import { extractDomain } from './federation.js';
+import { normalizeEmail, ownsLocalPassword, sendVerificationEmail } from '../utils/accountEmail.js';
+import { isMailEnabled } from '../utils/mailer.js';
+import type { UpdateEmailRequest } from '@backspace/shared';
 import path from 'path';
 
 /** The size a cropped animated profile image is kept at; the same limits `resizeProfileImage` applies. */
@@ -128,11 +131,113 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
 
     const newHash = await hashPassword(newPassword);
     db.update(schema.users).set({ passwordHash: newHash, passwordChangedAt: Date.now() }).where(eq(schema.users.id, request.userId)).run();
+    // A reset link requested before this change would undo it; it dies with
+    // the password it was meant to replace.
+    db.delete(schema.accountEmailTokens)
+      .where(and(eq(schema.accountEmailTokens.userId, request.userId), eq(schema.accountEmailTokens.purpose, 'password_reset')))
+      .run();
 
     // Issue fresh JWT
     const token = signJwt({ userId: user.id, username: user.username });
     const response: ChangePasswordResponse = { token };
     return reply.code(200).send(response);
+  });
+
+  // PUT /api/users/@me/email — set, replace or remove the recovery address
+  // (docs/systems/auth.md §5a). A new address starts unconfirmed and gets a
+  // confirmation link; only a confirmed address can receive a reset link.
+  app.put<{ Body: UpdateEmailRequest }>('/api/users/@me/email', {
+    preHandler: authenticate,
+    config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+  }, async (request, reply) => {
+    const db = getDb();
+    const user = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
+    if (!user || user.isDeleted === 1) {
+      return sendError(reply, 404, 'user_not_found');
+    }
+    // A replicated account's password belongs to its home, so an address here
+    // could reset nothing.
+    if (!ownsLocalPassword(user)) {
+      return sendError(reply, 400, 'email_managed_by_home');
+    }
+
+    const body = request.body ?? ({} as UpdateEmailRequest);
+    let email: string | null = null;
+    if (body.email !== null && body.email !== undefined && body.email !== '') {
+      email = normalizeEmail(body.email);
+      if (!email) {
+        return sendError(reply, 400, 'email_invalid');
+      }
+    }
+
+    // Same rule as change-password: the address decides who can take the
+    // account over, so changing it needs the password, not just a session.
+    if (!body.currentPassword || typeof body.currentPassword !== 'string') {
+      return sendError(reply, 400, 'password_required');
+    }
+    if (!(await verifyPassword(body.currentPassword, user.passwordHash))) {
+      return sendError(reply, 403, 'current_password_incorrect');
+    }
+
+    const unchanged = email === user.email;
+    if (!unchanged) {
+      if (email) {
+        const holder = db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).get();
+        if (holder && holder.id !== user.id) {
+          return sendError(reply, 409, 'email_taken');
+        }
+      }
+      try {
+        db.transaction((tx) => {
+          tx.update(schema.users)
+            .set({ email, emailVerifiedAt: null })
+            .where(eq(schema.users.id, user.id))
+            .run();
+          // Every link sent to the previous address is void.
+          tx.delete(schema.accountEmailTokens).where(eq(schema.accountEmailTokens.userId, user.id)).run();
+        });
+      } catch (err) {
+        // The unique index caught a concurrent claim of the same address.
+        if (err instanceof Error && /UNIQUE constraint failed: users\.email/.test(err.message)) {
+          return sendError(reply, 409, 'email_taken');
+        }
+        throw err;
+      }
+    }
+
+    const updated = db.select().from(schema.users).where(eq(schema.users.id, user.id)).get()!;
+    if (updated.email && updated.emailVerifiedAt === null) {
+      void sendVerificationEmail(updated, updated.email, body.language, request.log);
+    }
+
+    const self = sanitizeUser(updated, true);
+    connectionManager.sendToUser(user.id, { type: 'user_updated', user: self });
+    return reply.code(200).send(self);
+  });
+
+  // POST /api/users/@me/email/resend-verification — mail a new confirmation link.
+  app.post<{ Body: { language?: string } | undefined }>('/api/users/@me/email/resend-verification', {
+    preHandler: authenticate,
+    config: { rateLimit: { max: 3, timeWindow: '15 minutes' } },
+  }, async (request, reply) => {
+    if (!isMailEnabled()) {
+      return sendError(reply, 503, 'password_recovery_unavailable');
+    }
+    const user = getDb().select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
+    if (!user || user.isDeleted === 1) {
+      return sendError(reply, 404, 'user_not_found');
+    }
+    if (!user.email) {
+      return sendError(reply, 400, 'email_not_set');
+    }
+    if (user.emailVerifiedAt !== null) {
+      return sendError(reply, 400, 'email_already_verified');
+    }
+    const sent = await sendVerificationEmail(user, user.email, request.body?.language, request.log);
+    if (!sent) {
+      return sendError(reply, 503, 'password_recovery_unavailable');
+    }
+    return reply.code(200).send({ ok: true });
   });
 
   // DELETE /api/users/@me — delete (tombstone) account
@@ -594,8 +699,10 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
 
     // Broadcast user_updated for profile field changes
     if (hasProfileChange) {
-      // Others are never told an 'invisible' choice: they read the live status.
-      const publicEvent = { type: 'user_updated' as const, user: { ...sanitized, status: (updatedUser.status ?? 'offline') as typeof sanitized.status } };
+      // Others get the public projection: never an 'invisible' choice (they
+      // read the live status) and never the owner-only fields (email,
+      // showActivity, detach state) that the self projection carries.
+      const publicEvent = { type: 'user_updated' as const, user: sanitizeUser(updatedUser, false) };
       const selfEvent = { type: 'user_updated' as const, user: sanitized };
       const targetUserIds = collectProfileBroadcastTargetIds(sanitized.id);
       for (const uid of targetUserIds) {
