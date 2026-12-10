@@ -131,6 +131,23 @@ Pinned messages of space text channels (pins.md). Migration `0049_message_pins`.
 
 Indexes: `idx_message_pins_message_id` UNIQUE (messageId), one pin per message and what makes pinning idempotent; `idx_message_pins_channel_pinned` (channelId, pinnedAt) serves the newest-first list. The cascade on the message removes the pin on every deletion path (`DELETE /api/messages/:id`, the WebSocket `message_delete`, channel delete, space delete, account deletion's purge of a user's messages); nothing deletes pins by hand. Foreign keys are on (`db/index.ts`).
 
+### space_audit_log
+Append-only log of a space's moderation and configuration actions (audit-log.md). Migration `0050_space_audit_log`.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | text PK | snowflake; sorts by time |
+| spaceId | text NOT NULL | FK → spaces.id CASCADE |
+| actorId | text | FK → users.id SET NULL; the row id on this instance of whoever acted (a replicated row for a federated person) |
+| action | text NOT NULL | a `SpaceAuditAction` (`shared/src/auditLog.ts`) |
+| targetType | text | `user`, `role`, `channel`, `category`, `message`, `space`, `invite` or null |
+| targetId | text | |
+| targetLabel | text | the target's name at the time, so the entry reads after the target is gone |
+| details | text | JSON object of action-specific fields (`changes`, `reason`, `roleName`, ...) or null |
+| createdAt | integer NOT NULL | ms |
+
+Index: `idx_space_audit_log_space_id` (spaceId, id) serves the newest-first keyset read and the retention prune (newest 10,000 per space, at most 180 days; audit-log.md, "Retention").
+
 ### attachments
 | Column | Type | Default | Notes |
 |--------|------|---------|-------|

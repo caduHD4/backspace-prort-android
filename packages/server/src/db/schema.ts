@@ -184,6 +184,28 @@ export const messagePins = sqliteTable('message_pins', {
   channelIdx: index('idx_message_pins_channel_pinned').on(table.channelId, table.pinnedAt),
 }));
 
+/**
+ * The space audit log (docs/systems/audit-log.md): one append-only row per
+ * moderation or configuration action. `actor_id` is the row id on this
+ * instance of whoever acted (a replicated row for a federated person) and is
+ * nulled when that account is removed. `target_label` snapshots the target's
+ * name so the entry still reads after the target is deleted. `(space_id, id)`
+ * serves the keyset paging: snowflake ids sort by time.
+ */
+export const spaceAuditLog = sqliteTable('space_audit_log', {
+  id: text('id').primaryKey(),
+  spaceId: text('space_id').notNull().references(() => spaces.id, { onDelete: 'cascade' }),
+  actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
+  action: text('action').notNull(),
+  targetType: text('target_type'),
+  targetId: text('target_id'),
+  targetLabel: text('target_label'),
+  details: text('details'),
+  createdAt: integer('created_at').notNull(),
+}, (table) => ({
+  spaceIdIdx: index('idx_space_audit_log_space_id').on(table.spaceId, table.id),
+}));
+
 export const attachments = sqliteTable('attachments', {
   id: text('id').primaryKey(),
   messageId: text('message_id').references(() => messages.id, { onDelete: 'cascade' }),

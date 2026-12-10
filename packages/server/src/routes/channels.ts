@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { eq, and, inArray } from 'drizzle-orm';
+import { recordAudit, auditUserLabelById, changedFields } from '../utils/auditLog.js';
 import { getDb, schema } from '../db/index.js';
 import { authenticate } from '../utils/auth.js';
 import { generateSnowflake } from '../utils/snowflake.js';
@@ -224,6 +225,43 @@ function isStaleOverrideWrite(stored: { allow: string; deny: string } | undefine
   return expected !== undefined && overrideVersion(stored) !== expected;
 }
 
+/** The channel columns a `channel_update` entry reports when they change. */
+const CHANNEL_AUDIT_FIELDS = ['name', 'topic', 'position', 'categoryId', 'voiceBitrateKbps', 'slowmodeSeconds'] as const;
+
+/** The category columns a `category_update` entry reports when they change. */
+const CATEGORY_AUDIT_FIELDS = ['name', 'position'] as const;
+
+/**
+ * Records a permission override set or removed on a channel or a category. The
+ * override's target (a role or a member) is named by its label now, so the
+ * entry still reads after the role is deleted.
+ */
+function recordOverrideAudit(
+  spaceId: string,
+  actorId: string,
+  scope: 'channel' | 'category',
+  scopeId: string,
+  scopeLabel: string,
+  overrideTargetType: string,
+  overrideTargetId: string,
+  removed: boolean,
+): void {
+  if (overrideTargetType !== 'role' && overrideTargetType !== 'member') return;
+  const label = overrideTargetType === 'role'
+    ? getDb().select({ name: schema.roles.name }).from(schema.roles).where(eq(schema.roles.id, overrideTargetId)).get()?.name
+    : auditUserLabelById(overrideTargetId);
+  recordAudit(getDb(), {
+    spaceId, actorId, action: 'channel_overrides_update',
+    targetType: scope, targetId: scopeId, targetLabel: scopeLabel,
+    details: {
+      overrideTargetType,
+      overrideTargetId,
+      ...(label ? { overrideTargetLabel: label } : {}),
+      ...(removed ? { removed: true } : {}),
+    },
+  });
+}
+
 export async function channelRoutes(app: FastifyInstance): Promise<void> {
   // GET /api/spaces/:id/channels - List channels in a space
   app.get<{ Params: { id: string } }>('/api/spaces/:id/channels', {
@@ -335,6 +373,12 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
     if (!channel) {
       return sendError(reply, 500, 'internal_error');
     }
+
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'channel_create',
+      targetType: 'channel', targetId: channelId, targetLabel: channel.name,
+      details: { channelType: channel.type === 'voice' ? 'voice' : 'text' },
+    });
 
     const channelData = rowToChannel(channel);
 
@@ -455,6 +499,15 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 500, 'internal_error');
     }
 
+    const channelChanges = changedFields(channel, updates, CHANNEL_AUDIT_FIELDS);
+    if (channelChanges.length > 0) {
+      recordAudit(getDb(), {
+        spaceId, actorId: request.userId, action: 'channel_update',
+        targetType: 'channel', targetId: id, targetLabel: updated.name,
+        details: { changes: channelChanges },
+      });
+    }
+
     const channelData = rowToChannel(updated);
 
     // If categoryId changed, permissions may have changed due to different category overrides
@@ -534,6 +587,11 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
     // Delete messages in channel (attachments cascade), then channel
     db.delete(schema.messages).where(eq(schema.messages.channelId, id)).run();
     db.delete(schema.channels).where(eq(schema.channels.id, id)).run();
+
+    recordAudit(getDb(), {
+      spaceId, actorId: request.userId, action: 'channel_delete',
+      targetType: 'channel', targetId: id, targetLabel: channel.name,
+    });
 
     // Delete attachment files from disk
     deleteAttachmentFiles(attachmentRows);
@@ -658,6 +716,8 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
       }).run();
     });
 
+    recordOverrideAudit(channel.spaceId, request.userId, 'channel', channel.id, channel.name, targetType, targetId, false);
+
     // Notify all space members of the permission change
     broadcastOverrideChange(channel.spaceId, id);
     checkVoicePermissions(channel.spaceId);
@@ -721,6 +781,10 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
           eq(schema.channelOverrides.targetId, targetId),
         )
       ).run();
+
+      if (existing) {
+        recordOverrideAudit(channel.spaceId, request.userId, 'channel', channel.id, channel.name, targetType, targetId, true);
+      }
 
       // Notify all space members of the permission change
       broadcastOverrideChange(channel.spaceId, id);
@@ -846,6 +910,8 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
       }).run();
     });
 
+    recordOverrideAudit(category.spaceId, request.userId, 'category', category.id, category.name, targetType, targetId, false);
+
     broadcastCategoryOverrideChange(category.spaceId, id);
     checkVoicePermissions(category.spaceId);
 
@@ -908,6 +974,10 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
         )
       ).run();
 
+      if (existing) {
+        recordOverrideAudit(category.spaceId, request.userId, 'category', category.id, category.name, targetType, targetId, true);
+      }
+
       broadcastCategoryOverrideChange(category.spaceId, id);
       checkVoicePermissions(category.spaceId);
 
@@ -964,6 +1034,11 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
     if (!category) {
       return sendError(reply, 500, 'internal_error');
     }
+
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'category_create',
+      targetType: 'category', targetId: categoryId, targetLabel: category.name,
+    });
 
     const categoryData = rowToCategory(category);
     connectionManager.sendToSpace(id, {
@@ -1026,6 +1101,15 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 500, 'internal_error');
     }
 
+    const categoryChanges = changedFields(category, updates, CATEGORY_AUDIT_FIELDS);
+    if (categoryChanges.length > 0) {
+      recordAudit(getDb(), {
+        spaceId: category.spaceId, actorId: request.userId, action: 'category_update',
+        targetType: 'category', targetId: id, targetLabel: updated.name,
+        details: { changes: categoryChanges },
+      });
+    }
+
     const updatedData = { ...rowToCategory(updated), isPrivate: isCategoryPrivate(id, category.spaceId) };
     connectionManager.sendToSpace(category.spaceId, {
       type: 'category_updated',
@@ -1066,6 +1150,11 @@ export async function channelRoutes(app: FastifyInstance): Promise<void> {
       // Delete the category
       tx.delete(schema.channelCategories)
         .where(eq(schema.channelCategories.id, id)).run();
+    });
+
+    recordAudit(getDb(), {
+      spaceId, actorId: request.userId, action: 'category_delete',
+      targetType: 'category', targetId: id, targetLabel: category.name,
     });
 
     // Broadcast category deletion

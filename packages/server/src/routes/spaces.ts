@@ -37,6 +37,13 @@ import { canActOnMember, canManageRoleAt } from '@backspace/shared/src/permissio
 import { moveRoleToPosition, normalizeRolePositions, positionNextTo } from '../db/rolePositions.js';
 import { rowToChannel } from '../utils/channelProjection.js';
 import { memberRolesView, roleView, rolesForViewer, viewerReadsPermissionData } from '../utils/permissionDataView.js';
+import { recordAudit, auditUserLabelById, changedFields } from '../utils/auditLog.js';
+
+/** The space columns a `space_update` entry reports when they change. */
+const SPACE_AUDIT_FIELDS = ['name', 'icon', 'banner', 'avatarColor', 'visibility', 'description', 'directoryListed', 'ownerTitle'] as const;
+
+/** The role columns a `role_update` entry reports when they change. */
+const ROLE_AUDIT_FIELDS = ['name', 'color', 'permissions'] as const;
 
 function rowToSpace(row: typeof schema.spaces.$inferSelect): Space {
   return {
@@ -60,6 +67,23 @@ function rowToSpace(row: typeof schema.spaces.$inferSelect): Space {
  * to any of them on a listed space owes a ping.
  */
 const DIRECTORY_SPACE_FIELDS = ['name', 'description', 'icon', 'banner', 'avatarColor', 'visibility'] as const;
+
+/** Records a role being given to or taken from a member. */
+function recordRoleGrantAudit(
+  actorId: string,
+  spaceId: string,
+  memberId: string,
+  roleId: string,
+  action: 'member_role_add' | 'member_role_remove',
+): void {
+  const role = getDb().select({ name: schema.roles.name }).from(schema.roles)
+    .where(eq(schema.roles.id, roleId)).get();
+  recordAudit(getDb(), {
+    spaceId, actorId, action,
+    targetType: 'user', targetId: memberId, targetLabel: auditUserLabelById(memberId),
+    details: { roleId, roleName: role?.name },
+  });
+}
 
 function generateInviteCode(): string {
   return crypto.randomBytes(4).toString('hex');
@@ -615,6 +639,15 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
 
     db.update(schema.spaces).set(updates).where(eq(schema.spaces.id, id)).run();
 
+    const spaceChanges = changedFields(server, updates, SPACE_AUDIT_FIELDS);
+    if (spaceChanges.length > 0) {
+      recordAudit(getDb(), {
+        spaceId: id, actorId: request.userId, action: 'space_update',
+        targetType: 'space', targetId: id, targetLabel: updates.name ?? server.name,
+        details: { changes: spaceChanges },
+      });
+    }
+
     const listedAfter = (updates.directoryListed ?? server.directoryListed) === 1;
     const listingChanged = updates.directoryListed !== undefined && updates.directoryListed !== server.directoryListed;
     const servedFieldChanged = DIRECTORY_SPACE_FIELDS.some(
@@ -762,6 +795,10 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
 
     const inviteCode = generateInviteCode();
     db.update(schema.spaces).set({ inviteCode }).where(eq(schema.spaces.id, id)).run();
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'invite_create',
+      targetType: 'invite', targetId: inviteCode, targetLabel: inviteCode,
+    });
 
     return reply.code(200).send({ inviteCode });
   });
@@ -941,6 +978,14 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       ))
       .run();
 
+    // A removal by someone else is a kick; leaving on one's own is not logged.
+    if (!isSelf) {
+      recordAudit(getDb(), {
+        spaceId: id, actorId: request.userId, action: 'member_kick',
+        targetType: 'user', targetId: uid, targetLabel: auditUserLabelById(uid),
+      });
+    }
+
     // Clean up any voice restrictions for the removed member
     db.delete(schema.voiceRestrictions).where(
       and(
@@ -1040,6 +1085,11 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     if (!role) {
       return sendError(reply, 500, 'internal_error');
     }
+
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'role_create',
+      targetType: 'role', targetId: roleId, targetLabel: role.name,
+    });
 
     // A new role has no holders yet, so nobody's own access changed.
     announceAccessChange(id, []);
@@ -1168,6 +1218,21 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 404, 'role_not_in_space', { roleId });
     }
 
+    const roleChanges = changedFields(role, updates, ROLE_AUDIT_FIELDS);
+    if (roleChanges.length > 0) {
+      recordAudit(getDb(), {
+        spaceId: id, actorId: request.userId, action: 'role_update',
+        targetType: 'role', targetId: roleId, targetLabel: updated.name,
+        details: { changes: roleChanges },
+      });
+    }
+    if (position !== undefined && position !== (role.position ?? 0)) {
+      recordAudit(getDb(), {
+        spaceId: id, actorId: request.userId, action: 'role_reorder',
+        targetType: 'role', targetId: roleId, targetLabel: updated.name,
+      });
+    }
+
     announceAccessChange(id, membersHoldingRole(id, roleId));
 
     // The actor may have just switched off their own MANAGE_ROLES (a role
@@ -1230,6 +1295,11 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     });
     normalizeRolePositions(getRawDb(), id);
 
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'role_delete',
+      targetType: 'role', targetId: roleId, targetLabel: role.name,
+    });
+
     announceAccessChange(id, holders);
 
     return reply.code(200).send({ success: true });
@@ -1246,11 +1316,15 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     const refusal = checkSingleRoleChange(id, request.userId, uid, roleId, 'add');
     if (refusal) return sendError(reply, refusal.status, refusal.code, refusal.details);
 
-    db.insert(schema.memberRoles).values({
+    const granted = db.insert(schema.memberRoles).values({
       spaceId: id,
       userId: uid,
       roleId,
     }).onConflictDoNothing().run();
+
+    if (granted.changes > 0) {
+      recordRoleGrantAudit(request.userId, id, uid, roleId, 'member_role_add');
+    }
 
     announceAccessChange(id, [uid]);
 
@@ -1267,11 +1341,15 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     const refusal = checkSingleRoleChange(id, request.userId, uid, roleId, 'remove');
     if (refusal) return sendError(reply, refusal.status, refusal.code, refusal.details);
 
-    db.delete(schema.memberRoles).where(and(
+    const revoked = db.delete(schema.memberRoles).where(and(
       eq(schema.memberRoles.spaceId, id),
       eq(schema.memberRoles.userId, uid),
       eq(schema.memberRoles.roleId, roleId)
     )).run();
+
+    if (revoked.changes > 0) {
+      recordRoleGrantAudit(request.userId, id, uid, roleId, 'member_role_remove');
+    }
 
     announceAccessChange(id, [uid]);
 
@@ -1315,6 +1393,11 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     if (!updated) {
       return sendError(reply, 500, 'ownership_transfer_failed');
     }
+
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'space_ownership_transfer',
+      targetType: 'user', targetId: newOwnerId, targetLabel: auditUserLabelById(newOwnerId),
+    });
 
     const spaceData = rowToSpace(updated);
 
@@ -1465,6 +1548,12 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       )).run();
     });
 
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'member_ban',
+      targetType: 'user', targetId, targetLabel: auditUserLabelById(targetId),
+      details: reason?.trim() ? { reason: reason.trim() } : null,
+    });
+
     // Broadcast member_left event so other clients update their member list
     connectionManager.sendToSpace(id, {
       type: 'member_left',
@@ -1501,6 +1590,11 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
     if (result.changes === 0) {
       return sendError(reply, 404, 'ban_not_found');
     }
+
+    recordAudit(getDb(), {
+      spaceId: id, actorId: request.userId, action: 'member_unban',
+      targetType: 'user', targetId: uid, targetLabel: auditUserLabelById(uid),
+    });
 
     return reply.code(200).send({ success: true });
   });

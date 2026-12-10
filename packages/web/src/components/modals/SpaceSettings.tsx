@@ -12,7 +12,7 @@ import { Toggle } from '../ui/Toggle';
 import { api } from '../../api/client';
 import { getApiForOrigin } from '../../utils/crossStoreResolvers';
 import { hasPermissionBit, PermissionBits } from '../../utils/permissions';
-import { OverviewPanel, MembersPanel, RolesPanel, BansPanel, SoundboardPanel, StickerPackPanel, SettingsPanelSuspense } from './lazySettingsPanels';
+import { OverviewPanel, MembersPanel, RolesPanel, BansPanel, AuditLogPanel, SoundboardPanel, StickerPackPanel, SettingsPanelSuspense } from './lazySettingsPanels';
 import { useVisibilityOptions } from './spaceSettingsPanels/spaceOptions';
 import { ListInDirectoryConfirm } from './DirectoryConfirmations';
 import type { SpaceVisibility, JoinRequest, InstanceStreamingLimits } from '@backspace/shared';
@@ -598,9 +598,9 @@ function JoinRequestsSection({ spaceId }: { spaceId: string }) {
   );
 }
 
-type SpaceSettingsTab = 'overview' | 'discovery' | 'members' | 'roles' | 'bans' | 'soundboard' | 'stickers';
+type SpaceSettingsTab = 'overview' | 'discovery' | 'members' | 'roles' | 'bans' | 'auditLog' | 'soundboard' | 'stickers';
 
-const SPACE_SETTINGS_TABS: readonly SpaceSettingsTab[] = ['overview', 'discovery', 'members', 'roles', 'bans', 'soundboard', 'stickers'];
+const SPACE_SETTINGS_TABS: readonly SpaceSettingsTab[] = ['overview', 'discovery', 'members', 'roles', 'bans', 'auditLog', 'soundboard', 'stickers'];
 
 function isSpaceSettingsTab(value: unknown): value is SpaceSettingsTab {
   return typeof value === 'string' && (SPACE_SETTINGS_TABS as readonly string[]).includes(value);
@@ -625,6 +625,7 @@ export function SpaceSettingsModal() {
   const canManageSpace = hasPermissionBit(mySpacePerms, PermissionBits.MANAGE_SPACE);
   const canManageRoles = hasPermissionBit(mySpacePerms, PermissionBits.MANAGE_ROLES);
   const canBanMembers = hasPermissionBit(mySpacePerms, PermissionBits.BAN_MEMBERS);
+  const canViewAuditLog = hasPermissionBit(mySpacePerms, PermissionBits.VIEW_AUDIT_LOG);
   const canManageStickers = hasPermissionBit(mySpacePerms, PermissionBits.CREATE_STICKERS)
     || hasPermissionBit(mySpacePerms, PermissionBits.MANAGE_STICKERS);
 
@@ -643,6 +644,7 @@ export function SpaceSettingsModal() {
       members: true,
       roles: canManageRoles,
       bans: canBanMembers,
+      auditLog: canViewAuditLog,
     };
     const deepLinked = isSpaceSettingsTab(requestedTab) && allowed[requestedTab];
     setTab(deepLinked ? requestedTab : 'overview');
@@ -705,6 +707,9 @@ export function SpaceSettingsModal() {
             {canBanMembers && (
               <button data-icon-motion="press" onClick={() => handleTabClick('bans')} className={tabClass('bans')}>{t('spaces:settings.nav.tabs.bans')}</button>
             )}
+            {canViewAuditLog && (
+              <button data-icon-motion="press" onClick={() => handleTabClick('auditLog')} className={tabClass('auditLog')}>{t('spaces:settings.nav.tabs.auditLog')}</button>
+            )}
           </div>
         </div>
 
@@ -746,6 +751,9 @@ export function SpaceSettingsModal() {
               {canBanMembers && (
                 <button data-icon-motion="press" onClick={() => handleTabClick('bans')} className={tabClass('bans')}>{t('spaces:settings.nav.tabs.bans')}</button>
               )}
+              {canViewAuditLog && (
+                <button data-icon-motion="press" onClick={() => handleTabClick('auditLog')} className={tabClass('auditLog')}>{t('spaces:settings.nav.tabs.auditLog')}</button>
+              )}
             </div>
           </div>
         )}
@@ -775,6 +783,7 @@ export function SpaceSettingsModal() {
                 {tab === 'members' && <MembersPanel spaceId={currentSpaceId} />}
                 {tab === 'roles' && canManageRoles && <RolesPanel spaceId={currentSpaceId} />}
                 {tab === 'bans' && canBanMembers && <BansPanel spaceId={currentSpaceId} />}
+                {tab === 'auditLog' && canViewAuditLog && <AuditLogPanel spaceId={currentSpaceId} />}
               </SettingsPanelSuspense>
             </div>
           </div>

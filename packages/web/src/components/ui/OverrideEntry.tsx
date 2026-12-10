@@ -36,6 +36,7 @@ export function usePermissionNames(): Record<PermissionKey, string> {
     CREATE_INVITE: t('spaces:permissions.names.createInvite'),
     KICK_MEMBERS: t('spaces:permissions.names.kickMembers'),
     BAN_MEMBERS: t('spaces:permissions.names.banMembers'),
+    VIEW_AUDIT_LOG: t('spaces:permissions.names.viewAuditLog'),
     SEND_MESSAGES: t('spaces:permissions.names.sendMessages'),
     MANAGE_MESSAGES: t('spaces:permissions.names.manageMessages'),
     ATTACH_FILES: t('spaces:permissions.names.attachFiles'),

@@ -12,6 +12,7 @@ import { getHierarchyStanding } from '../utils/roleHierarchy.js';
 import { memberRolesView } from '../utils/permissionDataView.js';
 import { connectionManager } from '../ws/handler.js';
 import { checkVoicePermissions } from '../ws/events.js';
+import { auditUserLabel, recordAudit } from '../utils/auditLog.js';
 
 /**
  * Held-bits rule for handing out a role (permissions.md, "Held-bits rule"):
@@ -199,7 +200,13 @@ export function updateSpaceMemberRoutes(app: FastifyInstance): void {
       .where(and(eq(schema.spaceMembers.spaceId, id), eq(schema.spaceMembers.userId, uid))).get();
     if (!member) return sendError(reply, 404, 'member_not_found');
 
+    const rolesBefore = new Set(
+      db.select({ roleId: schema.memberRoles.roleId }).from(schema.memberRoles)
+        .where(and(eq(schema.memberRoles.spaceId, id), eq(schema.memberRoles.userId, uid)))
+        .all().map(r => r.roleId),
+    );
     persistMemberUpdate({ spaceId: id, userId: uid }, write);
+    recordMemberUpdateAudit(id, request.userId, uid, member.nickname, rolesBefore, write);
 
     if (write.roleIds !== undefined) {
       // Recompute the target's permissions in addition to refreshing everyone's member display.
@@ -209,6 +216,49 @@ export function updateSpaceMemberRoutes(app: FastifyInstance): void {
 
     return publishUpdatedMember(id, uid, reply);
   });
+}
+
+/**
+ * One entry per role handed out or taken away, and one for a nickname someone
+ * else changed. A member editing their own nickname is not a moderation action.
+ */
+function recordMemberUpdateAudit(
+  spaceId: string,
+  actorId: string,
+  targetId: string,
+  nicknameBefore: string | null,
+  rolesBefore: ReadonlySet<string>,
+  write: MemberWrite,
+): void {
+  const db = getDb();
+  const target = db.select({ username: schema.users.username, displayName: schema.users.displayName })
+    .from(schema.users).where(eq(schema.users.id, targetId)).get();
+  const targetLabel = auditUserLabel(target);
+  if (write.roleIds !== undefined) {
+    const after = new Set(write.roleIds);
+    const roleNames = new Map(
+      db.select({ id: schema.roles.id, name: schema.roles.name }).from(schema.roles)
+        .where(eq(schema.roles.spaceId, spaceId)).all().map(r => [r.id, r.name] as const),
+    );
+    const changes: { roleId: string; action: 'member_role_add' | 'member_role_remove' }[] = [
+      ...write.roleIds.filter(r => !rolesBefore.has(r)).map(roleId => ({ roleId, action: 'member_role_add' as const })),
+      ...[...rolesBefore].filter(r => !after.has(r)).map(roleId => ({ roleId, action: 'member_role_remove' as const })),
+    ];
+    for (const { roleId, action } of changes) {
+      recordAudit(getDb(), {
+        spaceId, actorId, action,
+        targetType: 'user', targetId, targetLabel,
+        details: { roleId, roleName: roleNames.get(roleId) },
+      });
+    }
+  }
+  if (write.nickname !== undefined && actorId !== targetId && write.nickname !== nicknameBefore) {
+    recordAudit(getDb(), {
+      spaceId, actorId, action: 'member_update',
+      targetType: 'user', targetId, targetLabel,
+      details: { changes: ['nickname'] },
+    });
+  }
 }
 
 function publishUpdatedMember(id: string, uid: string, reply: FastifyReply) {
