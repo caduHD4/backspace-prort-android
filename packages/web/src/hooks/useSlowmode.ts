@@ -19,7 +19,8 @@ export const useSlowmodeCooldownStore = create<SlowmodeCooldownState>((set) => (
   start: (channelId, seconds, now = Date.now()) => set((s) => ({ until: { ...s.until, [channelId]: now + seconds * 1000 } })),
   clear: (channelId) => set((s) => {
     if (!(channelId in s.until)) return s;
-    const { [channelId]: _cleared, ...rest } = s.until;
+    const rest = { ...s.until };
+    delete rest[channelId];
     return { until: rest };
   }),
 }));
