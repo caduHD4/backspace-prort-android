@@ -593,7 +593,8 @@
     "conflict": {
       "message": "<strong>{{combo}}</strong> ist bereits mit <strong>{{action}}</strong> belegt. Überschreiben?",
       "overwrite": "Überschreiben"
-    }
+    },
+    "viewAll": "Alle Tastenkürzel anzeigen"
   },
   "desktop": {
     "title": "Desktop",
@@ -733,5 +734,26 @@
     "gameFallbackOff": "Nichts anzeigen und keinen Ton abspielen",
     "gameHelp": "Spiel- und Monitorerkennung hängen von System und Spiel ab. Bei unbekanntem Spielmonitor verhindert die Ersatzoption dessen Animation. Exklusives Vollbild kann Hinweise über dem Spiel verhindern.",
     "appHelp": "Hinweise in der App holen das Fenster nicht nach vorn. Bei minimiertem Backspace werden sie nicht angezeigt."
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "section": {
+      "navigation": "Navigationsbereich",
+      "voice": "Sprache (anpassbar)",
+      "messages": "Nachrichten und Dialoge"
+    },
+    "action": {
+      "quickSwitcher": "Schnellwechsler öffnen",
+      "shortcutsHelp": "Tastenkürzel anzeigen",
+      "channelPrevious": "Vorheriger Kanal oder DM",
+      "channelNext": "Nächster Kanal oder DM",
+      "unreadPrevious": "Vorheriger ungelesener Kanal oder DM",
+      "unreadNext": "Nächster ungelesener Kanal oder DM",
+      "editLast": "Letzte Nachricht bearbeiten (Nachrichtenfeld leer)",
+      "closePopup": "Dialog, Menü oder Auswahl schließen",
+      "cancelEdit": "Bearbeiten einer Nachricht abbrechen"
+    },
+    "navigationNote": "Kanal-Kürzel funktionieren, solange das Nachrichtenfeld leer ist. Sprachkanäle und eingeklappte Kategorien werden übersprungen.",
+    "voiceNote": "Änderbar unter Einstellungen, Tastenbelegung."
   }
 }

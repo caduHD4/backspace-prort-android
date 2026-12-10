@@ -30,5 +30,26 @@
     "loadMore": "Mehr laden ({{remaining}} verbleibend)",
     "attachments_one": "{{count}} Anhang",
     "attachments_other": "{{count}} Anhänge"
+  },
+  "switcher": {
+    "title": "Schnellwechsler",
+    "placeholder": "Wohin möchtest du?",
+    "inputLabel": "Zu einem Kanal, einer Direktnachricht oder einem Space springen",
+    "listLabel": "Ergebnisse",
+    "empty": "Keine Treffer gefunden",
+    "suggested": "Ungelesen und zuletzt verwendet",
+    "unread": "Ungelesen",
+    "kind": {
+      "text": "Textkanal",
+      "voice": "Sprachkanal",
+      "dm": "Direktnachricht",
+      "space": "Bereich"
+    },
+    "hint": {
+      "navigate": "Navigieren",
+      "open": "Öffnen",
+      "close": "Schließen"
+    },
+    "prefixTip": "Beginne mit # für Kanäle, ! für Sprache, @ für Personen, * für Spaces"
   }
 }

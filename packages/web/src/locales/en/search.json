@@ -30,5 +30,26 @@
     "loadMore": "Load more ({{remaining}} remaining)",
     "attachments_one": "{{count}} attachment",
     "attachments_other": "{{count}} attachments"
+  },
+  "switcher": {
+    "title": "Quick switcher",
+    "placeholder": "Where would you like to go?",
+    "inputLabel": "Jump to a channel, direct message or space",
+    "listLabel": "Results",
+    "empty": "No matches found",
+    "suggested": "Unread and recent",
+    "unread": "Unread",
+    "kind": {
+      "text": "Text channel",
+      "voice": "Voice channel",
+      "dm": "Direct message",
+      "space": "Space"
+    },
+    "hint": {
+      "navigate": "Navigate",
+      "open": "Open",
+      "close": "Close"
+    },
+    "prefixTip": "Start with # for channels, ! for voice, @ for people, * for spaces"
   }
 }

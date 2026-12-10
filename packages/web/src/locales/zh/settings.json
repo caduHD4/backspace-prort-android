@@ -591,7 +591,8 @@
     "conflict": {
       "message": "<strong>{{combo}}</strong> 已绑定至 <strong>{{action}}</strong>。是否覆盖？",
       "overwrite": "覆盖"
-    }
+    },
+    "viewAll": "查看所有快捷键"
   },
   "desktop": {
     "title": "桌面端",
@@ -731,5 +732,26 @@
     "gameFallbackOff": "不显示也不播放声音",
     "gameHelp": "游戏和显示器检测取决于系统与游戏。游戏屏幕未知时，备用选项会避免在该屏幕播放动画。独占全屏游戏可能阻止桌面通知显示。",
     "appHelp": "应用内通知不会将窗口置于前台。Backspace 最小化时不会显示这些通知。"
+  },
+  "shortcuts": {
+    "title": "键盘快捷键",
+    "section": {
+      "navigation": "导航",
+      "voice": "语音（可自定义）",
+      "messages": "消息与对话框"
+    },
+    "action": {
+      "quickSwitcher": "打开快速切换",
+      "shortcutsHelp": "显示键盘快捷键",
+      "channelPrevious": "上一个频道或私信",
+      "channelNext": "下一个频道或私信",
+      "unreadPrevious": "上一个未读频道或私信",
+      "unreadNext": "下一个未读频道或私信",
+      "editLast": "编辑你的上一条消息（输入框为空时）",
+      "closePopup": "关闭对话框、菜单或选择器",
+      "cancelEdit": "取消编辑消息"
+    },
+    "navigationNote": "输入框为空时频道快捷键才会生效，并会跳过语音频道和已折叠的分类。",
+    "voiceNote": "可在“设置”的“快捷键”中修改。"
   }
 }

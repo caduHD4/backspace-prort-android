@@ -27,6 +27,9 @@ import { AddDmMemberModal } from '../modals/AddDmMemberModal';
 import { GroupDmSettings } from '../modals/GroupDmSettings';
 import { UserProfileModal } from '../modals/UserProfileModal';
 import { BookmarksModal } from '../modals/BookmarksModal';
+import { QuickSwitcher } from '../modals/QuickSwitcher';
+import { ShortcutsHelpModal } from '../modals/ShortcutsHelpModal';
+import { useAppShortcuts } from '../../hooks/useAppShortcuts';
 import { ConnectAndJoinModal } from '../modals/ConnectAndJoinModal';
 import { MemberRolesModal } from '../modals/MemberRolesModal';
 import { IncomingCallModal } from '../voice/IncomingCallModal';
@@ -285,6 +288,9 @@ export function AppLayout() {
   // Keybinds handler
   useKeybinds();
 
+  // Fixed app shortcuts: quick switcher, shortcut help, channel navigation
+  useAppShortcuts();
+
   // Deep link handler for Electron (backspace:// protocol)
   useDeepLinkHandler();
 
@@ -442,6 +448,7 @@ export function AppLayout() {
         <GroupDmSettings />
         <UserProfileModal />
         <BookmarksModal />
+        <ShortcutsHelpModal />
         <ConnectAndJoinModal />
         {/* MemberRolesModal is desktop-only: it opens from the profile card's
             Edit Roles, and its two-pane layout has no mobile form. */}
@@ -501,6 +508,8 @@ export function AppLayout() {
       <GroupDmSettings />
       <UserProfileModal />
       <BookmarksModal />
+      <QuickSwitcher />
+      <ShortcutsHelpModal />
       <ConnectAndJoinModal />
       <MemberRolesModal />
       <IncomingCallModal />

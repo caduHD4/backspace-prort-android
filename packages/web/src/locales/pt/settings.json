@@ -595,7 +595,8 @@
     "conflict": {
       "message": "<strong>{{combo}}</strong> já está atribuído a <strong>{{action}}</strong>. Substituir?",
       "overwrite": "Substituir"
-    }
+    },
+    "viewAll": "Ver todos os atalhos"
   },
   "desktop": {
     "title": "Desktop",
@@ -735,5 +736,26 @@
     "gameFallbackOff": "Não mostrar nem tocar som",
     "gameHelp": "A identificação de jogos e monitores depende do sistema e do jogo. Se a tela do jogo for desconhecida, a opção acima evita animá-la. Jogos em tela cheia exclusiva podem impedir avisos sobre o jogo.",
     "appHelp": "Avisos dentro do aplicativo não trazem a janela para frente. Se o Backspace estiver minimizado, eles não são exibidos."
+  },
+  "shortcuts": {
+    "title": "Atalhos de teclado",
+    "section": {
+      "navigation": "Navegação",
+      "voice": "Voz (configurável)",
+      "messages": "Mensagens e diálogos"
+    },
+    "action": {
+      "quickSwitcher": "Abrir a troca rápida",
+      "shortcutsHelp": "Mostrar atalhos de teclado",
+      "channelPrevious": "Canal ou DM anterior",
+      "channelNext": "Próximo canal ou DM",
+      "unreadPrevious": "Canal ou DM não lido anterior",
+      "unreadNext": "Próximo canal ou DM não lido",
+      "editLast": "Editar sua última mensagem (caixa de mensagem vazia)",
+      "closePopup": "Fechar um diálogo, menu ou seletor",
+      "cancelEdit": "Cancelar a edição de uma mensagem"
+    },
+    "navigationNote": "Os atalhos de canal funcionam enquanto a caixa de mensagem está vazia. Eles pulam canais de voz e categorias recolhidas.",
+    "voiceNote": "Altere em Configurações, Atalhos."
   }
 }
