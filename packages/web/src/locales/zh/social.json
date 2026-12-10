@@ -75,6 +75,14 @@
     "roles": "身份组",
     "memberSince": "注册时间",
     "sendMessage": "发送消息",
+    "sendDm": "发送私信",
+    "quickMessage": {
+      "placeholder": "发消息给 @{{name}}",
+      "send": "发送",
+      "openConversation": "打开对话",
+      "sent": "消息已发送",
+      "failed": "无法发送消息：{{reason}}"
+    },
     "editRoles": "编辑身份组",
     "viewFull": "查看完整个人资料",
     "addFriend": "添加好友",

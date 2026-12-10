@@ -65,6 +65,13 @@
   animation-play-state: running;
 }
 
+/* The window is not in front of the user: hold still (platform/decorativeMotion.ts). */
+[data-decor-idle] .af,
+[data-decor-idle] .af::before,
+[data-decor-idle] .af::after {
+  animation-play-state: paused !important;
+}
+
 @keyframes af-spin { to { transform: rotate(360deg); } }
 @keyframes af-spin-rev { to { transform: rotate(-360deg); } }
 @keyframes af-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }

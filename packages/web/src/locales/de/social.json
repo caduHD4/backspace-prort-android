@@ -77,6 +77,14 @@
     "roles": "Rollen",
     "memberSince": "Mitglied seit",
     "sendMessage": "Nachricht senden",
+    "sendDm": "DM senden",
+    "quickMessage": {
+      "placeholder": "Nachricht an @{{name}}",
+      "send": "Senden",
+      "openConversation": "Unterhaltung öffnen",
+      "sent": "Nachricht gesendet",
+      "failed": "Nachricht konnte nicht gesendet werden: {{reason}}"
+    },
     "editRoles": "Rollen bearbeiten",
     "viewFull": "Ganzes Profil ansehen",
     "addFriend": "Freund hinzufügen",

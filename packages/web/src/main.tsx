@@ -1,4 +1,5 @@
 import { installIconClickMotion } from './platform/iconMotion';
+import { installDecorativeMotionPause } from './platform/decorativeMotion';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -14,7 +15,8 @@ import { waitForEmojiShortcodeNames } from './utils/emojiShortcodes';
 const stopInterfaceScale = initializeInterfaceScale();
 const stopTheme = initializeTheme();
 const stopIconMotion = installIconClickMotion();
-if (import.meta.hot) import.meta.hot.dispose(() => { stopIconMotion(); stopInterfaceScale(); stopTheme(); });
+const stopDecorativeMotionPause = installDecorativeMotionPause();
+if (import.meta.hot) import.meta.hot.dispose(() => { stopIconMotion(); stopDecorativeMotionPause(); stopInterfaceScale(); stopTheme(); });
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },

@@ -14,6 +14,10 @@
  *     --tx/--ty travel, --sc end scale.
  *   - Only transform and opacity are animated; no filters anywhere. Glows are
  *     radial gradients in the SVG.
+ *   - Every animation is paused here and moved by avatarFrameClock.ts, which
+ *     seeks them at 30 fps while the frame is on screen, the window is in
+ *     front and (for motion="hover") the avatar or its row is hovered. CSS
+ *     driving these parts at the display rate cost about five times more.
  *   - Under reduced motion every animation is dropped and the base placement
  *     (and each element's opacity attribute) is the still pose.
  */
@@ -366,16 +370,12 @@
 }
 .afa .k-dropout { animation: afa-dropout var(--d) steps(1, end) var(--dl) infinite; }
 
-/* Frames in lists of people: still until the avatar or its row is hovered. */
-.afa[data-motion='hover'],
-.afa[data-motion='hover'] * {
-  animation-play-state: paused !important;
-}
-[data-avatar-row]:hover .afa[data-motion='hover'],
-[data-avatar-row]:hover .afa[data-motion='hover'] *,
-[data-avatar]:hover .afa[data-motion='hover'],
-[data-avatar]:hover .afa[data-motion='hover'] * {
-  animation-play-state: running !important;
+/*
+ * Held still: avatarFrameClock.ts seeks every part (see the header). This
+ * comes after the parts' `animation` shorthands, which reset the play state.
+ */
+.afa [class*='k-'] {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -46,4 +46,16 @@ describe('encoder surface geometry', () => {
     const input = frame(1080); Object.assign(input, { visibleRect: { x: 2, y: 0, width: 1918, height: 1080 } });
     expect(createEncoderFrameNormalizer()(input)).not.toBe(input);
   });
+  it('scales a source-size frame to the requested size on the GPU surface', () => {
+    const input = frame(1440, 2560, 1440);
+    const output = createEncoderFrameNormalizer(() => ({ width: 1280, height: 720 }))(input);
+    expect(output.codedWidth).toBe(1280); expect(output.codedHeight).toBe(720);
+    expect(draw).toHaveBeenCalledWith(input, 0, 0, 1280, 720);
+  });
+  it('follows the height at the frame aspect when only a height is asked, and passes matching frames through', () => {
+    const tall = frame(1080, 1080, 1080);
+    expect(createEncoderFrameNormalizer(() => ({ height: 720 }))(tall).codedWidth).toBe(720);
+    const ready = frame(720, 1280, 720);
+    expect(createEncoderFrameNormalizer(() => ({ width: 1280, height: 720 }))(ready)).toBe(ready);
+  });
 });

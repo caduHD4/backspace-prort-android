@@ -71,7 +71,7 @@ import { installDownloadedUpdate, type InstallableUpdater } from './updateInstal
 import { loadActivitySettings, parseActivitySettingsUpdate, saveActivitySettings } from './activitySettings';
 import { KeybindManager } from './keybindManager';
 import { integrateAppImage } from './appImageIntegration';
-import { deriveStartMinimizedFromArgs, parseExecPathFromDesktopFile, shouldReapplyAppImage } from './autoLaunch';
+import { deriveStartMinimizedFromArgs, parseExecPathFromDesktopFile, shouldApplyDefaultAutoLaunch, shouldReapplyAppImage } from './autoLaunch';
 import {
   loadInstanceUrl,
   saveInstanceUrl,
@@ -277,8 +277,9 @@ interface AutoLaunchSettings {
   startMinimized: boolean;
 }
 
+/** Both on by default: Backspace starts with the computer, in the tray. */
 const DEFAULT_AUTO_LAUNCH: AutoLaunchSettings = {
-  openAtLogin: false,
+  openAtLogin: true,
   startMinimized: true,
 };
 
@@ -348,6 +349,38 @@ function applyLoginItemSettings(openAtLogin: boolean, startMinimized: boolean): 
       opts.args = ['--hidden'];
     }
     app.setLoginItemSettings(opts as Electron.Settings);
+  }
+}
+
+/** The OS has a start-up entry for this app, enabled or not. */
+function osHasAutoLaunchEntry(): boolean {
+  if (process.platform === 'win32') {
+    const osState = app.getLoginItemSettings({ path: process.execPath });
+    return !!osState.launchItems?.some(
+      (item) => item.name === 'Backspace' || item.path?.toLowerCase() === process.execPath.toLowerCase(),
+    );
+  }
+  return app.getLoginItemSettings().openAtLogin;
+}
+
+/**
+ * First run of an installed build: turn on the defaults (start with the
+ * computer, minimized) and save them, so the settings toggles show them on and
+ * the next run leaves the user's choice alone (`shouldApplyDefaultAutoLaunch`).
+ */
+function applyDefaultAutoLaunchOnFirstRun(): void {
+  try {
+    const hasSavedChoice = fs.existsSync(getAutoLaunchSettingsPath());
+    const osHasEntry = !hasSavedChoice && app.isPackaged && !isSandboxed() && osHasAutoLaunchEntry();
+    if (!shouldApplyDefaultAutoLaunch({ packaged: app.isPackaged, sandboxed: isSandboxed(), hasSavedChoice, osHasEntry })) {
+      // An entry the OS already had becomes the saved choice, so this is decided once.
+      if (osHasEntry) saveAutoLaunchSettings({ openAtLogin: true, startMinimized: loadAutoLaunchSettings().startMinimized });
+      return;
+    }
+    applyLoginItemSettings(DEFAULT_AUTO_LAUNCH.openAtLogin, DEFAULT_AUTO_LAUNCH.startMinimized);
+    saveAutoLaunchSettings({ ...DEFAULT_AUTO_LAUNCH });
+  } catch (err) {
+    console.warn('[autoLaunch] could not apply the start-up defaults:', err);
   }
 }
 
@@ -1982,6 +2015,7 @@ if (!gotTheLock) {
     });
 
     registerIpcHandlers();
+    applyDefaultAutoLaunchOnFirstRun();
     // Wire the recovery module's quit callback to the local requestQuit BEFORE
     // createWindow so a synchronous did-fail-load on first load finds a wired
     // Quit handler. requestQuit is a function declaration and is hoisted.

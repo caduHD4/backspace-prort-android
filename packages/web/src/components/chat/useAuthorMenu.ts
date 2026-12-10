@@ -1,4 +1,4 @@
-import { userSocialMenuItems } from '../layout/memberMenu/memberSocialActions';
+import { profileMenuItems, userSocialMenuItems } from '../layout/memberMenu/memberSocialActions';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChannelPokeStore } from '../../stores/channelPokeStore';
@@ -32,8 +32,12 @@ interface Options {
  * The right-click handler of a message author's avatar and name, also run for
  * the menu key or Shift+F10 on the focused name: a menu of what the viewer
  * can do with the author, kept apart from the message menu. The viewer's own
- * message has neither item.
+ * message has none of these items.
  *
+ * - View profile, and under it Send DM (`profileMenuItems`): whenever the
+ *   author is one of the channel's people. Reading a profile or writing to
+ *   the author privately does not depend on writing in this channel. A DM's
+ *   menu has no Send DM: the viewer is already writing to them.
  * - Mention (`@name`): adds a `<@id>` token for the author to the channel's
  *   composer. The id is the message's `userId`, the channel origin's id, which
  *   is the id the mention picker inserts and the sent message's badge
@@ -46,8 +50,8 @@ interface Options {
  *   may edit the author's roles (`memberRolesMenuItems`). Unlike the two
  *   above it does not need `canSend`.
  *
- * With neither item it does nothing, so the right click reaches the message
- * row and opens the message menu.
+ * With no item it does nothing, so the right click reaches the message row
+ * and opens the message menu.
  */
 export function useAuthorMenu({ channelId, authorId, origin, isDm, canSend, isAuthor }: Options) {
   const { t } = useTranslation('chat');
@@ -56,6 +60,17 @@ export function useAuthorMenu({ channelId, authorId, origin, isDm, canSend, isAu
     if (!channelId || isAuthor) return;
     const items: ContextMenuItem[] = [];
     const author = resolveChannelUser(channelId, authorId);
+    const point = menuPositionFor(event);
+    if (author) {
+      items.push(...profileMenuItems({
+        user: author.user, origin, placement: 'right',
+        // The card opens where the menu did.
+        anchor: { top: point.y, bottom: point.y, left: point.x, right: point.x, width: 0, height: 0 },
+        member: author.member ? { spaceId: author.member.spaceId, userId: author.member.userId } : undefined,
+        // In a DM the viewer is already writing to the author.
+        self: false, dm: !isDm,
+      }));
+    }
     if (canSend && author) {
       items.push(...userSocialMenuItems(author.user, origin));
       items.push({
@@ -82,6 +97,6 @@ export function useAuthorMenu({ channelId, authorId, origin, isDm, canSend, isAu
     if (items.length === 0) return;
     event.preventDefault();
     event.stopPropagation();
-    useContextMenuStore.getState().open(menuPositionFor(event), items);
+    useContextMenuStore.getState().open(point, items);
   };
 }

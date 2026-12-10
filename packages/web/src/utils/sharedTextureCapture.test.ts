@@ -4,6 +4,9 @@ import { openSharedTextureCaptureTrack } from './sharedTextureCapture';
 class Frame {
   timestamp = 1000;
   close = vi.fn();
+  constructor(_source?: unknown, init?: { timestamp?: number }) {
+    if (init?.timestamp !== undefined) this.timestamp = init.timestamp;
+  }
 }
 const write = vi.fn(() => Promise.resolve());
 const abort = vi.fn(() => Promise.resolve());
@@ -83,5 +86,38 @@ describe('shared texture capture', () => {
     const error = () => window.dispatchEvent(new MessageEvent('message', { source: window, data: { type: 'backspace:shared-texture-error', id: 'capture' } }));
     error(); error(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
     expect(fallback).toHaveBeenCalledOnce(); expect(stopNativeScreenCapture).toHaveBeenCalledOnce();
+  });
+  it('goes back to the shared-texture path after a failure instead of staying on the fallback', async () => {
+    await open();
+    await Promise.resolve(); await Promise.resolve();
+    write.mockClear();
+    // The display switched mode; no ffmpeg on this machine, so no fallback either.
+    startSharedTextureCapture.mockResolvedValue({ id: 'resumed', transport: 'shared-texture' });
+    window.dispatchEvent(new MessageEvent('message', { source: window, data: { type: 'backspace:shared-texture-error', id: 'capture' } }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fallback).toHaveBeenCalledOnce();
+    expect(startSharedTextureCapture).toHaveBeenCalledTimes(2);
+    // The reopened session's clock restarted below what was already written.
+    const early = new Frame(); early.timestamp = 10;
+    deliver(early, 'resumed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(write).toHaveBeenCalledOnce();
+    const written = (write.mock.calls[0] as unknown as [Frame])[0];
+    expect(written.timestamp).toBeGreaterThan(1000);
+    // Back on the fast path: later frames are written as usual.
+    await vi.advanceTimersByTimeAsync(10);
+    deliver(new Frame(), 'resumed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+  it('closes a resume attempt that delivers nothing and tries again later', async () => {
+    await open();
+    await Promise.resolve(); await Promise.resolve();
+    startSharedTextureCapture.mockResolvedValue({ id: 'silent', transport: 'shared-texture' });
+    window.dispatchEvent(new MessageEvent('message', { source: window, data: { type: 'backspace:shared-texture-error', id: 'capture' } }));
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(stopNativeScreenCapture).toHaveBeenCalledWith('silent');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(startSharedTextureCapture.mock.calls.length).toBeGreaterThanOrEqual(3);
   });
 });

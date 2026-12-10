@@ -514,7 +514,7 @@ export function MainContent() {
             </div>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center gap-8 relative">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(var(--accent-primary)/0.12)_0%,transparent_70%)] animate-gradient-pulse pointer-events-none" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(var(--accent-primary)/0.12)_0%,transparent_70%)] opacity-[0.85] pointer-events-none" />
             <div className="text-center relative z-10">
               <h2 className="text-[28px] font-bold text-txt-primary mb-3">{channel.name}</h2>
               <p className="text-txt-tertiary text-ui-message">{t('spaces:main.voice.empty')}</p>

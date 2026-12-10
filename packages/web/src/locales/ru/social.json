@@ -81,6 +81,14 @@
     "roles": "Роли",
     "memberSince": "Участник с",
     "sendMessage": "Написать сообщение",
+    "sendDm": "Написать в ЛС",
+    "quickMessage": {
+      "placeholder": "Сообщение для @{{name}}",
+      "send": "Отправить",
+      "openConversation": "Открыть беседу",
+      "sent": "Сообщение отправлено",
+      "failed": "Не удалось отправить сообщение: {{reason}}"
+    },
     "editRoles": "Изменить роли",
     "viewFull": "Открыть полный профиль",
     "addFriend": "Добавить в друзья",

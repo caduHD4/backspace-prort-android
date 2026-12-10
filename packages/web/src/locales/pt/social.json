@@ -79,6 +79,14 @@
     "roles": "Cargos",
     "memberSince": "Membro desde",
     "sendMessage": "Enviar mensagem",
+    "sendDm": "Enviar DM",
+    "quickMessage": {
+      "placeholder": "Mensagem para @{{name}}",
+      "send": "Enviar",
+      "openConversation": "Abrir conversa",
+      "sent": "Mensagem enviada",
+      "failed": "Não foi possível enviar a mensagem: {{reason}}"
+    },
     "editRoles": "Editar cargos",
     "viewFull": "Ver perfil completo",
     "addFriend": "Adicionar amigo",

@@ -77,6 +77,14 @@
     "roles": "Roles",
     "memberSince": "Member Since",
     "sendMessage": "Send Message",
+    "sendDm": "Send DM",
+    "quickMessage": {
+      "placeholder": "Message @{{name}}",
+      "send": "Send",
+      "openConversation": "Open conversation",
+      "sent": "Message sent",
+      "failed": "Couldn't send the message: {{reason}}"
+    },
     "editRoles": "Edit Roles",
     "viewFull": "View Full Profile",
     "addFriend": "Add Friend",

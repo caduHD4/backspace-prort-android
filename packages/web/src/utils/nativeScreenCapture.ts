@@ -372,7 +372,7 @@ async function openEncodedNativeScreenCaptureTrack(
       metrics.captureEncoder = response.headers.get('x-backspace-capture-encoder') ?? 'unknown';
       const codec = response.headers.get('x-backspace-codec') ?? 'avc1.42E01E';
 
-      const normalizeFrame = createEncoderFrameNormalizer();
+      const normalizeFrame = createEncoderFrameNormalizer(() => ({ width: runOptions.width, height: runOptions.height }));
       const sessionDecoder = new VideoDecoder({
         output: (frame) => {
           if (generation !== runGeneration || stopped) { frame.close(); return; }

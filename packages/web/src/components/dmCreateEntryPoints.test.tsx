@@ -154,10 +154,10 @@ beforeEach(() => {
 });
 
 describe('a DM created from each UI entry point lands in the conversation\'s one row', () => {
-  it('the profile popout\'s Send Message', async () => {
+  it('the profile popout\'s Open conversation', async () => {
     renderAt(<UserProfilePopout user={bobOnHome} origin="" onClose={() => {}} anchor={{ top: 0, left: 0, right: 40, bottom: 40, width: 40, height: 40 }} />);
 
-    await userEvent.click(screen.getByText('Send Message'));
+    await userEvent.click(screen.getByText('Open conversation'));
 
     await waitFor(() => expect(currentPath).toBe('/channels/@me/dm-bob-home'));
     expect(rowIds()).toEqual(['dm-bob-home']);

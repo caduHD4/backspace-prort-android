@@ -7,13 +7,14 @@ import type { User } from '@backspace/shared';
 // The popout reaches into the space store (origin routing), the API client and
 // the federated-mutuals loader. None of that is under test here — stub it so the
 // test exercises the card's own click and placement behaviour.
+const spaceState = vi.hoisted(() => ({ upsertDmCopy: vi.fn(), findExistingDmForUser: vi.fn() }));
 vi.mock('../../stores/spaceStore', () => ({
   useSpaceStore: Object.assign(
-    (selector: (s: Record<string, unknown>) => unknown) =>
-      selector({ upsertDmCopy: vi.fn(), findExistingDmForUser: vi.fn() }),
-    { getState: () => ({ upsertDmCopy: vi.fn(), findExistingDmForUser: vi.fn() }) },
+    (selector: (s: Record<string, unknown>) => unknown) => selector(spaceState),
+    { getState: () => spaceState },
   ),
   getApiForOrigin: () => ({ uploads: { url: (k: string) => `/uploads/${k}` } }),
+  getChannelOrigin: () => '',
 }));
 // authStore imports voiceStore, which imports AudioManager and with it an
 // AudioWorklet module jsdom cannot evaluate.
@@ -34,7 +35,7 @@ vi.mock('../../utils/crossStoreResolvers', async (importOriginal) => {
 // Keep the real HttpError class: describeError narrows on it when a request fails.
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
-  api: { dm: { create: vi.fn() } },
+  api: { dm: { create: vi.fn(), sendMessage: vi.fn() } },
 }));
 vi.mock('../../utils/mutuals', () => ({
   loadFederatedMutuals: vi.fn().mockResolvedValue({ mutualFriends: [], mutualSpaces: [] }),
@@ -134,7 +135,7 @@ describe('UserProfilePopout', () => {
     expect(container.textContent).toContain('@ada');
   });
 
-  it('tells the user why Send Message failed, and stays open', async () => {
+  it('tells the user why opening the conversation failed, and stays open', async () => {
     vi.mocked(api.dm.create).mockRejectedValueOnce(new HttpError(404, 'User not found', null, 'user_not_found'));
     const addToast = vi.fn();
     useUIStore.setState({ addToast });
@@ -145,13 +146,48 @@ describe('UserProfilePopout', () => {
       </MemoryRouter>,
     );
 
-    await userEvent.click(screen.getByText('Send Message'));
+    await userEvent.click(screen.getByText('Open conversation'));
 
     await waitFor(() => expect(addToast).toHaveBeenCalledWith('Could not open the conversation: No user with that name was found.', 'warning'));
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("offers no Send Message on the user's own card (#325)", () => {
+  it('sends a DM from the card without leaving it', async () => {
+    spaceState.findExistingDmForUser.mockReturnValueOnce({ dm: { id: 'dm-row' } });
+    vi.mocked(api.dm.sendMessage).mockResolvedValueOnce({} as Awaited<ReturnType<typeof api.dm.sendMessage>>);
+    const onClose = vi.fn();
+    render(
+      <MemoryRouter>
+        <UserProfilePopout user={makeUser()} origin="" onClose={onClose} anchor={anchorAt(300, 200)} />
+      </MemoryRouter>,
+    );
+
+    await userEvent.type(screen.getByRole('textbox', { name: /^Message @/ }), '  oi!  {Enter}');
+
+    await waitFor(() => expect(api.dm.sendMessage).toHaveBeenCalledWith('dm-row', { content: 'oi!' }));
+    expect(await screen.findByText('Message sent')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^Message @/ })).toHaveValue('');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft and says why when the DM cannot be sent', async () => {
+    spaceState.findExistingDmForUser.mockReturnValueOnce({ dm: { id: 'dm-row' } });
+    vi.mocked(api.dm.sendMessage).mockRejectedValueOnce(new HttpError(404, 'User not found', null, 'user_not_found'));
+    const addToast = vi.fn();
+    useUIStore.setState({ addToast });
+    render(
+      <MemoryRouter>
+        <UserProfilePopout user={makeUser()} origin="" onClose={() => {}} anchor={anchorAt(300, 200)} />
+      </MemoryRouter>,
+    );
+
+    await userEvent.type(screen.getByRole('textbox', { name: /^Message @/ }), 'oi{Enter}');
+
+    await waitFor(() => expect(addToast).toHaveBeenCalledWith("Couldn't send the message: No user with that name was found.", 'warning'));
+    expect(screen.getByRole('textbox', { name: /^Message @/ })).toHaveValue('oi');
+  });
+
+  it("offers no message field on the user's own card (#325)", () => {
     useAuthStore.setState({ user: makeUser(), myRowIds: new Map() });
     try {
       render(
@@ -159,13 +195,14 @@ describe('UserProfilePopout', () => {
           <UserProfilePopout user={makeUser()} origin="" onClose={() => {}} anchor={anchorAt(300, 200)} />
         </MemoryRouter>,
       );
-      expect(screen.queryByText('Send Message')).toBeNull();
+      expect(screen.queryByText('Open conversation')).toBeNull();
+      expect(screen.queryByRole('textbox', { name: /^Message @/ })).toBeNull();
     } finally {
       useAuthStore.setState({ user: null });
     }
   });
 
-  it("offers Send Message on the card of another instance's user whose id equals the user's", () => {
+  it("offers the message field on the card of another instance's user whose id equals the user's", () => {
     useAuthStore.setState({ user: makeUser(), myRowIds: new Map() });
     try {
       render(
@@ -173,7 +210,7 @@ describe('UserProfilePopout', () => {
           <UserProfilePopout user={makeUser()} origin="https://orbit.example" onClose={() => {}} anchor={anchorAt(300, 200)} />
         </MemoryRouter>,
       );
-      expect(screen.getByText('Send Message')).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /^Message @/ })).toBeInTheDocument();
     } finally {
       useAuthStore.setState({ user: null });
     }

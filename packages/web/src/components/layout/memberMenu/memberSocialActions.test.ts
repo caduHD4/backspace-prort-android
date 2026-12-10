@@ -5,7 +5,7 @@ import { openDirectMessage } from '../../../utils/openDirectMessage';
 import { useAuthStore } from '../../../stores/authStore';
 import { useSocialStore } from '../../../stores/socialStore';
 import { useUIStore } from '../../../stores/uiStore';
-import { friendshipMenuItems, sendMemberMessage } from './memberSocialActions';
+import { friendshipMenuItems, profileMenuItems, sendMemberMessage } from './memberSocialActions';
 
 vi.mock('../../../utils/openDirectMessage', () => ({ openDirectMessage: vi.fn() }));
 vi.mock('../../../audio/AudioManager', () => ({ AudioManager: { getInstance: vi.fn().mockReturnValue({ setOutputDevice: vi.fn(), setVolume: vi.fn() }) } }));
@@ -88,5 +88,32 @@ describe('member social actions', () => {
     const navigate = vi.fn();
     await expect(sendMemberMessage(target, '', navigate)).rejects.toThrow('DM rejected');
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('profile menu items', () => {
+  const anchor = { top: 1, bottom: 1, left: 2, right: 2, width: 0, height: 0 };
+
+  it('puts Send DM right under View profile', () => {
+    expect(profileMenuItems({ user: target, origin: '', anchor, self: false, navigate: vi.fn(), t }).map((item) => item.label))
+      .toEqual(['View profile', 'Send DM']);
+  });
+
+  it('offers no Send DM to the viewer, a deleted account, or inside a DM', () => {
+    const keys = (options: Partial<Parameters<typeof profileMenuItems>[0]>) =>
+      profileMenuItems({ user: target, origin: '', anchor, self: false, navigate: vi.fn(), t, ...options }).map((item) => item.key);
+    expect(keys({ self: true })).toEqual(['profile']);
+    expect(keys({ dmUser: { ...target, isDeleted: true } })).toEqual(['profile']);
+    expect(keys({ dm: false })).toEqual(['profile']);
+  });
+
+  it('opens the DM with the row the origin issued, not the card view', async () => {
+    const row = { ...target, id: 'row-id' };
+    vi.mocked(openDirectMessage).mockResolvedValue('dm-row');
+    const navigate = vi.fn();
+    const items = profileMenuItems({ user: { ...target, id: 'view-id' }, dmUser: row, origin: 'https://host.test', anchor, self: false, navigate, t });
+    items[1]!.onClick();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/channels/@me/dm-row'));
+    expect(openDirectMessage).toHaveBeenCalledWith(row, 'https://host.test');
   });
 });

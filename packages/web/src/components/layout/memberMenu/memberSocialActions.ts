@@ -9,11 +9,13 @@ import type { User } from '@backspace/shared';
 import type { TFunction } from 'i18next';
 import { useAuthStore } from '../../../stores/authStore';
 import { useSocialStore } from '../../../stores/socialStore';
-import { useUIStore } from '../../../stores/uiStore';
+import { useUIStore, type ProfileMemberContext } from '../../../stores/uiStore';
+import type { AnchorRect, Placement } from '../../../hooks/useFloatingPosition';
 import type { ContextMenuAction } from '../../../stores/contextMenuStore';
 import { getFriendshipStatus } from '../../../utils/friendshipStatus';
 import { friendRequestTarget } from '../../../utils/friendRequestTarget';
 import { describeError } from '../../../i18n/errors';
+import { appNavigate } from '../../../utils/appNavigation';
 
 export async function runMemberAction(action: () => Promise<unknown>): Promise<void> {
   try { await action(); }
@@ -24,6 +26,45 @@ export async function sendMemberMessage(user: User, origin: string, navigate: (p
   const channelId = await openDirectMessage(user, origin);
   useUIStore.getState().setShowDms(true);
   navigate('/channels/@me/' + channelId);
+}
+
+/**
+ * "View profile" and, right under it, "Send DM": the head of every menu
+ * opened on a person in a space (member list, voice channel rows, call tiles,
+ * a message author). The DM item is left out for the viewer themselves.
+ * `origin` is the instance that issued the rows. `user` is what the profile
+ * card shows (it may be the canonical view); `dmUser` is the row `origin`
+ * issued, which `openDirectMessage` resolves the person from (defaults to
+ * `user` when they are the same row).
+ */
+export function profileMenuItems(options: {
+  user: User;
+  dmUser?: User;
+  origin: string;
+  anchor: AnchorRect;
+  placement?: Placement;
+  member?: ProfileMemberContext;
+  self: boolean;
+  /** Offer Send DM (default). Off where the viewer is already in a DM with them. */
+  dm?: boolean;
+  /** Defaults to the app router's (`utils/appNavigation`). */
+  navigate?: (path: string) => void;
+  t?: TFunction<readonly ['spaces', 'social', 'common']>;
+}): ContextMenuAction[] {
+  const { user, origin, anchor, placement = 'right', member, self, navigate = appNavigate } = options;
+  const t = options.t ?? i18n.getFixedT(null, ['spaces', 'social', 'common']);
+  const items: ContextMenuAction[] = [{
+    type: 'action', key: 'profile', label: t('spaces:members.menu.profile'),
+    onClick: () => useUIStore.getState().openUserProfile(user, origin, anchor, placement, member),
+  }];
+  const dmUser = options.dmUser ?? user;
+  if (options.dm !== false && !self && !dmUser.isDeleted) {
+    items.push({
+      type: 'action', key: 'message', label: t('social:profile.sendDm'),
+      onClick: () => { void runMemberAction(() => sendMemberMessage(dmUser, origin, navigate)); },
+    });
+  }
+  return items;
 }
 
 export function friendshipMenuItems(user: Pick<User, 'id' | 'username' | 'homeInstance' | 'homeUserId' | 'isDeleted'>, origin: string, t: TFunction<readonly ['spaces', 'social', 'common']> = i18n.getFixedT(null, ['spaces', 'social', 'common'])): ContextMenuAction[] {

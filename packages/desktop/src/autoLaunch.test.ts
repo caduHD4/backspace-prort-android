@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   deriveStartMinimizedFromArgs,
   parseExecPathFromDesktopFile,
+  shouldApplyDefaultAutoLaunch,
   shouldReapplyAppImage,
 } from './autoLaunch';
 
@@ -74,5 +75,18 @@ describe('shouldReapplyAppImage', () => {
   it('returns false when there is no current AppImage env (not in AppImage runtime)', () => {
     expect(shouldReapplyAppImage(null, '/anything')).toBe(false);
     expect(shouldReapplyAppImage(null, null)).toBe(false);
+  });
+});
+
+describe('shouldApplyDefaultAutoLaunch', () => {
+  const base = { packaged: true, sandboxed: false, hasSavedChoice: false, osHasEntry: false };
+  it('switches the defaults on for the first run of an installed build', () => {
+    expect(shouldApplyDefaultAutoLaunch(base)).toBe(true);
+  });
+  it('leaves a saved choice, an existing OS entry, dev runs and sandboxes alone', () => {
+    expect(shouldApplyDefaultAutoLaunch({ ...base, hasSavedChoice: true })).toBe(false);
+    expect(shouldApplyDefaultAutoLaunch({ ...base, osHasEntry: true })).toBe(false);
+    expect(shouldApplyDefaultAutoLaunch({ ...base, packaged: false })).toBe(false);
+    expect(shouldApplyDefaultAutoLaunch({ ...base, sandboxed: true })).toBe(false);
   });
 });

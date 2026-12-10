@@ -1,4 +1,4 @@
-import { userSocialMenuItems } from '../layout/memberMenu/memberSocialActions';
+import { profileMenuItems, userSocialMenuItems } from '../layout/memberMenu/memberSocialActions';
 import React, { useCallback, useMemo } from 'react';
 import { useVoiceStore, type VoiceChannelElapsed } from '../../stores/voiceStore';
 import { getChannelOrigin, useSpaceStore } from '../../stores/spaceStore';
@@ -119,10 +119,10 @@ export function VoiceChannel({ channelId, channelName, onClick, locked, canManag
       e.stopPropagation();
 
       const anchor = e.currentTarget.getBoundingClientRect();
-      const items: ContextMenuItem[] = user ? [{
-        key: 'profile', type: 'action', label: t('spaces:members.menu.profile'),
-        onClick: () => useUIStore.getState().openUserProfile(user, getChannelOrigin(channelId), anchor, 'right', spaceId ? { spaceId, userId } : undefined),
-      }] : [];
+      const items: ContextMenuItem[] = user ? profileMenuItems({
+        user, origin: getChannelOrigin(channelId), anchor, placement: 'right',
+        member: spaceId ? { spaceId, userId } : undefined, self: false,
+      }) : [];
       if (user) items.push(...userSocialMenuItems(user, getChannelOrigin(channelId)));
       if (spaceId) items.push(...memberRolesMenuItems(spaceId, userId));
       // Build moderation items

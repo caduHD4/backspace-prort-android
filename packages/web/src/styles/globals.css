@@ -916,15 +916,6 @@
   animation: typingFadeIn 0.15s ease-out;
 }
 
-@keyframes gradientPulse {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
-}
-
-.animate-gradient-pulse {
-  animation: gradientPulse 4s ease-in-out infinite;
-}
-
 /* ── Skeleton Loading ── */
 @keyframes shimmer {
   0% { background-position: -400px 0; }

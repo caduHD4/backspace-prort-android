@@ -146,12 +146,14 @@ Settings stored in `{userData}/auto-launch.json`:
 
 ```typescript
 interface AutoLaunchSettings {
-  openAtLogin: boolean;   // default: false; disk cache, NOT source of truth
+  openAtLogin: boolean;   // default: true; disk cache, NOT source of truth
   startMinimized: boolean; // default: true; disk cache; OS-authoritative on Windows
 }
 ```
 
 ### Source of Truth
+
+**Defaults: both on.** On the first run of an installed build (`app.isPackaged`, not sandboxed) with no `auto-launch.json` and no start-up entry in the OS (`shouldApplyDefaultAutoLaunch` in `autoLaunch.ts`), `applyDefaultAutoLaunchOnFirstRun()` registers the app to open at login minimized (`--hidden`) and writes the file. That happens once: any saved choice, and any OS entry the user already has, even one disabled in Task Manager or the desktop's start-up settings, is left alone (an existing entry is written to the file so the question is settled). Development runs never register themselves, since that would register the bare Electron binary.
 
 The OS is the source of truth for `openAtLogin` on all platforms. Disk is used only to recover values Electron does not expose:
 - **Windows:** OS-authoritative for `openAtLogin` (via `executableWillLaunchAtLogin`, which honours Task Manager's `StartupApproved\Run` disable). For `startMinimized`: derived from `launchItems[].args` when an entry exists; falls back to the disk cache when no entry exists, so the user's preference survives an off/on cycle.

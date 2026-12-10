@@ -7,6 +7,7 @@ import type { User } from '@backspace/shared';
 import { Avatar } from '../ui/Avatar';
 import { Username } from '../ui/Username';
 import { ProfileAboutMe } from './ProfileAboutMe';
+import { ProfileQuickMessage } from './ProfileQuickMessage';
 import { useSpaceStore } from '../../stores/spaceStore';
 import { api } from '../../api/client';
 import { useSelfIdentity } from '../../stores/authStore';
@@ -251,14 +252,9 @@ export function UserProfilePopout({ user: propUser, origin, onClose, anchor, pla
           )}
         </div>
 
-        {/* Actions. Nobody sends themselves a message. */}
-        {!isYou && (
-          <button data-icon-motion="send"
-            onClick={handleSendMessage}
-            className="w-full mt-3 py-2 rounded-lg text-ui-label font-medium text-txt-primary bg-wash/[0.06] hover:bg-wash/[0.10] border border-wash/[0.08] transition-colors"
-          >
-            {t('social:profile.sendMessage')}
-          </button>
+        {/* Actions. A message goes straight from the card; nobody sends themselves one. */}
+        {!isYou && !user.isDeleted && (
+          <ProfileQuickMessage user={user} origin={origin} name={displayName} onOpenConversation={() => void handleSendMessage()} />
         )}
         {canEditRoles && (
           <button data-icon-motion="press"

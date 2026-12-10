@@ -50,3 +50,23 @@ export function shouldReapplyAppImage(
   if (!recordedExecPath) return false;
   return currentAppImagePath !== recordedExecPath;
 }
+
+/**
+ * Whether this launch should switch on the default start-up behaviour (open
+ * at login, minimized to the tray). Only once, on the first run of an
+ * installed build that has no saved choice yet:
+ *
+ * - a development or sandboxed (Flatpak, Snap) run never registers itself:
+ *   the one would register the bare Electron binary, the other cannot;
+ * - a saved choice (`auto-launch.json`) is the user's, whatever it says;
+ * - an entry the OS already has, even one the user disabled in Task Manager
+ *   or the desktop's start-up settings, is their decision too.
+ */
+export function shouldApplyDefaultAutoLaunch(state: {
+  packaged: boolean;
+  sandboxed: boolean;
+  hasSavedChoice: boolean;
+  osHasEntry: boolean;
+}): boolean {
+  return state.packaged && !state.sandboxed && !state.hasSavedChoice && !state.osHasEntry;
+}

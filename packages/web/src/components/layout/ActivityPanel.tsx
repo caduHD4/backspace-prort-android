@@ -1,5 +1,5 @@
 import { FriendsVoiceCard } from './FriendsVoiceCard';
-import { userSocialMenuItems, runMemberAction, sendMemberMessage } from './memberMenu/memberSocialActions';
+import { profileMenuItems, userSocialMenuItems } from './memberMenu/memberSocialActions';
 import { useContextMenuStore } from '../../stores/contextMenuStore';
 import { useNavigate } from 'react-router-dom';
 import React, { useEffect, useMemo } from 'react';
@@ -171,8 +171,7 @@ export function ActivityPanel() {
                 const anchor = e.currentTarget.getBoundingClientRect();
                 const user = { ...friend, isAdmin: false, replicatedInstances: [] };
                 useContextMenuStore.getState().open({ x: e.clientX, y: e.clientY }, [
-                  { type: 'action', key: 'profile', label: t('spaces:members.menu.profile'), onClick: () => openUserProfile(user, friend._instanceOrigin, anchor, 'left') },
-                  { type: 'action', key: 'message', label: t('social:profile.sendMessage'), onClick: () => { void runMemberAction(() => sendMemberMessage(user, friend._instanceOrigin, navigate)); } },
+                  ...profileMenuItems({ user, origin: friend._instanceOrigin, anchor, placement: 'left', self: false, navigate }),
                   ...userSocialMenuItems(user, friend._instanceOrigin),
                 ]);
               }} className="shrink-0 rounded-full hover:opacity-80">

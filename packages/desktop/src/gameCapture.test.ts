@@ -19,7 +19,11 @@ describe('DXGI game capture command', () => {
     const args = buildGameCaptureArgs(request, 'h264_nvenc');
     expect(args.slice(args.indexOf('-i') + 1, args.indexOf('-i') + 2)[0])
       .toContain('ddagrab=output_idx=0:draw_mouse=0:framerate=60');
-    expect(args).toContain('hwdownload,format=bgra,scale=1280:720,format=nv12');
+    // NVENC encodes ddagrab's GPU frames at source size; the renderer scales.
+    expect(args).toContain('format=d3d11');
+    expect(args.join(' ')).not.toContain('hwdownload');
+    // 1920x1080 is 2.25x the pixels of 1280x720: the local stream's bitrate follows.
+    expect(args).toContain('9000k');
     expect(args).toContain('h264_metadata=aud=insert');
     expect(args.at(-2)).toBe('h264');
   });

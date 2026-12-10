@@ -1,4 +1,4 @@
-import { userSocialMenuItems } from '../layout/memberMenu/memberSocialActions';
+import { profileMenuItems, userSocialMenuItems } from '../layout/memberMenu/memberSocialActions';
 import { useSoundboardPlaybackStore } from '../../stores/soundboardPlaybackStore';
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -87,7 +87,15 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
       // A space call: the person's roles in that space, when it is the one on screen.
       const callSpaceId = channelId ? useSpaceStore.getState().channelToSpaceMap.get(channelId) : undefined;
       const roleItems = callSpaceId ? memberRolesMenuItems(callSpaceId, targetUserId) : [];
-      const items: ContextMenuItem[] = [...modItems, ...(user ? userSocialMenuItems(user, userOrigin) : []), ...roleItems];
+      const profileItems = user ? profileMenuItems({
+        user, origin: userOrigin, anchor: e.currentTarget.getBoundingClientRect(), placement: 'right',
+        member: callSpaceId ? { spaceId: callSpaceId, userId: targetUserId } : undefined, self: false,
+      }) : [];
+      const items: ContextMenuItem[] = [
+        ...profileItems,
+        ...(profileItems.length && modItems.length ? [{ key: 'profile-sep', type: 'separator' } as const] : []),
+        ...modItems, ...(user ? userSocialMenuItems(user, userOrigin) : []), ...roleItems,
+      ];
 
       // Separator after mod items
       if (modItems.length > 0) {
@@ -156,6 +164,7 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
   return (
     <div
       data-context-menu
+      data-avatar-row=""
       className={`relative bg-surface-base rounded-xl overflow-hidden flex items-center justify-center group transition-all duration-200 ${
         isSoundboardPlaying
           ? 'ring-[3px] ring-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
@@ -188,6 +197,10 @@ export function VoiceUser({ tile, large }: VoiceUserProps) {
               user={user ?? undefined}
               origin={userOrigin}
               animate={isSpeaking}
+              // A call grid can hold many framed people, and an animated frame
+              // is repainted on the main thread every frame: frames move only
+              // while the tile is hovered (`data-avatar-row` below).
+              frameMotion="hover"
             />
             <div
               aria-hidden="true"

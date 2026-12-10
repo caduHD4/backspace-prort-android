@@ -13,9 +13,10 @@
  * SVG groups, no filters, no script. Glows are radial gradients. Gradient ids
  * are namespaced with useId() so any number of instances can share a page.
  */
-import { useId, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { AvatarFrame } from '@backspace/shared';
 import './avatarFrameArt.css';
+import { registerFrameArt } from './avatarFrameClock';
 
 export const ART_FRAMES = [
   'angel', 'demon', 'thunder', 'storm', 'phoenix',
@@ -2253,8 +2254,14 @@ export function AvatarFrameArt({ frame, motion = 'always' }: { frame: ArtFrame; 
     url: (name) => `url(#${uid}-${name})`,
   };
   const Scene = ART[frame];
+  const svgRef = useRef<SVGSVGElement>(null);
+  // The parts are paused in CSS; the frame clock moves them (avatarFrameClock.ts).
+  useEffect(() => {
+    const svg = svgRef.current;
+    return svg ? registerFrameArt(svg, motion) : undefined;
+  }, [frame, motion]);
   return (
-    <svg className="afa" data-frame={frame} data-motion={motion} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <svg ref={svgRef} className="afa" data-frame={frame} data-motion={motion} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
       <Scene {...ids} />
     </svg>
   );

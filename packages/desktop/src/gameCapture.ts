@@ -76,7 +76,18 @@ export function buildGameCaptureArgs(request: GameCaptureRequest, encoder: Encod
     ? Math.min(4320, Math.floor(request.height! / 2) * 2) : 0;
   const sourceWidth = request.crop?.width ?? request.sourceWidth;
   const sourceHeight = request.crop?.height ?? request.sourceHeight;
-  const resize = !!width && !!height && (width !== sourceWidth || height !== sourceHeight);
+  // NVENC takes ddagrab's D3D11 frames as they are. Resizing here meant
+  // `hwdownload` + `scale` on the CPU: every display frame copied out of the
+  // GPU, scaled and converted in software (about one core at 60 fps, against
+  // 3% without it, measured 1440p -> 720p). This stream only travels to the
+  // renderer over a local pipe, which scales the decoded frame on the GPU
+  // (`createEncoderFrameNormalizer`), so with NVENC it stays at source size and
+  // its bitrate grows with the pixel count instead. The other encoders take
+  // system-memory frames anyway, so they keep scaling here.
+  const resize = encoder !== 'h264_nvenc' && !!width && !!height && (width !== sourceWidth || height !== sourceHeight);
+  const pixelRatio = encoder === 'h264_nvenc' && width && height && sourceWidth && sourceHeight
+    ? Math.max(1, (sourceWidth * sourceHeight) / (width * height)) : 1;
+  const transportBitrate = Math.min(50_000, Math.round(bitrate * pixelRatio));
   const encoderArgs = encoder === 'h264_nvenc'
     ? ['-c:v', encoder, '-preset', 'p1', '-tune', 'ull', '-zerolatency', '1', '-bf', '0', '-rc-lookahead', '0', '-rc', 'cbr']
     : encoder === 'h264_qsv' ? ['-c:v', encoder, '-preset', 'veryfast']
@@ -85,11 +96,11 @@ export function buildGameCaptureArgs(request: GameCaptureRequest, encoder: Encod
   return [
     '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', captureSource(request),
     '-vf', encoder === 'h264_nvenc'
-      ? (resize ? `hwdownload,format=bgra,scale=${width}:${height},format=nv12` : 'format=d3d11')
+      ? 'format=d3d11'
       : `hwdownload,format=bgra${resize ? `,scale=${width}:${height}` : ''}`,
     '-an', ...encoderArgs, '-profile:v', 'baseline',
     ...(encoder === 'h264_nvenc' ? [] : ['-pix_fmt', 'yuv420p']),
-    '-b:v', `${bitrate}k`, '-maxrate', `${bitrate}k`, '-bufsize', `${bitrate}k`,
+    '-b:v', `${transportBitrate}k`, '-maxrate', `${transportBitrate}k`, '-bufsize', `${transportBitrate}k`,
     '-g', String(Math.max(1, Math.round(fps / 2))), '-flush_packets', '1',
     '-bsf:v', 'h264_metadata=aud=insert', '-f', 'h264', 'pipe:1',
   ];

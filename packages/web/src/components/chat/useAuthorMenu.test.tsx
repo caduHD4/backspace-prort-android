@@ -75,14 +75,14 @@ describe('the author menu', () => {
     const event = rightClick(space);
     expect(event.preventDefault).toHaveBeenCalled();
     expect(event.stopPropagation).toHaveBeenCalled();
-    expect(openedItems().map((i) => i.key)).toEqual(['mention-author', 'poke-author']);
+    expect(openedItems().map((i) => i.key)).toEqual(['profile', 'message', 'mention-author', 'poke-author']);
     expect(action('mention-author').label).toBe('@Tee');
   });
 
-  it('offers Mention alone in a DM, by account name', () => {
+  it('offers the profile and Mention in a DM, by account name, without Send DM', () => {
     useChannelPokeStore.getState().setHost(HOST, true);
     rightClick(inDm);
-    expect(openedItems().map((i) => i.key)).toEqual(['mention-author']);
+    expect(openedItems().map((i) => i.key)).toEqual(['profile', 'mention-author']);
     expect(action('mention-author').label).toBe('@Target');
   });
 
@@ -94,15 +94,14 @@ describe('the author menu', () => {
     expect(useComposerStore.getState().get(dm.id).draftText).toBe('');
   });
 
-  it('leaves the right click to the message menu where the viewer cannot write', () => {
+  it('offers only the profile and Send DM where the viewer cannot write', () => {
     useChannelPokeStore.getState().setHost(HOST, true);
     // No SEND_MESSAGES, a message still sending, or a DM whose partner is gone.
-    for (const options of [{ ...space, canSend: false }, { ...inDm, canSend: false }]) {
-      const event = rightClick(options);
-      expect(event.preventDefault).not.toHaveBeenCalled();
-      expect(event.stopPropagation).not.toHaveBeenCalled();
-    }
-    expect(mocks.open).not.toHaveBeenCalled();
+    rightClick({ ...space, canSend: false });
+    expect(openedItems().map((i) => i.key)).toEqual(['profile', 'message']);
+    mocks.open.mockClear();
+    rightClick({ ...inDm, canSend: false });
+    expect(openedItems().map((i) => i.key)).toEqual(['profile']);
   });
 
   it("offers neither Mention nor Poke on the viewer's own message and leaves it to the message menu", () => {

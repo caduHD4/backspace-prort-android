@@ -10,6 +10,7 @@ import { ScreenShareSetup } from './components/voice/ScreenShareSetup';
 import { useAuthStore } from './stores/authStore';
 import { isElectron } from './platform/platform';
 import { SakuraPetals } from './components/ui/SakuraPetals';
+import { AppNavigationBridge } from './utils/appNavigation';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((s) => s.token);
@@ -57,6 +58,7 @@ export function App() {
           style={{ height: 'var(--titlebar-inset)', borderBottomWidth: 'calc(1px / var(--interface-scale))' }} />
       )}
       <div className={showTitleBar ? 'flex-1 min-h-0' : 'contents'}>
+        <AppNavigationBridge />
         <SwAutoUpdate />
         <TelemetryAsk />
         <SakuraPetals />

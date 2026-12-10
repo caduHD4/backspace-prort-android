@@ -9,7 +9,7 @@ import { PermissionBits, hasPermissionBit } from '../../../utils/permissions';
 import { viewerCanActOn } from '../../../utils/roleHierarchy';
 import type { MemberTarget } from './memberRoleActions';
 import { memberRolesMenuItems } from './memberRolesMenu';
-import { userSocialMenuItems, runMemberAction, sendMemberMessage } from './memberSocialActions';
+import { profileMenuItems, userSocialMenuItems } from './memberSocialActions';
 import { MemberNicknameDialog } from './MemberNicknameDialog';
 import { MemberRemovalDialog } from './MemberRemovalDialog';
 import { spaceMemberName, userDisplayName } from '../../../utils/identity';
@@ -69,15 +69,10 @@ export function useMemberContextMenu(space: TaggedSpace | undefined) {
     });
     const user = member.user;
     const items: ContextMenuItem[] = [
-      {
-        type: 'action', key: 'profile', label: t('spaces:members.menu.profile'), onClick: () => {
-          useUIStore.getState().openUserProfile(canonical, target.origin, anchor, 'left', { spaceId: member.spaceId, userId: member.userId });
-        }
-      },
-      {
-        type: 'action', key: 'message', label: t('social:profile.sendMessage'), hidden: allowed.self,
-        onClick: () => { void runMemberAction(() => sendMemberMessage(user, target.origin, navigate)); }
-      },
+      ...profileMenuItems({
+        user: canonical, dmUser: user, origin: target.origin, anchor, placement: 'left',
+        member: { spaceId: member.spaceId, userId: member.userId }, self: allowed.self, navigate, t,
+      }),
       ...(allowed.self ? [] : userSocialMenuItems(user, target.origin)),
       { type: 'separator', key: 'member-separator' },
       {

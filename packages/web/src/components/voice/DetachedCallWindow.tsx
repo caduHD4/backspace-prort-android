@@ -1,4 +1,5 @@
 import { installIconClickMotion } from '../../platform/iconMotion';
+import { installDecorativeMotionPause } from '../../platform/decorativeMotion';
 import { Tooltip } from '../ui/Tooltip';
 import { DmCallStatus } from './DmCallStatus';
 import { useEffect, useRef, useState } from 'react';
@@ -66,6 +67,9 @@ export function DetachedCallWindow() {
   }, [open]);
   useEffect(() => {
     if (open && callWindow && !callWindow.closed) return installIconClickMotion(callWindow.document);
+  }, [open]);
+  useEffect(() => {
+    if (open && callWindow && !callWindow.closed) return installDecorativeMotionPause(callWindow.document);
   }, [open]);
   const toggleFullscreen = () => {
     const doc = callWindow?.document;
