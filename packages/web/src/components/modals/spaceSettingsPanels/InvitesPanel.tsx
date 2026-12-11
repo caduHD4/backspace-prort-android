@@ -48,9 +48,12 @@ function InviteRowView({ invite, origin, revoking, onRevoke, creator }: InviteRo
   const expiry = invite.expiresAt === null
     ? t('spaces:invites.neverExpires')
     : t('spaces:invites.expires', { when: f.formatRelativeTime(invite.expiresAt) });
-  const by = creator
-    ? creator.displayName ?? parseFederatedUsername(creator.username).baseName
-    : t('spaces:invites.unknownCreator');
+  // A link carried over from before invite links had creators, or one whose
+  // creator's account is gone, names no one rather than "unknown".
+  const by = creator ? creator.displayName ?? parseFederatedUsername(creator.username).baseName : null;
+  const details = [by === null ? null : t('spaces:invites.createdBy', { name: by }), uses, expiry]
+    .filter((part): part is string => part !== null)
+    .join(' · ');
 
   const copy = async (): Promise<void> => {
     try {
@@ -65,13 +68,22 @@ function InviteRowView({ invite, origin, revoking, onRevoke, creator }: InviteRo
   return (
     <div className="flex items-center justify-between gap-2 p-2 rounded hover:bg-interactive-hover transition-colors" data-testid={`invite-row-${invite.code}`}>
       <div className="flex items-center gap-2 min-w-0">
-        <Avatar
-          src={creator?.avatar ?? null}
-          name={by}
-          size={32}
-          userId={creator ? creator.homeUserId ?? creator.id : invite.code}
-          avatarColor={creator?.avatarColor ?? null}
-        />
+        {creator && by !== null ? (
+          <Avatar
+            src={creator.avatar ?? null}
+            name={by}
+            size={32}
+            userId={creator.homeUserId ?? creator.id}
+            avatarColor={creator.avatarColor ?? null}
+          />
+        ) : (
+          <div className="w-8 h-8 rounded-full bg-surface-input flex items-center justify-center flex-shrink-0 text-txt-tertiary" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+          </div>
+        )}
         <div className="min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-sm font-mono text-txt-primary truncate">{invite.code}</span>
@@ -80,7 +92,7 @@ function InviteRowView({ invite, origin, revoking, onRevoke, creator }: InviteRo
             )}
           </div>
           <div className="text-ui-caption text-txt-tertiary truncate">
-            {t('spaces:invites.createdBy', { name: by })} · {uses} · {expiry}
+            {details}
           </div>
         </div>
       </div>

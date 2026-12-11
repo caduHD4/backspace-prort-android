@@ -511,7 +511,6 @@
     "empty": "Nenhum link de convite ativo",
     "listHeading": "Links ativos ({{total}})",
     "createdBy": "Criado por {{name}}",
-    "unknownCreator": "desconhecido",
     "uses": "Usos: {{uses}}",
     "usesOf": "Usos: {{uses}} / {{max}}",
     "expires": "Expira {{when}}",

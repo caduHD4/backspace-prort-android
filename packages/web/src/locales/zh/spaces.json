@@ -505,7 +505,6 @@
     "empty": "没有有效的邀请链接",
     "listHeading": "有效链接（{{total}}）",
     "createdBy": "由 {{name}} 创建",
-    "unknownCreator": "未知",
     "uses": "已使用：{{uses}}",
     "usesOf": "已使用：{{uses}} / {{max}}",
     "expires": "{{when}}过期",

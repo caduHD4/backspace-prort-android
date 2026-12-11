@@ -508,7 +508,6 @@
     "empty": "No active invite links",
     "listHeading": "Active links ({{total}})",
     "createdBy": "Created by {{name}}",
-    "unknownCreator": "unknown",
     "uses": "Uses: {{uses}}",
     "usesOf": "Uses: {{uses}} / {{max}}",
     "expires": "Expires {{when}}",

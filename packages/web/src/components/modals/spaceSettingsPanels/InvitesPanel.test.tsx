@@ -104,7 +104,7 @@ describe('InvitesPanel', () => {
 
     const fallback = screen.getByTestId('invite-row-Default001');
     expect(within(fallback).getByText('Default')).toBeInTheDocument();
-    expect(within(fallback).getByText(/Created by unknown/)).toBeInTheDocument();
+    expect(within(fallback).queryByText(/Created by/)).not.toBeInTheDocument();
     expect(within(fallback).getByText(/Uses: 7 · Never expires/)).toBeInTheDocument();
     expect(screen.getByText('Active links (2)')).toBeInTheDocument();
     expect(mockListInvites).toHaveBeenCalledWith('space-1');
