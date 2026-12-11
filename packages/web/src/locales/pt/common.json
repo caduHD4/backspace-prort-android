@@ -132,6 +132,7 @@
     "labelWithBuild": "Código-fonte (AGPL) · {{build}}",
     "title": "Ver o código-fonte da versão que esta instância está executando (AGPL-3.0)"
   },
+  "desktopAppVersion": "App desktop v{{version}}",
   "devices": {
     "newAudioInput": "{{label}} detectado. Escolha-o nas configurações de voz para trocar.",
     "unnamedAudioInput": "Novo dispositivo de áudio"

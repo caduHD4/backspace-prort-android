@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal } from '../ui/Modal';
 import { Avatar } from '../ui/Avatar';
 import { SourceCodeLink } from '../ui/SourceCodeLink';
+import { DesktopAppVersion } from '../ui/DesktopAppVersion';
 import { api } from '../../api/client';
 import type { InstanceInfoResponse } from '@backspace/shared';
 import { useUIStore } from '../../stores/uiStore';
@@ -297,6 +298,7 @@ export function UserSettingsModal() {
                 <SourceCodeLink sourceCodeUrl={instanceInfo.sourceCodeUrl} version={instanceInfo.version} commit={instanceInfo.commit} />
               </div>
             )}
+            <DesktopAppVersion className="px-3 pt-1 pl-[30px] shrink-0" />
           </div>
         </div>
 

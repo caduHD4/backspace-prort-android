@@ -132,6 +132,7 @@
     "labelWithBuild": "源代码 (AGPL) · {{build}}",
     "title": "查看此实例运行版本的源代码 (AGPL-3.0)"
   },
+  "desktopAppVersion": "桌面应用 v{{version}}",
   "devices": {
     "newAudioInput": "检测到 {{label}}。可在语音设置中选择切换。",
     "unnamedAudioInput": "新的音频设备"

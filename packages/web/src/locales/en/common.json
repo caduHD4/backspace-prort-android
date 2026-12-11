@@ -132,6 +132,7 @@
     "labelWithBuild": "Source code (AGPL) · {{build}}",
     "title": "View the source code of the version this instance is running (AGPL-3.0)"
   },
+  "desktopAppVersion": "Desktop app v{{version}}",
   "devices": {
     "newAudioInput": "{{label}} detected. Choose it in Voice settings to switch.",
     "unnamedAudioInput": "New audio device"
