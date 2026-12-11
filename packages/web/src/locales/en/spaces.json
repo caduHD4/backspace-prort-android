@@ -152,6 +152,18 @@
       "invalidTarget": "Invalid target",
       "unreachable": "Couldn't reach your instance",
       "serverError": "Couldn't send (server error)"
+    },
+    "settings": {
+      "toggle": "Link settings",
+      "expireAfter": "Expire after",
+      "maxUses": "Max number of uses",
+      "never": "Never",
+      "noLimit": "No limit",
+      "generate": "Generate new link",
+      "summaryExpires": "Expires {{when}}",
+      "summaryNeverExpires": "Never expires",
+      "summaryMaxUses": "Max uses: {{max}}",
+      "summaryNoLimit": "No use limit"
     }
   },
   "join": {
@@ -286,7 +298,8 @@
         "overview": "Overview",
         "discovery": "Discovery",
         "roles": "Roles",
-        "bans": "Bans"
+        "bans": "Bans",
+        "invites": "Invites"
       }
     },
     "discardChanges": "Discard",
@@ -395,6 +408,22 @@
     "unban": "Unban",
     "loadFailed": "Failed to load bans",
     "unbanFailed": "Failed to unban user"
+  },
+  "invites": {
+    "title": "Invites",
+    "description": "Active invite links to this space. Revoking a link stops it from admitting anyone; people who already joined stay.",
+    "loading": "Loading invites...",
+    "empty": "No active invite links",
+    "listHeading": "Active links ({{total}})",
+    "createdBy": "Created by {{name}}",
+    "unknownCreator": "unknown",
+    "uses": "Uses: {{uses}}",
+    "usesOf": "Uses: {{uses}} / {{max}}",
+    "expires": "Expires {{when}}",
+    "neverExpires": "Never expires",
+    "defaultBadge": "Default",
+    "revoke": "Revoke",
+    "revoking": "Revoking..."
   },
   "roles": {
     "title": "Roles",

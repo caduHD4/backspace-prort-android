@@ -63,11 +63,30 @@ Adds `detached_home_instance`, `detached_home_user_id` and their index. The data
 | avatarColor | text | | Hex color |
 | ownerId | text NOT NULL | | FK → users.id |
 | ownerTitle | text | | The owner title: the heading over the owner's group in the member list, set by the owner alone (migration `0030_space_owner_title`). Null shows the translated default ("Owner"). Stored as `normalizeOwnerTitle` returns it. Cleared when ownership is transferred. See [spaces.md](spaces.md), "Owner title". |
-| inviteCode | text UNIQUE | | |
+| inviteCode | text UNIQUE | | The space's default invite link: a pointer to a `space_invites` row that never expires and has no use limit. Set at creation and by the legacy `POST /api/spaces/:id/invite`; cleared when that link is revoked. It does not decide whether a code admits anyone; `space_invites` does. |
 | visibility | text | `'private'` | public/request/private |
 | description | text | | |
 | directoryListed | integer NOT NULL | 0 | The owner asked for this space to be listed in the space directory. Refused on a private space (`400 directory_private_space`) and cleared in the same write when a listed space goes private. Served on `GET /api/directory/spaces` only while `instance_settings.directoryEnabled` and `discoveryEnabled` are both 1. See [directory.md](directory.md). |
 | createdAt | integer NOT NULL | | |
+
+### space_invites
+A space's invite links (migration `space_invites`). This table alone decides whether a code admits anyone. Status is derived on read: revoked if `revokedAt` is set, expired if `expiresAt <= now`, used up if `maxUses` is set and `uses >= maxUses`, else usable (`spaceInviteUnusable` in `utils/spaceInvites.ts`).
+| Column | Type | Default | Notes |
+|--------|------|---------|-------|
+| code | text PK | | 10 characters `[A-Za-z0-9]` from `crypto.randomInt`; codes carried over from `spaces.invite_code` keep their 8-hex form |
+| spaceId | text NOT NULL | | FK → spaces.id CASCADE |
+| creatorId | text | | FK → users.id SET NULL. Null for links the migration carried over |
+| createdAt | integer NOT NULL | | epoch ms |
+| expiresAt | integer | | epoch ms; null never expires |
+| maxUses | integer | | null is unlimited |
+| uses | integer NOT NULL | 0 | Joins admitted. Incremented by a conditional `UPDATE ... WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now) AND (max_uses IS NULL OR uses < max_uses)` in the transaction that inserts the membership |
+| revokedAt | integer | | epoch ms |
+
+**Index:** `idx_space_invites_space_id` on `(spaceId)`.
+
+**Migration.** The migration that creates the table copies every non-null `spaces.invite_code` into it (`creatorId` null, `createdAt` the space's, no limits), so links handed out before keep working.
+
+**Sweep.** Each `POST /api/spaces/:id/invites` deletes that space's links revoked or expired more than 30 days ago, and used-up links created more than 30 days ago (`sweepFinishedSpaceInvites`). Such a code then answers `invite_not_found`.
 
 ### space_members
 PK: (spaceId, userId)

@@ -110,6 +110,8 @@ describe('createFormatters', () => {
     expect(en.formatSpan(90)).toBe('90 seconds');
     expect(en.formatSpan(1800)).toBe('30 minutes');
     expect(en.formatSpan(21600)).toBe('6 hours');
+    expect(en.formatSpan(86400)).toBe('1 day');
+    expect(en.formatSpan(604800)).toBe('7 days');
     expect(createFormatters(() => 'ru').formatSpan(120)).toBe('2 минуты');
     expect(createFormatters(() => 'de').formatSpan(3600)).toBe('1 Stunde');
   });

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { describeError } from '../../i18n/errors';
+import { HttpError } from '../../api/client';
 import { isAlreadyMemberError, isJoinRequestPendingError, isNotRequestableError, JoinRequestRequiredError } from '../../utils/joinErrors';
 import { sendInviteJoinRequest, type InviteRequestOutcome } from '../../utils/inviteJoinRequest';
 import { Avatar } from '../ui/Avatar';
@@ -14,7 +15,16 @@ type LiveState =
   | { kind: 'loading' }
   /** `visibility` is absent when the space's instance predates it in the preview. */
   | { kind: 'confirmed'; memberCount: number; visibility?: SpaceVisibility }
-  | { kind: 'revoked' };
+  /** `reason` says why the code admits no one, when its instance said so. */
+  | { kind: 'revoked'; reason: 'expired' | 'usedUp' | null };
+
+/** Why the preview refused the code: expired or used up, else unknown (revoked, deleted, unreachable). */
+function refusalReason(err: unknown): 'expired' | 'usedUp' | null {
+  if (!(err instanceof HttpError)) return null;
+  if (err.code === 'invite_expired') return 'expired';
+  if (err.code === 'invite_max_uses') return 'usedUp';
+  return null;
+}
 
 interface Props {
   payload: SpaceInviteSystemPayload;
@@ -45,12 +55,12 @@ export function SpaceInviteCard({ payload, senderName }: Props) {
       (preview) => {
         if (cancelled) return;
         if (preview.spaceId !== payload.spaceId) {
-          setLive({ kind: 'revoked' });
+          setLive({ kind: 'revoked', reason: null });
         } else {
           setLive({ kind: 'confirmed', memberCount: preview.memberCount, visibility: preview.visibility });
         }
       },
-      () => { if (!cancelled) setLive({ kind: 'revoked' }); },
+      (err: unknown) => { if (!cancelled) setLive({ kind: 'revoked', reason: refusalReason(err) }); },
     );
     return () => { cancelled = true; };
   }, [payload.inviteCode, payload.spaceId, payload.spaceInstanceOrigin]);
@@ -170,7 +180,11 @@ export function SpaceInviteCard({ payload, senderName }: Props) {
         </div>
         {isRevoked ? (
           <span className="glass-pill px-3 py-1 text-ui-caption text-txt-tertiary">
-            {t('chat:invite.revoked')}
+            {live.kind === 'revoked' && live.reason === 'expired'
+              ? t('chat:invite.expired')
+              : live.kind === 'revoked' && live.reason === 'usedUp'
+                ? t('chat:invite.usedUp')
+                : t('chat:invite.revoked')}
           </span>
         ) : requestOutcome ? (
           <span role="status" className="glass-pill px-3 py-1 text-ui-caption text-accent-mint flex-shrink-0">

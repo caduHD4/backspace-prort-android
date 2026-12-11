@@ -151,6 +151,18 @@
       "invalidTarget": "目标无效",
       "unreachable": "无法连接到您的实例",
       "serverError": "无法发送（服务器错误）"
+    },
+    "settings": {
+      "toggle": "链接设置",
+      "expireAfter": "有效期",
+      "maxUses": "最大使用次数",
+      "never": "永不过期",
+      "noLimit": "不限次数",
+      "generate": "生成新链接",
+      "summaryExpires": "{{when}}过期",
+      "summaryNeverExpires": "永不过期",
+      "summaryMaxUses": "最多使用 {{max}} 次",
+      "summaryNoLimit": "不限使用次数"
     }
   },
   "join": {
@@ -283,7 +295,8 @@
         "overview": "概览",
         "discovery": "发现",
         "roles": "身份组",
-        "bans": "封禁名单"
+        "bans": "封禁名单",
+        "invites": "邀请"
       }
     },
     "discardChanges": "放弃修改",
@@ -392,6 +405,22 @@
     "unban": "解除封禁",
     "loadFailed": "加载封禁名单失败",
     "unbanFailed": "解除用户封禁失败"
+  },
+  "invites": {
+    "title": "邀请",
+    "description": "此空间当前有效的邀请链接。撤销链接后，它将不再允许任何人加入；已加入的人不受影响。",
+    "loading": "正在加载邀请...",
+    "empty": "没有有效的邀请链接",
+    "listHeading": "有效链接（{{total}}）",
+    "createdBy": "由 {{name}} 创建",
+    "unknownCreator": "未知",
+    "uses": "已使用：{{uses}}",
+    "usesOf": "已使用：{{uses}} / {{max}}",
+    "expires": "{{when}}过期",
+    "neverExpires": "永不过期",
+    "defaultBadge": "默认",
+    "revoke": "撤销",
+    "revoking": "正在撤销..."
   },
   "roles": {
     "title": "身份组",

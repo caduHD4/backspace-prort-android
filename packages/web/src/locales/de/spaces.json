@@ -152,6 +152,18 @@
       "invalidTarget": "Ungültiges Ziel",
       "unreachable": "Deine Instanz ist nicht erreichbar",
       "serverError": "Senden fehlgeschlagen (Serverfehler)"
+    },
+    "settings": {
+      "toggle": "Link-Einstellungen",
+      "expireAfter": "Läuft ab nach",
+      "maxUses": "Maximale Anzahl an Nutzungen",
+      "never": "Nie",
+      "noLimit": "Kein Limit",
+      "generate": "Neuen Link erstellen",
+      "summaryExpires": "Läuft {{when}} ab",
+      "summaryNeverExpires": "Läuft nie ab",
+      "summaryMaxUses": "Max. Nutzungen: {{max}}",
+      "summaryNoLimit": "Unbegrenzt nutzbar"
     }
   },
   "join": {
@@ -286,7 +298,8 @@
         "overview": "Übersicht",
         "discovery": "Entdecken",
         "roles": "Rollen",
-        "bans": "Sperren"
+        "bans": "Sperren",
+        "invites": "Einladungen"
       }
     },
     "discardChanges": "Verwerfen",
@@ -395,6 +408,22 @@
     "unban": "Sperre aufheben",
     "loadFailed": "Sperren konnten nicht geladen werden",
     "unbanFailed": "Sperre konnte nicht aufgehoben werden"
+  },
+  "invites": {
+    "title": "Einladungen",
+    "description": "Aktive Einladungslinks zu diesem Space. Ein widerrufener Link lässt niemanden mehr herein; wer schon beigetreten ist, bleibt.",
+    "loading": "Einladungen werden geladen...",
+    "empty": "Keine aktiven Einladungslinks",
+    "listHeading": "Aktive Links ({{total}})",
+    "createdBy": "Erstellt von {{name}}",
+    "unknownCreator": "unbekannt",
+    "uses": "Nutzungen: {{uses}}",
+    "usesOf": "Nutzungen: {{uses}} / {{max}}",
+    "expires": "Läuft {{when}} ab",
+    "neverExpires": "Läuft nie ab",
+    "defaultBadge": "Standard",
+    "revoke": "Widerrufen",
+    "revoking": "Wird widerrufen..."
   },
   "roles": {
     "title": "Rollen",

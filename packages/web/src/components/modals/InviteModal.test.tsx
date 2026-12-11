@@ -15,6 +15,7 @@ vi.mock('../../audio/AudioManager', () => ({
 
 // Mock the API client so we can assert spaceInvite calls.
 const mockSpaceInvite = vi.fn();
+const mockCreateInvite = vi.fn();
 vi.mock('../../api/client', async (importOriginal) => ({
   // Keep the real exports (HttpError is what describeError inspects) and
   // replace only the api surface this test asserts on.
@@ -22,6 +23,9 @@ vi.mock('../../api/client', async (importOriginal) => ({
   api: {
     dm: {
       spaceInvite: (...args: unknown[]) => mockSpaceInvite(...args),
+    },
+    spaces: {
+      createInvite: (...args: unknown[]) => mockCreateInvite(...args),
     },
   },
 }));
@@ -127,6 +131,7 @@ function setUpStore({
 
 beforeEach(() => {
   mockSpaceInvite.mockReset();
+  mockCreateInvite.mockReset();
 
   useUIStore.setState({ activeModal: null, modalData: {} });
   useSpaceStore.setState({
@@ -403,6 +408,82 @@ describe('InviteModal', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Not authorized')).toBeInTheDocument();
+    });
+  });
+
+  describe('link settings', () => {
+    it('offers every expiry and use-limit preset, defaulting to no limits', async () => {
+      const user = userEvent.setup();
+      setUpStore({ friends: [], generateInvite: vi.fn().mockResolvedValue('abc123') });
+      render(<InviteModal />);
+      await waitFor(() => expect(screen.getByDisplayValue(/\/join\/abc123/)).toBeInTheDocument());
+
+      expect(screen.queryByLabelText('Expire after')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Link settings' }));
+
+      const expiry = screen.getByLabelText('Expire after') as HTMLSelectElement;
+      const uses = screen.getByLabelText('Max number of uses') as HTMLSelectElement;
+      expect(Array.from(expiry.options).map(o => o.textContent)).toEqual([
+        '30 minutes', '1 hour', '6 hours', '12 hours', '1 day', '7 days', 'Never',
+      ]);
+      expect(Array.from(uses.options).map(o => o.textContent)).toEqual([
+        'No limit', '1', '5', '10', '25', '50', '100',
+      ]);
+      expect(expiry.value).toBe('none');
+      expect(uses.value).toBe('none');
+    });
+
+    it('creates a link with the chosen limits on the space\'s instance and shows it', async () => {
+      const user = userEvent.setup();
+      const expiresAt = Date.now() + 86_400_000;
+      mockCreateInvite.mockResolvedValue({
+        code: 'Lim1tedC0d', spaceId: 'space-1', creator: null, createdAt: Date.now(),
+        expiresAt, maxUses: 5, uses: 0, isDefault: false,
+      });
+      setUpStore({ friends: [], generateInvite: vi.fn().mockResolvedValue('abc123') });
+      render(<InviteModal />);
+      await waitFor(() => expect(screen.getByDisplayValue(/\/join\/abc123/)).toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: 'Link settings' }));
+      await user.selectOptions(screen.getByLabelText('Expire after'), '86400');
+      await user.selectOptions(screen.getByLabelText('Max number of uses'), '5');
+      await user.click(screen.getByRole('button', { name: 'Generate new link' }));
+
+      expect(mockCreateInvite).toHaveBeenCalledWith('space-1', { expiresIn: 86400, maxUses: 5 });
+      await waitFor(() => expect(screen.getByDisplayValue(/\/join\/Lim1tedC0d/)).toBeInTheDocument());
+      expect(screen.getByText(/Max uses: 5/)).toBeInTheDocument();
+      expect(screen.getByText(/Expires in/)).toBeInTheDocument();
+    });
+
+    it('sends null for "Never" and "No limit"', async () => {
+      const user = userEvent.setup();
+      mockCreateInvite.mockResolvedValue({
+        code: 'Unl1m1tedC', spaceId: 'space-1', creator: null, createdAt: Date.now(),
+        expiresAt: null, maxUses: null, uses: 0, isDefault: false,
+      });
+      setUpStore({ friends: [], generateInvite: vi.fn().mockResolvedValue('abc123') });
+      render(<InviteModal />);
+      await waitFor(() => expect(screen.getByDisplayValue(/\/join\/abc123/)).toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: 'Link settings' }));
+      await user.click(screen.getByRole('button', { name: 'Generate new link' }));
+
+      expect(mockCreateInvite).toHaveBeenCalledWith('space-1', { expiresIn: null, maxUses: null });
+      expect(await screen.findByText('Never expires · No use limit')).toBeInTheDocument();
+    });
+
+    it('shows the server\'s refusal when the link cannot be created', async () => {
+      const user = userEvent.setup();
+      mockCreateInvite.mockRejectedValue(new HttpError(403, 'Missing permission', undefined, 'missing_permission', { permission: 'CREATE_INVITE' }));
+      setUpStore({ friends: [], generateInvite: vi.fn().mockResolvedValue('abc123') });
+      render(<InviteModal />);
+      await waitFor(() => expect(screen.getByDisplayValue(/\/join\/abc123/)).toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: 'Link settings' }));
+      await user.click(screen.getByRole('button', { name: 'Generate new link' }));
+
+      await waitFor(() => expect(screen.getByText(/CREATE_INVITE|permission/i)).toBeInTheDocument());
+      expect(screen.getByDisplayValue(/\/join\/abc123/)).toBeInTheDocument();
     });
   });
 

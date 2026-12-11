@@ -80,6 +80,8 @@ import type {
   SpaceLayoutItem,
   SpaceFolder,
   InvitePreview,
+  SpaceInvite,
+  CreateSpaceInviteRequest,
   GifResult,
   FederationRegistryEntry,
   FederationIdentityDeleteRequest,
@@ -316,6 +318,9 @@ export class BackspaceApiClient {
     update: (id: string, data: UpdateSpaceRequest) => Promise<Space>;
     delete: (id: string) => Promise<{ success: boolean }>;
     invite: (id: string) => Promise<{ inviteCode: string }>;
+    createInvite: (id: string, data: CreateSpaceInviteRequest) => Promise<SpaceInvite>;
+    listInvites: (id: string) => Promise<SpaceInvite[]>;
+    revokeInvite: (id: string, code: string) => Promise<{ success: boolean }>;
     join: (id: string, data: JoinSpaceRequest) => Promise<Space>;
     joinByCode: (inviteCode: string) => Promise<Space>;
     members: (id: string) => Promise<MemberWithUser[]>;
@@ -836,6 +841,11 @@ export class BackspaceApiClient {
       update: (id: string, data: UpdateSpaceRequest) => request<Space>('PATCH', `/spaces/${id}`, data),
       delete: (id: string) => request<{ success: boolean }>('DELETE', `/spaces/${id}`),
       invite: (id: string) => request<{ inviteCode: string }>('POST', `/spaces/${id}/invite`),
+      createInvite: (id: string, data: CreateSpaceInviteRequest) =>
+        request<SpaceInvite>('POST', `/spaces/${id}/invites`, data),
+      listInvites: (id: string) => request<SpaceInvite[]>('GET', `/spaces/${id}/invites`),
+      revokeInvite: (id: string, code: string) =>
+        request<{ success: boolean }>('DELETE', `/spaces/${id}/invites/${encodeURIComponent(code)}`),
       join: (id: string, data: JoinSpaceRequest) => request<Space>('POST', `/spaces/${id}/join`, data),
       joinByCode: (inviteCode: string) => request<Space>('POST', '/spaces/join', { inviteCode }),
       members: (id: string) => request<MemberWithUser[]>('GET', `/spaces/${id}/members`),

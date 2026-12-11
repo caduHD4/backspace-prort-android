@@ -51,8 +51,8 @@ and after the pass.
 | 1 | VIEW_CHANNEL | See channel, read messages |
 | 2 | MANAGE_CHANNELS | Create/edit/delete channels + categories |
 | 3 | MANAGE_ROLES | Create/edit/delete roles, assign roles |
-| 4 | MANAGE_SPACE | Edit space settings, manage join requests |
-| 5 | CREATE_INVITE | Generate invite codes |
+| 4 | MANAGE_SPACE | Edit space settings, manage join requests, list and revoke every invite link |
+| 5 | CREATE_INVITE | Create invite links (with expiry and use limits), list and revoke the links one created |
 | 6 | KICK_MEMBERS | Remove members |
 | 7 | BAN_MEMBERS | Ban members |
 | 10 | SEND_MESSAGES | Post in text channels |

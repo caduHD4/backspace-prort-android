@@ -217,7 +217,9 @@
     "requestSent": "Solicitação enviada",
     "requestPending": "Solicitação pendente",
     "requestNotice": "Este espaço aceita solicitações de entrada. Um gerente aprova cada uma.",
-    "requestReview": "Um gerente vai analisar sua solicitação."
+    "requestReview": "Um gerente vai analisar sua solicitação.",
+    "expired": "Convite expirado",
+    "usedUp": "Convite esgotado"
   },
   "notification": {
     "unknownSender": "Alguém",

@@ -113,12 +113,36 @@ Every field is checked before anything is written. A body with `ownerTitle` from
 
 ## Invite System
 
-### Invite Code Generation
+### Invite links
 
-**Endpoint:** `POST /api/spaces/:id/invite`
-**Permission:** `CREATE_INVITE`
+A space has any number of invite links, rows of `space_invites` (see [database.md](database.md)). Each has a creator, an optional expiry, an optional use limit, a use count and an optional revocation time. That table alone decides whether a code admits anyone; the service is `utils/spaceInvites.ts`.
 
-**Behavior:** Returns existing `inviteCode` if one exists. Only generates a new one (`crypto.randomBytes(4).toString('hex')`) if the space has no invite code. Invite codes are permanent (no expiration).
+| Endpoint | Permission | Does |
+|----------|------------|------|
+| `POST /api/spaces/:id/invites { expiresIn?, maxUses? }` | `CREATE_INVITE` | Creates a link. `expiresIn` is one of `SPACE_INVITE_EXPIRY_OPTIONS_SECONDS` (30 min, 1 h, 6 h, 12 h, 1 day, 7 days) or null (never); `maxUses` one of `SPACE_INVITE_MAX_USES_OPTIONS` (1, 5, 10, 25, 50, 100) or null (unlimited). Answers `201 SpaceInvite`. |
+| `GET /api/spaces/:id/invites` | `MANAGE_SPACE` for every link; `CREATE_INVITE` for the caller's own | The usable links, newest first, each with its creator as a sanitized user. Expired, used-up and revoked links are not listed. |
+| `DELETE /api/spaces/:id/invites/:code` | `MANAGE_SPACE`, or the member who created the link | Revokes it (`revoked_at`). People who already joined stay. |
+| `POST /api/spaces/:id/invite` (legacy) | `CREATE_INVITE` | Returns the space's **default link**, creating one when there is none or it was revoked. |
+
+**Codes** are 10 characters of `[A-Za-z0-9]` drawn with `crypto.randomInt` (about 59 bits), retried on a primary-key collision. Codes from before invite links are 8 hex characters and keep working (below).
+
+**The default link.** `spaces.invite_code` points at one link that never expires and has no use limit: the one space creation sets up (in the creation transaction) and the legacy `POST /api/spaces/:id/invite` hands out, so clients older than invite links keep working unchanged. `Space.inviteCode` carries it; `SpaceInvite.isDefault` marks it. Revoking it clears the pointer, and the next legacy call creates a new default. The pointer never decides admission.
+
+**Existing codes.** The migration that creates `space_invites` copies every `spaces.invite_code` into it with no creator, no expiry and no limit, so every link handed out before still joins.
+
+**Who sees and revokes what.** A manager (MANAGE_SPACE) sees and revokes every link; a member who may create invites sees and revokes the links they created, so someone who handed out a link can take it back without managing the space. The creator is compared by the caller's row on the space's instance (`request.userId === creator_id`), which for a federated member is their replicated row there.
+
+**Sweep.** Every `POST /api/spaces/:id/invites` first deletes that space's links revoked or expired more than 30 days ago, and used-up links created more than 30 days ago (the row does not record when the last use happened). No background worker is involved; a swept code answers `invite_not_found`.
+
+**Unusable codes** (both join routes and the preview):
+
+| Code state | Answer |
+|------------|--------|
+| unknown, or revoked | `invite_not_found` (`400` on `/:id/join`, `404` on `/join` and the preview). A revoked link answers like one that never existed, so revoking it tells its holder nothing. |
+| expired | `410 invite_expired` |
+| used up | `410 invite_max_uses` |
+
+**Federation.** A link is always redeemed on the instance that hosts the space: the client sends the join to the space's origin through its connected session there (`spaceStore.joinByCode`, [client-federation.md](client-federation.md)), and that instance runs the same redemption for its local accounts and for a federated user's replicated row. No relay event carries invite links; the use count, limits and revocation live only on the space's instance. A DM invite card built on another instance fetches the preview from the space's instance (`fetchSpaceInviteSnapshot`), so a card cannot be sent for an expired, used-up or revoked code, against current and older instances alike.
 
 **Every visibility has a link.** A `request` space gets its code like any other. The code never admits anyone to it: a join by code answers `join_request_required` and the client turns that into a join request (see "Join by Invite Code" and "Invite links to a space joined by request" below). Up to 1.9.0 this endpoint refused a request space with `403 space_uses_join_requests`, and `POST /api/dm/space-invite` refused a local one with `403 space_requires_approval`; neither is sent any more, and both stay in the code list because an older instance still sends them.
 
@@ -152,7 +176,7 @@ The endpoint lives on the **caller's home instance**, not the space's home. The 
 
 The invite is relayed like every DM message (`queueDmRelay`), to each instance that hosts a participant: the recipient's home when they are homed elsewhere, and the sender's home when the sender is a federated account acting on this instance, which is where the sender reads the conversation. Up to 1.8.0 the route relayed only when the recipient was homed elsewhere, so an invite sent through a federated account reached the recipient but never the sender's own copy of the conversation.
 
-The friend-picker surface in `InviteModal` uses the same per-space invite code as the link-share footer — there is exactly one invite code per space at any time, and revocation (when implemented) invalidates all outstanding cards atomically.
+The friend-picker surface in `InviteModal` uses the code the link-share footer shows: the default link, or the link last made with Link settings. Cards carry that code, so revoking it, or its expiry or use limit running out, turns every outstanding card for it into "Invite no longer valid", "Invite expired" or "Invite used up" (the card reads the live preview).
 
 ### Invite Preview
 
@@ -170,8 +194,13 @@ The friend-picker surface in `InviteModal` uses the same per-space invite code a
   memberCount: number;     // live count from space_members
   instanceName: string;    // from instance_settings
   visibility?: SpaceVisibility; // read on every call; absent from an instance up to 1.9.0
+  expiresAt?: number | null;    // the link's limits; absent from an instance before invite links
+  maxUses?: number | null;
+  uses?: number;
 }
 ```
+
+Only a usable code is previewed: an expired one answers `410 invite_expired`, a used-up one `410 invite_max_uses`, a revoked or unknown one `404 invite_not_found`. The Join Page heads its error card "Invite Expired" or "Invite Used Up" for the first two, with the error text below.
 
 Built by `getLocalInvitePreview` (`utils/spaceInviteSnapshot.ts`). `getLocalInviteSnapshot`, which the DM invite route stores in the card, is the same read without `visibility`.
 
@@ -184,7 +213,7 @@ Two endpoints serve the same purpose:
 | `POST /api/spaces/:id/join` | Join when spaceId is known (body: `{ inviteCode }`) |
 | `POST /api/spaces/join` | Join by code only, spaceId looked up from `inviteCode` |
 
-Both run the same check after the code matches (`inviteJoinRefusal` in `spaces.ts`), against the space's visibility at the time of the call, so a link follows the space when its visibility changes:
+Both go through `redeemSpaceInvite` (`spaces.ts`): the code must exist in `space_invites` (and belong to the space `/:id/join` names), then be usable (table above), then `inviteJoinRefusal` runs against the space's visibility at the time of the call, so a link follows the space when its visibility changes. Only after all three is the use counted, by a conditional `UPDATE` in the transaction that inserts the membership; when it changes no row (another join took the last use, or the link expired in between) the join answers with the code's current state and admits no one. So two joins racing for the last use of a link cannot both get it, and a banned user, a member or a request-space refusal spends no use:
 
 | Case | Answer |
 |------|--------|
@@ -197,10 +226,16 @@ Both run the same check after the code matches (`inviteJoinRefusal` in `spaces.t
 **A code never admits anyone to a `request` space.** Entry is `POST /api/spaces/:id/request-join` and a manager's approval; `details.spaceId` is the id to send that request to, so a client holding only a code can do it. An instance up to 1.9.0 sends `join_request_required` without `details`; the client then reads the id from the invite preview. `private` spaces are joined by code (an invite is their only entry path); `public` spaces by code or via `POST /api/spaces/:id/public-join`. Combined with the permission membership gate (a non-member cannot obtain `CREATE_INVITE`, see [permissions.md](permissions.md)), a non-member cannot mint a code for a request space, and a code to one leads only to a request.
 
 **Side effects:**
-1. Insert `space_members` row
+1. Count the use and insert the `space_members` row (one transaction)
 2. `connectionManager.addUserSpace` for WS broadcasts — also pushes a scoped `space_voice_state` snapshot to the joining user so voice-channel occupants appear without a reload (see `docs/systems/websocket.md` → "Mid-session space join")
 3. `member_joined` WS event broadcast to space
 4. Response: `Space` object
+
+### Invite UI
+
+- **Invite Friends (`InviteModal`).** The footer shows the default link on open. "Link settings" opens two `.ui-select` fields, Expire after (the presets, spelled by `formatSpan`, and Never) and Max number of uses (No limit and the presets), and "Generate new link", which sends `POST /api/spaces/:id/invites` to the space's instance (`getApiForOrigin(space._instanceOrigin)`). The new link replaces the one shown, with a line naming its limits ("Expires in 1 day · Max uses: 5"); friend cards sent afterwards carry it.
+- **Space Settings → Invites (`spaceSettingsPanels/InvitesPanel.tsx`).** Shown to members with MANAGE_SPACE, under Management. Lists the usable links from the space's instance: code, a Default badge on the default link, creator (through `useCanonicalUserView` with the space's origin), uses or uses / max, expiry relative to now (`formatRelativeTime`) or "Never expires", Copy and Revoke.
+- **Refused codes.** The error catalog says "This invite has expired" / "has been used the maximum number of times" wherever a join shows `describeError` (Join Space dialog, Join Page, DM card). The DM card's pill reads "Invite expired" or "Invite used up" from the preview's refusal.
 
 ### Join Page (`JoinPage.tsx`)
 
