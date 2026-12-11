@@ -268,6 +268,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
+    // End the session on the server too, so it leaves the session list. Not
+    // awaited: signing out here must not wait on, or fail with, the network.
+    if (get().token) void api.auth.logout().catch(() => {});
     localStorage.removeItem('backspace_token');
     forgetUserDrafts();
     resetUserStores();

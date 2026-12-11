@@ -509,6 +509,25 @@
       "download": "Download my data",
       "preparing": "Preparing...",
       "ready": "Your data download has started"
+    },
+    "sessions": {
+      "sectionTitle": "Sessions",
+      "description": "Where your account is signed in on this instance. Sign out a device you no longer use or do not recognise. Other instances you use keep their own list.",
+      "loading": "Loading sessions...",
+      "loadFailed": "Could not load your sessions.",
+      "thisDevice": "This device",
+      "signedInAt": "Signed in {{when}}",
+      "lastActive": "Active {{when}}",
+      "signOut": "Sign out",
+      "signingOut": "Signing out...",
+      "signOutOthers": "Sign out all other sessions",
+      "signedOut": "Session signed out",
+      "othersSignedOut": "All other sessions signed out",
+      "unknownDevice": {
+        "web": "Unknown browser",
+        "desktop": "Desktop app",
+        "mobile": "Unknown phone"
+      }
     }
   },
   "privacy": {

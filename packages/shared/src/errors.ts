@@ -56,6 +56,9 @@ export const ERROR_CODES = [
   'reset_token_invalid',
   'verification_token_invalid',
   'user_email_unverified',
+  'session_revoked',
+  'session_not_found',
+  'session_is_current',
 
   // Social
   'cannot_friend_self',

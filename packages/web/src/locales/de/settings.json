@@ -509,6 +509,25 @@
       "download": "Meine Daten herunterladen",
       "preparing": "Wird vorbereitet...",
       "ready": "Der Download deiner Daten hat begonnen"
+    },
+    "sessions": {
+      "sectionTitle": "Sitzungen",
+      "description": "Wo dein Konto auf dieser Instanz angemeldet ist. Melde ein Gerät ab, das du nicht mehr nutzt oder nicht erkennst. Andere Instanzen, die du nutzt, führen ihre eigene Liste.",
+      "loading": "Sitzungen werden geladen...",
+      "loadFailed": "Deine Sitzungen konnten nicht geladen werden.",
+      "thisDevice": "Dieses Gerät",
+      "signedInAt": "Angemeldet {{when}}",
+      "lastActive": "Aktiv {{when}}",
+      "signOut": "Abmelden",
+      "signingOut": "Wird abgemeldet...",
+      "signOutOthers": "Alle anderen Sitzungen abmelden",
+      "signedOut": "Sitzung abgemeldet",
+      "othersSignedOut": "Alle anderen Sitzungen wurden abgemeldet",
+      "unknownDevice": {
+        "web": "Unbekannter Browser",
+        "desktop": "Desktop-App",
+        "mobile": "Unbekanntes Smartphone"
+      }
     }
   },
   "privacy": {

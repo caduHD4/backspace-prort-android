@@ -6,6 +6,7 @@ import { getDiskPressureStatus, readDiskCleanupSettings, sweepDiskPressure } fro
 import { getStorageStats, getOrphanedFiles, cleanupStorage, cleanupOldMedia, cleanupStaleTusSessions } from '../utils/storageJanitor.js';
 import { getDb, schema } from '../db/index.js';
 import { connectionManager } from '../ws/handler.js';
+import { revokeOtherSessions } from '../utils/sessions.js';
 import { checkVoicePermissions } from '../ws/events.js';
 import { tombstoneUser, collectDeletionBroadcastTargets } from '../utils/userDeletion.js';
 import { deleteUploadFile } from '../utils/fileCleanup.js';
@@ -330,7 +331,8 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         .where(eq(schema.users.id, targetId))
         .run();
 
-      // Force re-auth by disconnecting all sessions
+      // Force re-auth: end every session and disconnect them
+      revokeOtherSessions(targetId, null);
       connectionManager.forceDisconnectUser(targetId);
 
       const response: AdminResetPasswordResponse = { temporaryPassword };

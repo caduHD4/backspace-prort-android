@@ -379,6 +379,13 @@
       "when": 1797002176566,
       "tag": "0053_user_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1797004066428,
+      "tag": "0054_user_sessions",
+      "breakpoints": true
     }
   ]
 }

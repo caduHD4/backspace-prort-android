@@ -17,7 +17,39 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 export interface JwtPayload {
   userId: string;
   username: string;
+  /** The `user_sessions` row the token belongs to (auth.md, "Sessions"); absent on tokens from before sessions. */
+  jti?: string;
   iat?: number;
+}
+
+/** `user_sessions.last_seen_at` is written at most this often per session, so requests do not each write. */
+export const SESSION_LAST_SEEN_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
+ * Whether a verified token's session still stands (auth.md, "Sessions"). A
+ * token with a `jti` needs its live row: present, the token's user's, not
+ * revoked, not expired. One without (issued before sessions existed) is
+ * refused only when issued before the owner signed out their other sessions.
+ * Marks the session seen, at most every `SESSION_LAST_SEEN_INTERVAL_MS`.
+ */
+export function sessionStands(
+  payload: JwtPayload,
+  user: { id: string; legacySessionsRevokedAt: number | null },
+  now = Date.now(),
+): boolean {
+  if (!payload.jti) {
+    if (user.legacySessionsRevokedAt && payload.iat !== undefined) {
+      return payload.iat * 1000 >= user.legacySessionsRevokedAt;
+    }
+    return true;
+  }
+  const db = getDb();
+  const row = db.select().from(schema.userSessions).where(eq(schema.userSessions.id, payload.jti)).get();
+  if (!row || row.userId !== user.id || row.revokedAt !== null || row.expiresAt <= now) return false;
+  if (now - row.lastSeenAt >= SESSION_LAST_SEEN_INTERVAL_MS) {
+    db.update(schema.userSessions).set({ lastSeenAt: now }).where(eq(schema.userSessions.id, row.id)).run();
+  }
+  return true;
 }
 
 export function signJwt(payload: JwtPayload): string {
@@ -61,6 +93,7 @@ export async function verifyJwtAndUser(token: string): Promise<{
   userId: string;
   username: string;
   homeInstance: string | null;
+  sessionId: string | null;
 }> {
   let payload: JwtPayload;
   try {
@@ -73,7 +106,9 @@ export async function verifyJwtAndUser(token: string): Promise<{
   const user = db.select({
     id: schema.users.id,
     isDeleted: schema.users.isDeleted,
+    username: schema.users.username,
     passwordChangedAt: schema.users.passwordChangedAt,
+    legacySessionsRevokedAt: schema.users.legacySessionsRevokedAt,
     homeInstance: schema.users.homeInstance,
   }).from(schema.users).where(eq(schema.users.id, payload.userId)).get();
 
@@ -89,10 +124,18 @@ export async function verifyJwtAndUser(token: string): Promise<{
     }
   }
 
+  // A session signed out from the session list (or by "sign out others").
+  if (!sessionStands(payload, user)) {
+    throw new AuthError('This session has been signed out', 401, 'session_revoked');
+  }
+
   return {
     userId: payload.userId,
-    username: payload.username,
+    // The account's current name, not the one in the token: a rename keeps
+    // existing sessions.
+    username: user.username,
     homeInstance: user.homeInstance ?? null,
+    sessionId: payload.jti ?? null,
   };
 }
 
@@ -112,6 +155,7 @@ export async function authenticate(
     (request as FastifyRequest & { userId: string; username: string }).userId = identity.userId;
     (request as FastifyRequest & { userId: string; username: string }).username = identity.username;
     (request as FastifyRequest & { userId: string; username: string }).homeInstance = identity.homeInstance;
+    request.sessionId = identity.sessionId;
   } catch (err) {
     if (err instanceof AuthError) {
       return reply.code(err.statusCode).send({ error: err.message, code: err.code, statusCode: err.statusCode });
@@ -149,5 +193,7 @@ declare module 'fastify' {
     userId: string;
     username: string;
     homeInstance: string | null;
+    /** The session the request's token belongs to; null for a token from before sessions. */
+    sessionId: string | null;
   }
 }

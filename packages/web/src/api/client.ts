@@ -110,7 +110,7 @@ import type {
 } from '@backspace/shared';
 import type { Bookmark, BookmarkKind, BookmarkPage } from '@backspace/shared/src/bookmarks';
 import type { SpaceAuditAction, SpaceAuditLogResponse } from '@backspace/shared/src/auditLog';
-import { MESSAGE_PAGING_AFTER, MESSAGE_PAGING_HEADER, type UserBlock } from '@backspace/shared';
+import { MESSAGE_PAGING_AFTER, MESSAGE_PAGING_HEADER, type UserBlock, type UserSession } from '@backspace/shared';
 
 /** The optional filters and cursor of `GET /api/spaces/:id/audit-log`. */
 export interface SpaceAuditLogQuery {
@@ -276,6 +276,8 @@ export class BackspaceApiClient {
     checkInvite: (token: string) => Promise<CheckInviteResponse>;
     attachProof: (targetDomain: string) => Promise<AttachProofResponse>;
     forgotPassword: (data: ForgotPasswordRequest) => Promise<{ ok: true }>;
+    /** Ends the session this client's token belongs to (auth.md, "Sessions"). */
+    logout: () => Promise<{ success: boolean }>;
     checkResetToken: (token: string) => Promise<{ valid: boolean }>;
     resetPassword: (data: ResetPasswordRequest) => Promise<{ ok: true }>;
     verifyEmail: (token: string) => Promise<VerifyEmailResponse>;
@@ -291,6 +293,10 @@ export class BackspaceApiClient {
     resendEmailVerification: (language: string) => Promise<{ ok: true }>;
     /** The account's data on this instance as a JSON file (auth.md, "Data export"). */
     exportData: () => Promise<{ blob: Blob; fileName: string }>;
+    /** The account's signed-in sessions on this instance, the current one first. */
+    sessions: () => Promise<UserSession[]>;
+    revokeSession: (id: string) => Promise<{ success: boolean }>;
+    revokeOtherSessions: () => Promise<{ revoked: number }>;
     federationCredential: (data: FederationCredentialRequest) => Promise<FederationCredentialResponse>;
     deleteAccount: (data: DeleteAccountRequest) => Promise<{ success: boolean }>;
     getMutuals: (id: string, homeUserId?: string) => Promise<{ mutualFriends: User[]; mutualSpaces: { id: string; name: string; icon: string | null; avatarColor: string | null }[] }>;
@@ -783,6 +789,7 @@ export class BackspaceApiClient {
         request<CheckInviteResponse>('GET', `/auth/check-invite?token=${encodeURIComponent(token)}`, undefined, false),
       attachProof: (targetDomain: string) =>
         request<AttachProofResponse>('POST', '/auth/attach-proof', { targetDomain }),
+      logout: () => request<{ success: boolean }>('POST', '/auth/logout'),
       forgotPassword: (data: ForgotPasswordRequest) =>
         request<{ ok: true }>('POST', '/auth/forgot-password', data, false),
       checkResetToken: (token: string) =>
@@ -803,6 +810,9 @@ export class BackspaceApiClient {
         request<ChangePasswordResponse>('POST', '/users/@me/change-password', data),
       updateEmail: (data: UpdateEmailRequest) =>
         request<User>('PUT', '/users/@me/email', data),
+      sessions: () => request<UserSession[]>('GET', '/users/@me/sessions'),
+      revokeSession: (id: string) => request<{ success: boolean }>('DELETE', `/users/@me/sessions/${encodeURIComponent(id)}`),
+      revokeOtherSessions: () => request<{ revoked: number }>('POST', '/users/@me/sessions/revoke-others'),
       exportData: async () => {
         const response = await send('GET', '/users/@me/export');
         const disposition = response.headers.get('content-disposition') ?? '';

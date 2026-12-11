@@ -14,6 +14,7 @@ import { ImageCropModal } from '../../ui/ImageCropModal';
 import { DeleteAccountModal } from '../DeleteAccountModal';
 import { AccountEmailSection } from './AccountEmailSection';
 import { AccountDataSection } from './AccountDataSection';
+import { AccountSessionsSection } from './AccountSessionsSection';
 import { api } from '../../../api/client';
 import { useTransferStore } from '../../../stores/transferStore';
 import { waitForTransferAttachment } from '../../../utils/waitForTransfer';
@@ -897,6 +898,9 @@ export function AccountPanel() {
           </button>
         </form>
       </div>
+
+      {/* ── Sessions ── */}
+      <AccountSessionsSection />
 
       {/* ── Your data ── */}
       <AccountDataSection />

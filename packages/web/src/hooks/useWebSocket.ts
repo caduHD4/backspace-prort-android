@@ -6,6 +6,7 @@ import { applySpaceMemberUpdate } from '../stores/spaceMemberUpdates';
 import { useUnreadCountStore } from '../stores/unreadCountStore';
 import React, { useEffect, useRef } from 'react';
 import { isMyIdentity, useAuthStore } from '../stores/authStore';
+import { api } from '../api/client';
 import { useSpaceStore, getChannelOrigin, getMyUserIdForOrigin } from '../stores/spaceStore';
 import { useChatStore } from '../stores/chatStore';
 import { DEFAULT_VOICE_BITRATE_KBPS } from '@backspace/shared/src/constants';
@@ -1500,6 +1501,14 @@ function handleEvent(origin: string, event: ServerEvent, readyAlreadyDelivered =
 
     case 'error': {
       console.error(`WebSocket error (${origin || 'home'}):`, event.message);
+      // The session this socket signed in with was ended from another device
+      // (auth.md, "Sessions"). Asking the home who we are answers 401 when it
+      // was the home session, and the API client then signs this tab out; a
+      // remote instance's session ending leaves the home session alone.
+      if (event.code === 'session_revoked') {
+        void api.users.me().catch(() => {});
+        break;
+      }
       // A refused dm_call_start names its DM: the call this client is placing
       // there never started, so the calling state and its ring go. A refused
       // dm_call_accept names the call the client joined on its side before

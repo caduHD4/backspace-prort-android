@@ -37,6 +37,7 @@ vi.mock('../ws/handler.js', () => ({
     clearUserActivities: vi.fn(),
     getUserStatus: vi.fn(() => 'online'),
     forceDisconnectUser: vi.fn(),
+    closeSessionSockets: vi.fn(),
   },
 }));
 

@@ -29,7 +29,7 @@ federation.
 | 6 | **Composer drafts survive a reload** | Chat | S | Implemented |
 | 7 | **Custom status that clears itself** ("clear after 1h / today") | Presence | S | Implemented |
 | 8 | **Space audit log** (kicks, bans, role, channel and message moderation) | Moderation | M | Implemented |
-| 9 | Session/device list with revoke (needs a sessions table and a `jti` claim) | Security | M-L | Not started |
+| 9 | Session/device list with revoke (needs a sessions table and a `jti` claim) | Security | M-L | Implemented |
 | 10 | TOTP two-factor authentication with recovery codes | Security | L | Not started |
 | 11 | Member timeouts (new permission bit, enforcement on send/react) | Moderation | M | Implemented |
 | 12 | User blocking and "who can DM me / send friend requests" | Privacy | M | Implemented |
@@ -50,12 +50,11 @@ These rows were not started on this branch because they need a design
 decision or infrastructure the project does not have yet, not because they
 are less useful:
 
-- **#9 Session list and #10 TOTP.** Both need a sessions table and a `jti`
-  claim in the JWT, so tokens can be listed and revoked one by one. Today a
-  password change revokes every token through `passwordChangedAt`. Doing
-  2FA on top of all-or-nothing revocation would be a half measure, and how
-  federated per-remote credentials take part is still open
-  (client-federation.md §1).
+- **#10 TOTP.** The session list (#9) is in: every token now names a
+  revocable `user_sessions` row. 2FA still needs a decision on how
+  federated per-remote credentials take part (client-federation.md §1): a
+  remote instance signs the user in with its own credential, which a second
+  factor on the home does not cover.
 - **#13 Reports queue.** Who receives a report is a policy question: the space
   moderators, the instance admin, or the reporter's home instance when the
   reported content is federated. It belongs after the audit log, which this

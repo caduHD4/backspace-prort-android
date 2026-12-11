@@ -13,6 +13,8 @@ Source files:
 - `packages/web/src/components/modals/settingsPanels/AccountEmailSection.tsx` -- Recovery address in Account settings
 - `packages/server/src/routes/accountExport.ts`, `utils/accountExport.ts` -- Account data export (§5c)
 - `packages/web/src/components/modals/settingsPanels/AccountDataSection.tsx` -- "Your data" in Account settings
+- `packages/server/src/utils/sessions.ts`, `routes/sessions.ts` -- Signed-in sessions: issue, list, revoke, User-Agent labels (§2, "Sessions")
+- `packages/web/src/components/modals/settingsPanels/AccountSessionsSection.tsx` -- "Sessions" in Account settings
 - `packages/server/src/utils/auth.ts` -- Password hashing, JWT sign/verify, `authenticate` preHandler, `requireAdmin`
 - `packages/server/src/utils/userDeletion.ts` -- `tombstoneUser()` transactional account erasure
 - `packages/server/src/utils/sanitize.ts` -- `sanitizeUser()` strips internal fields, anonymizes deleted users
@@ -51,6 +53,7 @@ verifyPassword(password: string, hash: string): Promise<boolean>  -- bcrypt.comp
 interface JwtPayload {
   userId: string;
   username: string;
+  jti?: string;       // The user_sessions row ("Sessions" below); absent on tokens from before sessions
   iat?: number;       // Auto-set by jsonwebtoken library (seconds since epoch)
 }
 ```
@@ -60,7 +63,7 @@ interface JwtPayload {
 - **Expiry:** `config.jwtExpiresIn` (env `JWT_EXPIRES_IN`, default `'30d'`)
 - **Library:** `jsonwebtoken`
 
-`signJwt(payload)` creates a token with `{ expiresIn }` option. The `iat` field is auto-injected by the library.
+`signJwt(payload)` creates a token with `{ expiresIn }` option. The `iat` field is auto-injected by the library. Routes never call it directly: `issueSessionToken(user, userAgent)` (`utils/sessions.ts`) starts a session and signs its token (register, login, change-password).
 
 ### Validation (`authenticate` preHandler)
 
@@ -71,17 +74,30 @@ Applied as `preHandler` on all authenticated routes. Flow:
 3. DB lookup: fetch `id`, `isDeleted`, `passwordChangedAt` from `users` table
 4. Reject if user not found or `isDeleted === 1`
 5. **Token revocation check:** if `passwordChangedAt` is set and `payload.iat` exists, reject if `iat < Math.floor(passwordChangedAt / 1000)` (JWT `iat` is seconds, `passwordChangedAt` is milliseconds)
-6. Attach `userId` and `username` to `request` object
+6. **Session check** (`sessionStands`, "Sessions" below): `401 session_revoked` when the token's session is revoked, missing or expired
+7. Attach `userId`, `username` (the row's current name, not the token's), `homeInstance` and `sessionId` (the `jti`, null for a token from before sessions) to `request`
 
 ### Token Revocation
 
-There is **no token blocklist**. The only revocation mechanism is the `passwordChangedAt` timestamp:
+Two mechanisms: the `passwordChangedAt` timestamp, and sessions (below). For the timestamp:
 
 - When a user changes their password (or an admin resets it), `passwordChangedAt` is set to `Date.now()`
 - All tokens issued before that timestamp (`iat < passwordChangedAt/1000`) are rejected
 - A fresh token is issued after password change
 
 **Exception:** Federation password self-healing (see section 4) does NOT set `passwordChangedAt` -- it is a state correction, not a password change, so existing valid JWTs remain valid.
+
+### Sessions
+
+Every token this instance issues names a `user_sessions` row in its `jti` (database.md). A token is accepted while its row exists, belongs to the token's user, is not revoked and has not expired (`expires_at` is the token's own `exp`). This lets the owner see where they are signed in and end one session, or all the others, without changing the password.
+
+- **Issuing.** `issueSessionToken` creates the row with a device label and client kind from the User-Agent (`describeUserAgent`, pure: "Firefox · Linux", "Backspace Desktop · Windows" for Electron, `client` `web`/`desktop`/`mobile`; an unknown agent gives an empty label, which the client shows as "Unknown browser"). It also deletes the user's rows that ended more than 30 days ago. No IP address is stored.
+- **Last seen.** `sessionStands` writes `last_seen_at` at most every 5 minutes per session (`SESSION_LAST_SEEN_INTERVAL_MS`), so authenticated requests do not each write.
+- **Tokens from before sessions** carry no `jti`. They are accepted until they expire, unless issued before `users.legacy_sessions_revoked_at`, which "sign out other sessions" sets, so that action also reaches them.
+- **Ending sessions.** `DELETE /api/users/@me/sessions/:id` ends another session (`400 session_is_current` for the caller's own, `404 session_not_found` for one that is not the caller's or already ended); `POST /api/users/@me/sessions/revoke-others` ends every other one; `POST /api/auth/logout` ends the caller's (the client sends it on log out, without waiting). Ending a session closes its sockets at once (`connectionManager.closeSessionSockets`: each gets `{ type: 'error', code: 'session_revoked' }` first); the client answers that by asking `GET /api/users/@me`, whose 401 signs the tab out.
+- **Password changes.** A change-password, an email reset and an admin reset revoke every session (`revokeOtherSessions(userId, null)`); change-password then starts a new session for the device that made it and closes only the other devices' sockets.
+- **Federation.** Sessions belong to the instance that issued the token. A user signed in to several instances has a separate list on each; the Account settings section says the list covers this instance. Nothing is relayed.
+- **Usernames.** `authenticate` and the WebSocket handshake take the username from the row, not the token, so a session outlives a rename.
 
 ### WebSocket Auth
 
@@ -90,7 +106,7 @@ There is **no token blocklist**. The only revocation mechanism is the `passwordC
 1. Client connects, 10-second auth timeout starts
 2. First message must be `{ type: 'auth', token: '<jwt>' }`
 3. `verifyJwt(token)` validates signature and expiry
-4. DB check: reject if user deleted or token revoked (same `passwordChangedAt` logic as REST)
+4. DB check: reject if user deleted or token revoked (same `passwordChangedAt` logic as REST), or its session ended (`session_revoked`); the socket remembers its session so ending the session closes it
 5. On success: clears timeout, sets status to `'online'`, registers connection, sends `ready` payload, broadcasts presence
 6. On failure: sends error message and closes socket
 

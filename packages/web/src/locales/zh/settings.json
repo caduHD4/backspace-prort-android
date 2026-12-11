@@ -507,6 +507,25 @@
       "download": "下载我的数据",
       "preparing": "正在准备...",
       "ready": "你的数据已开始下载"
+    },
+    "sessions": {
+      "sectionTitle": "会话",
+      "description": "你的账号在此实例上的登录位置。退出你不再使用或不认识的设备。你使用的其他实例各有自己的列表。",
+      "loading": "正在加载会话...",
+      "loadFailed": "无法加载你的会话。",
+      "thisDevice": "此设备",
+      "signedInAt": "登录于 {{when}}",
+      "lastActive": "{{when}}活跃",
+      "signOut": "退出",
+      "signingOut": "正在退出...",
+      "signOutOthers": "退出所有其他会话",
+      "signedOut": "会话已退出",
+      "othersSignedOut": "所有其他会话已退出",
+      "unknownDevice": {
+        "web": "未知浏览器",
+        "desktop": "桌面应用",
+        "mobile": "未知手机"
+      }
     }
   },
   "privacy": {

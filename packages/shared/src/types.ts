@@ -115,6 +115,25 @@ export interface UserBlock {
   user: User | null;
 }
 
+/** What a session runs on, worked out from its User-Agent at sign-in. */
+export type SessionClient = 'web' | 'desktop' | 'mobile';
+
+/**
+ * One signed-in session of the account on this instance (auth.md,
+ * "Sessions"; `GET /api/users/@me/sessions`). `device` is a short label such
+ * as "Chrome on Windows", or empty when the User-Agent named nothing known.
+ * `current` marks the session the request came from. Times are epoch ms.
+ */
+export interface UserSession {
+  id: string;
+  device: string;
+  client: SessionClient;
+  createdAt: number;
+  lastSeenAt: number;
+  expiresAt: number;
+  current: boolean;
+}
+
 export interface ReplicatedInstance {
   origin: string;   // Full URL with protocol, e.g. "https://orbit.ddns.net"
   username: string;

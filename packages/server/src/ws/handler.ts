@@ -5,7 +5,7 @@ import type { CallHistoryEvent } from '@backspace/shared/src/dmSystemEvents.js';
 import type { DmMessageWithUser } from '@backspace/shared';
 import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
-import { verifyJwt } from '../utils/auth.js';
+import { verifyJwt, sessionStands } from '../utils/auth.js';
 import { getDb, schema } from '../db/index.js';
 import { eq, and, or, inArray, desc, sql } from 'drizzle-orm';
 import { handleClientEvent } from './events.js';
@@ -140,6 +140,8 @@ class ConnectionManager implements ReplicaSessionHost {
   private userSpaces: Map<string, Set<string>> = new Map();
   // ws → userId (reverse lookup)
   private wsToUser: Map<WebSocket, string> = new Map();
+  /** The session (`user_sessions.id`, the token's `jti`) each socket signed in with. */
+  private wsToSession: WeakMap<WebSocket, string> = new WeakMap();
   // Unified voice room tracking (replaces voiceStates + activeCalls)
   private voiceRooms: Map<string, VoiceRoom> = new Map();
   // O(1) reverse index: userId → roomId
@@ -201,6 +203,29 @@ class ConnectionManager implements ReplicaSessionHost {
 
     // If they were pending offline, cancel it!
     this.cancelDisconnect(userId);
+  }
+
+  /** Records which session a socket signed in with, so revoking it can close the socket. */
+  setConnectionSession(ws: WebSocket, sessionId: string | null): void {
+    if (sessionId) this.wsToSession.set(ws, sessionId);
+  }
+
+  /**
+   * Close the user's sockets that belong to the given sessions, telling each
+   * why (auth.md, "Sessions"). The client then finds its token refused and
+   * signs out. Sockets of other sessions stay open.
+   */
+  closeSessionSockets(userId: string, sessionIds: readonly string[]): void {
+    if (sessionIds.length === 0) return;
+    const ended = new Set(sessionIds);
+    for (const ws of [...(this.connections.get(userId) ?? [])]) {
+      const sessionId = this.wsToSession.get(ws);
+      if (!sessionId || !ended.has(sessionId)) continue;
+      try {
+        ws.send(JSON.stringify({ type: 'error', code: 'session_revoked', message: 'This session has been signed out' }));
+      } catch { /* the socket may already be closing */ }
+      ws.close();
+    }
   }
 
   removeConnection(ws: WebSocket): string | undefined {
@@ -2183,7 +2208,6 @@ export async function registerWebSocket(app: FastifyInstance): Promise<void> {
         try {
           const payload = verifyJwt(parsed.token);
           userId = payload.userId;
-          username = payload.username;
 
           // Reject deleted users and revoked tokens
           const db = getDb();
@@ -2201,6 +2225,14 @@ export async function registerWebSocket(app: FastifyInstance): Promise<void> {
               return;
             }
           }
+          // A session signed out from the session list (auth.md, "Sessions").
+          if (!sessionStands(payload, userRow)) {
+            ws.send(JSON.stringify({ type: 'error', code: 'session_revoked', message: 'This session has been signed out' }));
+            ws.close();
+            return;
+          }
+          // The account's current name, not the token's: a rename keeps sessions.
+          username = userRow.username;
 
           authenticated = true;
           isFederated = !!userRow.homeInstance;
@@ -2213,6 +2245,7 @@ export async function registerWebSocket(app: FastifyInstance): Promise<void> {
 
           // Add connection
           connectionManager.addConnection(userId, ws);
+          connectionManager.setConnectionSession(ws, payload.jti ?? null);
 
           // Captured for the pong closure: `userId` is a mutable outer binding, so
           // its narrowing to a string does not survive into the callback.

@@ -3,7 +3,8 @@ import { sendError, errorText } from '../utils/httpErrors';
 import { eq, or, and, inArray, isNull } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { getDb, schema } from '../db/index.js';
-import { authenticate, verifyPassword, hashPassword, signJwt } from '../utils/auth.js';
+import { authenticate, verifyPassword, hashPassword } from '../utils/auth.js';
+import { issueSessionToken, revokeOtherSessions } from '../utils/sessions.js';
 import { connectionManager } from '../ws/handler.js';
 import type { UpdateUserRequest, VerifyPasswordRequest, VerifyPasswordResponse, ChangePasswordRequest, ChangePasswordResponse, DeleteAccountRequest, FederationCredentialRequest, FederationCredentialResponse, ReplicatedInstance, SpaceLayoutItem, SpaceFolder, FederationIdentityDeleteRequest, FederationIdentityDeleteResponse, FederationIdentityDeleteResult, FederationProfileUpdatePayload } from '@backspace/shared';
 import { AVATAR_COLORS, DM_POLICIES, FRIEND_REQUEST_POLICIES, isAvatarFrame, isChosenUserStatus, isDmPolicy, isFriendRequestPolicy, type ChosenUserStatus } from '@backspace/shared';
@@ -138,8 +139,12 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       .where(and(eq(schema.accountEmailTokens.userId, request.userId), eq(schema.accountEmailTokens.purpose, 'password_reset')))
       .run();
 
-    // Issue fresh JWT
-    const token = signJwt({ userId: user.id, username: user.username });
+    // The password change ends every session, this one included (the
+    // token's iat is before passwordChangedAt); this device carries on with
+    // a new one. The other devices' sockets close; this one's stays.
+    const ended = revokeOtherSessions(request.userId, null);
+    connectionManager.closeSessionSockets(request.userId, ended.filter((id) => id !== request.sessionId));
+    const { token } = issueSessionToken(user, request.headers['user-agent']);
     const response: ChangePasswordResponse = { token };
     return reply.code(200).send(response);
   });

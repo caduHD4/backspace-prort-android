@@ -47,6 +47,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   reset_token_invalid: 'This reset link is invalid or has expired',
   verification_token_invalid: 'This confirmation link is invalid or has expired',
   user_email_unverified: 'This user has no confirmed email address',
+  session_revoked: 'This session has been signed out',
+  session_not_found: 'This session does not exist or has already ended',
+  session_is_current: 'Use log out to end the session you are using',
 
   cannot_friend_self: 'You cannot add yourself as a friend',
   cannot_block_self: 'You cannot block yourself',

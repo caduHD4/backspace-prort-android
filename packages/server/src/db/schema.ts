@@ -74,6 +74,12 @@ export const users = sqliteTable('users', {
   dmPolicy: text('dm_policy').notNull().default('everyone'),
   /** Who may send this account a friend request (`FriendRequestPolicy`): 'everyone' | 'mutual_spaces' | 'nobody'. Private, as `dmPolicy`. */
   friendRequestPolicy: text('friend_request_policy').notNull().default('everyone'),
+  /**
+   * "Sign out other sessions" (auth.md, "Sessions"): tokens issued before
+   * sessions existed carry no session id, so they are refused when issued
+   * before this moment (epoch ms). Null until the owner first uses it.
+   */
+  legacySessionsRevokedAt: integer('legacy_sessions_revoked_at'),
   createdAt: integer('created_at').notNull(),
 }, (table) => ({
   /** One account per address. SQLite treats NULLs as distinct, so accounts without one never collide. */
@@ -384,6 +390,26 @@ export const userBlocks = sqliteTable('user_blocks', {
   blockerIdentityUnique: uniqueIndex('idx_user_blocks_blocker_identity').on(table.blockerId, table.blockedHomeUserId, table.blockedHomeInstance),
   /** "Who blocked this person": the reverse lookup every DM and friend-request check makes. */
   blockedIdentityIdx: index('idx_user_blocks_blocked_identity').on(table.blockedHomeUserId, table.blockedHomeInstance),
+}));
+
+/**
+ * One signed-in session of a local account (auth.md, "Sessions"): the row
+ * behind a JWT's `jti`. A token whose session is revoked, missing or past
+ * `expires_at` is refused. Local to this instance; never relayed.
+ */
+export const userSessions = sqliteTable('user_sessions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  /** What the session runs on, from the User-Agent at sign-in ("Chrome on Windows"). */
+  device: text('device').notNull().default(''),
+  /** `web`, `desktop` or `mobile`, from the same User-Agent. */
+  client: text('client').notNull().default('web'),
+  createdAt: integer('created_at').notNull(),
+  lastSeenAt: integer('last_seen_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+  revokedAt: integer('revoked_at'),
+}, (table) => ({
+  userIdx: index('idx_user_sessions_user').on(table.userId),
 }));
 
 export const friendRequests = sqliteTable('friend_requests', {

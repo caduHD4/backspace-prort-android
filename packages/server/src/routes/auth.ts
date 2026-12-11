@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { eq, or, lt, and, isNull } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { getDb, schema } from '../db/index.js';
-import { hashPassword, verifyPassword, signJwt, authenticate } from '../utils/auth.js';
+import { hashPassword, verifyPassword, authenticate } from '../utils/auth.js';
+import { issueSessionToken, revokeOtherSessions } from '../utils/sessions.js';
 import { generateSnowflake } from '../utils/snowflake.js';
 import { config } from '../config.js';
 import type { RegisterRequest, LoginRequest, AuthResponse } from '@backspace/shared';
@@ -280,7 +281,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 500, 'user_create_failed');
     }
 
-    const token = signJwt({ userId: user.id, username: user.username });
+    const { token } = issueSessionToken(user, request.headers['user-agent']);
 
     if (email) {
       // Not awaited: the account exists either way, and a slow mail server
@@ -516,7 +517,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     // produce a permanently stuck-online row that no disconnect timer can
     // clean up. The user's reported status remains whatever it was; the WS
     // handshake will flip it to 'online' once a real socket attaches.
-    const token = signJwt({ userId: user.id, username: user.username });
+    const { token } = issueSessionToken(user, request.headers['user-agent']);
 
     const response: AuthResponse = {
       token,
@@ -692,8 +693,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 400, 'reset_token_invalid');
     }
 
-    // passwordChangedAt already rejects every older JWT; closing the sockets
-    // makes signed-in devices notice now rather than on their next request.
+    // passwordChangedAt already rejects every older JWT; ending the sessions
+    // takes them off the session list, and closing the sockets makes
+    // signed-in devices notice now rather than on their next request.
+    revokeOtherSessions(tokenRow.userId, null);
     connectionManager.forceDisconnectUser(tokenRow.userId);
     request.log.info({ userId: tokenRow.userId }, 'password reset by email link');
 

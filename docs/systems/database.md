@@ -44,6 +44,7 @@ IDs: Snowflake text, permissions: bigint decimal strings
 | emailVerifiedAt | integer | | When the current `email` was confirmed; null while unconfirmed. Reset whenever the address changes |
 | dmPolicy | text NOT NULL | `'everyone'` | Who may open a 1-on-1 DM with the account: `everyone` / `friends_and_space_members` / `friends` (`DM_POLICIES` in `@backspace/shared`). Owner-only (self projection), never relayed; enforced by `dmRefusal` (`utils/userBlocks.ts`). Migration `0053_user_blocks`. social.md "Blocking & privacy" |
 | friendRequestPolicy | text NOT NULL | `'everyone'` | Who may send the account a friend request: `everyone` / `mutual_spaces` / `nobody`. Owner-only, never relayed; enforced by `friendRequestRefusal`. Migration `0053_user_blocks` |
+| legacySessionsRevokedAt | integer | null | Epoch ms of the owner's last "sign out other sessions": tokens without a session id (`jti`) issued before it are refused. auth.md "Sessions". Migration `0054_user_sessions` |
 | lastActiveDay | text | | UTC day (`YYYY-MM-DD`) of the last authenticated WebSocket activity; written at most once per day. Used by telemetry to count active accounts. |
 | lastClient | text | | `'web'`, `'desktop'` or `'mobile'`, taken from the client's WebSocket auth message. |
 | createdAt | integer NOT NULL | | Epoch ms |
@@ -382,6 +383,23 @@ A person a local account blocked (social.md, "Blocking & privacy"). Migration `0
 **Indexes:** `idx_user_blocks_blocker_identity` UNIQUE on `(blocker_id, blocked_home_user_id, blocked_home_instance)` (one block per person); `idx_user_blocks_blocked_identity` on `(blocked_home_user_id, blocked_home_instance)` (the "who blocked this person" side of every check).
 
 No FK to the blocked side on purpose: the block names an identity, so it holds for every row of the person here (several replicated rows, a stub deleted and minted again) and for a person with no row here at all. `tombstoneUser` deletes the account's own rows; blocks others hold of a deleted person stay. Never relayed.
+
+---
+
+### user_sessions
+One signed-in session of a local account: the row a JWT's `jti` names (auth.md, "Sessions"). Migration `0054_user_sessions`.
+| Column | Type | Notes |
+|--------|------|-------|
+| id | text PK | 32 hex chars, random; the token's `jti` |
+| userId | text NOT NULL | FK → users.id CASCADE |
+| device | text NOT NULL | Label from the User-Agent at sign-in ("Firefox · Linux"), `''` when unknown |
+| client | text NOT NULL | `web` / `desktop` / `mobile` |
+| createdAt | integer NOT NULL | Epoch ms |
+| lastSeenAt | integer NOT NULL | Epoch ms, written at most every 5 minutes |
+| expiresAt | integer NOT NULL | The token's `exp`, in ms |
+| revokedAt | integer | Set when the session is ended (session list, log out, password change or reset) |
+
+**Index:** `idx_user_sessions_user` on `user_id`. Rows that ended more than 30 days ago are deleted when the user next signs in. Never relayed.
 
 ---
 

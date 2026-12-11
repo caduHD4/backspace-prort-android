@@ -38,6 +38,7 @@ vi.mock('../ws/handler.js', () => ({
   connectionManager: {
     sendToUser: (...args: unknown[]) => sendToUser(...args),
     forceDisconnectUser: (...args: unknown[]) => forceDisconnectUser(...args),
+    closeSessionSockets: vi.fn(),
     sendToSpace: vi.fn(),
     sendToDmMembers: vi.fn(),
     sendToAdmins: vi.fn(),

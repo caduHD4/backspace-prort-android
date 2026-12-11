@@ -115,6 +115,10 @@ POST   /users/@me/change-password  { currentPassword?, newPassword } → { token
 PUT    /users/@me/email       { email | null, currentPassword, language? } → User (self)   (auth.md §5a)
 POST   /users/@me/email/resend-verification  { language? } → { ok: true }
 GET    /users/@me/export      → JSON file (attachment), the account's data on this instance (auth.md §5c); 3/hour
+GET    /users/@me/sessions    → UserSession[] (live sessions on this instance, the current first; auth.md "Sessions")
+DELETE /users/@me/sessions/:id → { success }   (400 session_is_current, 404 session_not_found)
+POST   /users/@me/sessions/revoke-others → { revoked }   (also refuses tokens from before sessions)
+POST   /auth/logout           → { success }   (ends the caller's session)
 DELETE /users/@me             { password, username }      → { success }
 PUT    /users/@me/space-layout { items, folders, updatedAt? } → { items, folders, updatedAt }
 GET    /users/@me/federation-registry                    → { registry: FederationRegistryEntry[], updatedAt: number }

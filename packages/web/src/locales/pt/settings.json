@@ -511,6 +511,25 @@
       "download": "Baixar meus dados",
       "preparing": "Preparando...",
       "ready": "O download dos seus dados começou"
+    },
+    "sessions": {
+      "sectionTitle": "Sessões",
+      "description": "Onde sua conta está conectada nesta instância. Encerre a sessão de um aparelho que você não usa mais ou não reconhece. Outras instâncias que você usa têm a própria lista.",
+      "loading": "Carregando sessões...",
+      "loadFailed": "Não foi possível carregar suas sessões.",
+      "thisDevice": "Este aparelho",
+      "signedInAt": "Conectado em {{when}}",
+      "lastActive": "Ativo {{when}}",
+      "signOut": "Encerrar",
+      "signingOut": "Encerrando...",
+      "signOutOthers": "Encerrar todas as outras sessões",
+      "signedOut": "Sessão encerrada",
+      "othersSignedOut": "Todas as outras sessões foram encerradas",
+      "unknownDevice": {
+        "web": "Navegador desconhecido",
+        "desktop": "App desktop",
+        "mobile": "Celular desconhecido"
+      }
     }
   },
   "privacy": {
