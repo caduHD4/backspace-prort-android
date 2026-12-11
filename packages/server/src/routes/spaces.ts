@@ -28,6 +28,7 @@ import type {
 } from '@backspace/shared';
 import { AVATAR_COLORS } from '@backspace/shared';
 import { sanitizeUser } from '../utils/sanitize.js';
+import { memberTimeoutView } from '../utils/memberTimeout.js';
 import { checkVoicePermissions } from '../ws/events.js';
 import { getLocalInvitePreview } from '../utils/spaceInviteSnapshot.js';
 import {
@@ -533,7 +534,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       .all();
 
     const members: MemberWithUser[] = memberRows
-      .map(m => {
+      .map((m): MemberWithUser | null => {
         const user = userMap.get(m.userId);
         if (!user) return null;
 
@@ -546,6 +547,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
           userId: m.userId,
           nickname: m.nickname,
           joinedAt: m.joinedAt,
+          timedOutUntil: memberTimeoutView(m.timedOutUntil),
           user: sanitizeUser(user),
           roles: memberRolesView(roles, assignedRoleIds),
         };
@@ -1055,7 +1057,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
       .all();
 
     const members: MemberWithUser[] = memberRows
-      .map(m => {
+      .map((m): MemberWithUser | null => {
         const user = userMap.get(m.userId);
         if (!user) return null;
 
@@ -1068,6 +1070,7 @@ export async function spaceRoutes(app: FastifyInstance): Promise<void> {
           userId: m.userId,
           nickname: m.nickname,
           joinedAt: m.joinedAt,
+          timedOutUntil: memberTimeoutView(m.timedOutUntil),
           user: sanitizeUser(user),
           roles: memberRolesView(roles, assignedRoleIds),
         };

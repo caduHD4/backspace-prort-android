@@ -30,6 +30,7 @@ import { config } from '../config.js';
 import { canActOnMemberInSpace } from '../utils/roleHierarchy.js';
 import { ERROR_MESSAGES, errorText } from '../utils/httpErrors.js';
 import { slowmodeFor, slowmodeWaitSeconds } from '../utils/slowmode.js';
+import { timeoutRefusal } from '../utils/memberTimeout.js';
 import type { ErrorCode, ErrorDetails } from '@backspace/shared/src/errors';
 import { checkDmMessageCreate, checkDmMessageDelete, checkDmMessageEdit } from '../utils/dmMessageRules.js';
 import { consumeDmMessageCreate } from '../utils/dmMessageRateLimit.js';
@@ -64,6 +65,21 @@ export function checkVoicePermissions(spaceId: string): void {
       }
     }
   }
+}
+
+/**
+ * Refuses a send or reaction the user lacks `permission` for, coded as REST
+ * answers it: `member_timed_out` when a timeout is why (permissions.md,
+ * "Member timeouts"), else `missing_permission`.
+ */
+function sendTalkRefusal(userId: string, spaceId: string, permission: 'SEND_MESSAGES' | 'ADD_REACTIONS'): void {
+  const timedOut = timeoutRefusal(spaceId, userId);
+  if (timedOut) {
+    connectionManager.sendToUser(userId, { type: 'error', message: errorText(timedOut), code: timedOut });
+    return;
+  }
+  const details = { permission };
+  connectionManager.sendToUser(userId, { type: 'error', message: errorText('missing_permission', details), code: 'missing_permission', details });
 }
 
 function getMessageWithUser(messageId: string): MessageWithUser | null {
@@ -289,7 +305,7 @@ function handleMessageCreate(event: Record<string, unknown>, userId: string): vo
   }
 
   if (!hasPermission(userId, spaceId, PermissionBits.SEND_MESSAGES, channelId)) {
-    connectionManager.sendToUser(userId, { type: 'error', message: 'Missing SEND_MESSAGES permission' });
+    sendTalkRefusal(userId, spaceId, 'SEND_MESSAGES');
     return;
   }
 
@@ -1132,7 +1148,7 @@ function handleReactionAdd(event: Record<string, unknown>, userId: string): void
     if (!spaceId || !isMember(spaceId, userId)) return;
 
     if (!hasPermission(userId, spaceId, PermissionBits.ADD_REACTIONS, message.channelId)) {
-      connectionManager.sendToUser(userId, { type: 'error', message: 'Missing ADD_REACTIONS permission' });
+      sendTalkRefusal(userId, spaceId, 'ADD_REACTIONS');
       return;
     }
 

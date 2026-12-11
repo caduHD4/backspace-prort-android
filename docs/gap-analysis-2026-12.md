@@ -31,7 +31,7 @@ federation.
 | 8 | **Space audit log** (kicks, bans, role, channel and message moderation) | Moderation | M | Implemented |
 | 9 | Session/device list with revoke (needs a sessions table and a `jti` claim) | Security | M-L | Not started |
 | 10 | TOTP two-factor authentication with recovery codes | Security | L | Not started |
-| 11 | Member timeouts (new permission bit, enforcement on send/react) | Moderation | M | Not started |
+| 11 | Member timeouts (new permission bit, enforcement on send/react) | Moderation | M | Implemented |
 | 12 | User blocking and "who can DM me / send friend requests" | Privacy | M | Not started |
 | 13 | Message and user reports with a moderation queue | Moderation | L | Not started |
 | 14 | Space invites with expiry, max uses and multiple codes (the instance invite model already exists) | Spaces | M | Implemented |

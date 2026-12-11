@@ -20,6 +20,7 @@ type SentenceValues = {
   role: string;
   channel: string;
   override: string;
+  until: string;
 };
 
 /** The space, role, channel, category and member fields an update can report. */
@@ -116,6 +117,7 @@ export function AuditLogPanel({ spaceId }: AuditLogPanelProps) {
       case 'member_update': return t('spaces:auditLog.actions.memberUpdate');
       case 'member_role_add': return t('spaces:auditLog.actions.memberRoleAdd');
       case 'member_role_remove': return t('spaces:auditLog.actions.memberRoleRemove');
+      case 'member_timeout': return t('spaces:auditLog.actions.memberTimeout');
       case 'role_create': return t('spaces:auditLog.actions.roleCreate');
       case 'role_update': return t('spaces:auditLog.actions.roleUpdate');
       case 'role_delete': return t('spaces:auditLog.actions.roleDelete');
@@ -166,6 +168,7 @@ export function AuditLogPanel({ spaceId }: AuditLogPanelProps) {
       role: entry.details?.roleName ?? unknown,
       channel: entry.details?.channelName ?? unknown,
       override: entry.details?.overrideTargetLabel ?? unknown,
+      until: typeof entry.details?.timedOutUntil === 'number' ? f.formatDateTime(entry.details.timedOutUntil) : unknown,
     };
     switch (entry.action) {
       case 'member_kick': return t('spaces:auditLog.sentences.memberKick', v);
@@ -174,6 +177,9 @@ export function AuditLogPanel({ spaceId }: AuditLogPanelProps) {
       case 'member_update': return t('spaces:auditLog.sentences.memberUpdate', v);
       case 'member_role_add': return t('spaces:auditLog.sentences.memberRoleAdd', v);
       case 'member_role_remove': return t('spaces:auditLog.sentences.memberRoleRemove', v);
+      case 'member_timeout': return entry.details?.timedOutUntil === null
+        ? t('spaces:auditLog.sentences.memberTimeoutRemove', v)
+        : t('spaces:auditLog.sentences.memberTimeout', v);
       case 'role_create': return t('spaces:auditLog.sentences.roleCreate', v);
       case 'role_update': return t('spaces:auditLog.sentences.roleUpdate', v);
       case 'role_delete': return t('spaces:auditLog.sentences.roleDelete', v);

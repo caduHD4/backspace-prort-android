@@ -6,6 +6,7 @@ import { generateSnowflake } from '../utils/snowflake.js';
 import { isMember, isBanned, isSpaceOwner, hasPermission, computePermissions, PermissionBits, permissionsToString } from '../utils/permissions.js';
 import { connectionManager } from '../ws/handler.js';
 import { sanitizeUser } from '../utils/sanitize.js';
+import { memberTimeoutView } from '../utils/memberTimeout.js';
 import { sendError } from '../utils/httpErrors.js';
 import { memberRolesView, rolesForViewer } from '../utils/permissionDataView.js';
 import type {
@@ -106,7 +107,7 @@ function buildFullSpace(spaceId: string, forUserId: string): SpaceWithChannelsAn
     .all();
 
   const members: MemberWithUser[] = memberRows
-    .map(m => {
+    .map((m): MemberWithUser | null => {
       const u = userMap.get(m.userId);
       if (!u) return null;
 
@@ -119,6 +120,7 @@ function buildFullSpace(spaceId: string, forUserId: string): SpaceWithChannelsAn
         userId: m.userId,
         nickname: m.nickname,
         joinedAt: m.joinedAt,
+        timedOutUntil: memberTimeoutView(m.timedOutUntil),
         user: sanitizeUser(u),
         roles: memberRolesView(roles, assignedRoleIds),
       };

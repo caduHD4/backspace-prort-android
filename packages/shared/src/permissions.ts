@@ -35,6 +35,10 @@ export const PermissionBits = {
   MOVE_MEMBERS:         1n << 24n,
   STREAM:               1n << 25n,
   DISCONNECT_MEMBERS:   1n << 26n,
+  // Lets a member time out members ranked below them: for a while the target
+  // loses TIMEOUT_REVOKED_PERMISSIONS in the space (see memberTimeout below).
+  // Not in DEFAULT_EVERYONE_PERMISSIONS: moderation is granted per role.
+  MODERATE_MEMBERS:     1n << 32n,
 } as const;
 
 export type PermissionBit = (typeof PermissionBits)[keyof typeof PermissionBits];
@@ -53,6 +57,31 @@ export const DEFAULT_EVERYONE_PERMISSIONS =
   PermissionBits.STREAM |
   PermissionBits.USE_SOUNDBOARD |
   PermissionBits.USE_EXTERNAL_SOUNDS;
+
+// ─── Member Timeouts ────────────────────────────────────────────────────────
+// A member with MODERATE_MEMBERS may stop a lower-ranked member from talking
+// in a space until a moment in time (`space_members.timed_out_until`, epoch
+// ms). While it lasts, the server takes these bits out of the member's
+// effective permissions in the space and in every channel of it, after every
+// override, so no allow can hand them back. The owner, instance admins and
+// ADMINISTRATOR holders are never timed out. See docs/systems/permissions.md,
+// "Member timeouts".
+
+/** The bits a timed-out member loses everywhere in the space. */
+export const TIMEOUT_REVOKED_PERMISSIONS =
+  PermissionBits.SEND_MESSAGES |
+  PermissionBits.ADD_REACTIONS |
+  PermissionBits.SPEAK |
+  PermissionBits.STREAM |
+  PermissionBits.CREATE_INVITE;
+
+/** The longest timeout the server accepts: 28 days. */
+export const MAX_MEMBER_TIMEOUT_MS = 28 * 24 * 60 * 60 * 1000;
+
+/** Whether a stored `timedOutUntil` is still in effect at `now`. */
+export function isTimeoutActive(timedOutUntil: number | null | undefined, now: number): timedOutUntil is number {
+  return typeof timedOutUntil === 'number' && timedOutUntil > now;
+}
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 

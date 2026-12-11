@@ -430,6 +430,7 @@
       "memberUpdate": "Mitglied bearbeitet",
       "memberRoleAdd": "Rolle an Mitglied vergeben",
       "memberRoleRemove": "Rolle einem Mitglied entzogen",
+      "memberTimeout": "Mitglieder-Timeout",
       "roleCreate": "Rolle erstellt",
       "roleUpdate": "Rolle bearbeitet",
       "roleDelete": "Rolle gelöscht",
@@ -456,6 +457,8 @@
       "memberUpdate": "{{actor}} hat {{target}} bearbeitet",
       "memberRoleAdd": "{{actor}} hat {{target}} die Rolle {{role}} gegeben",
       "memberRoleRemove": "{{actor}} hat {{target}} die Rolle {{role}} entzogen",
+      "memberTimeout": "{{actor}} hat {{target}} bis {{until}} in den Timeout versetzt",
+      "memberTimeoutRemove": "{{actor}} hat den Timeout von {{target}} aufgehoben",
       "roleCreate": "{{actor}} hat die Rolle {{target}} erstellt",
       "roleUpdate": "{{actor}} hat die Rolle {{target}} geändert",
       "roleDelete": "{{actor}} hat die Rolle {{target}} gelöscht",
@@ -596,7 +599,8 @@
       "stream": "Streamen",
       "disconnectMembers": "Mitglieder trennen",
       "mentionEveryone": "@everyone, @here und Rollen erwähnen",
-      "viewAuditLog": "Audit-Log ansehen"
+      "viewAuditLog": "Audit-Log ansehen",
+      "moderateMembers": "Mitgliedern Timeout geben"
     },
     "tristate": {
       "deny": "Verbieten",
@@ -625,7 +629,10 @@
     "removeUnheldShort": "Nur wer diese Berechtigungen hat, kann diese Überschreibung entfernen",
     "aboveYouRole": "Diese Rolle steht auf oder über deiner höchsten Rolle. Du kannst ihre Überschreibung ansehen, aber nicht ändern oder entfernen.",
     "aboveYouMember": "Dieses Mitglied steht auf deiner Stufe oder darüber. Du kannst die Überschreibung ansehen, aber nicht ändern oder entfernen.",
-    "aboveYouShort": "Steht auf oder über deiner höchsten Rolle"
+    "aboveYouShort": "Steht auf oder über deiner höchsten Rolle",
+    "descriptions": {
+      "moderateMembers": "Mitglieder unter deinem Rang für eine Weile am Schreiben, Reagieren, Sprechen und Streamen hindern."
+    }
   },
   "markRead": {
     "space": "Als gelesen markieren",
@@ -763,7 +770,17 @@
     "menu": {
       "profile": "Profil anzeigen",
       "nickname": "Space-Spitznamen ändern…",
-      "roles": "Rollen"
+      "roles": "Rollen",
+      "timeout": "Timeout geben",
+      "removeTimeout": "Timeout aufheben",
+      "timeoutPresets": {
+        "minute1": "60 Sekunden",
+        "minutes5": "5 Minuten",
+        "minutes10": "10 Minuten",
+        "hour1": "1 Stunde",
+        "day1": "1 Tag",
+        "week1": "1 Woche"
+      }
     },
     "nickname": {
       "title": "Space-Spitznamen ändern",
@@ -772,7 +789,8 @@
       "descriptionOther": "Gilt nur in diesem Space. Der Kontoname von {{name}} bleibt gleich. Leer lassen, um den Kontonamen zu zeigen.",
       "reset": "Auf Kontonamen zurücksetzen",
       "shownAs": "Spitzname in diesem Space: {{nickname}}"
-    }
+    },
+    "timedOutUntil": "Timeout bis {{time}}"
   },
   "mobile": {
     "addSheet": {

@@ -3,6 +3,8 @@ import { getDb, schema } from '../db/index.js';
 import {
   PermissionBits,
   ALL_PERMISSIONS,
+  TIMEOUT_REVOKED_PERMISSIONS,
+  isTimeoutActive,
   stringToPermissions,
   permissionsToString,
 } from '@backspace/shared/src/permissions.js';
@@ -23,6 +25,8 @@ export { PermissionBits, ALL_PERMISSIONS, permissionsToString, stringToPermissio
  *    a. @everyone role override
  *    b. Role overrides (combined)
  *    c. Member-specific override
+ * 5. Member timed out (`space_members.timed_out_until` in the future) → remove
+ *    TIMEOUT_REVOKED_PERMISSIONS, unless the member holds ADMINISTRATOR
  */
 export function computePermissions(userId: string, spaceId: string, channelId?: string): bigint {
   const db = getDb();
@@ -41,7 +45,27 @@ export function computePermissions(userId: string, spaceId: string, channelId?: 
   // (VIEW_CHANNEL, READ_MESSAGE_HISTORY, CREATE_INVITE, …) to any authenticated
   // non-member, which allowed reading channels and minting invite codes for
   // spaces the caller never joined. Owner and instance admin are handled above.
-  if (!getMember(spaceId, userId)) return 0n;
+  const member = getMember(spaceId, userId);
+  if (!member) return 0n;
+
+  const resolved = resolveMemberPermissions(userId, spaceId, channelId);
+  // 5. Member timeout — applied last, after every override, so no allow can
+  // hand a revoked bit back. ADMINISTRATOR holders are never timed out: the
+  // timeout route refuses them, and one who gains the bit while timed out
+  // keeps every permission, as `hasPermission` reads ADMINISTRATOR as all of
+  // them anyway (permissions.md, "Member timeouts").
+  if ((resolved & PermissionBits.ADMINISTRATOR) !== 0n) return resolved;
+  if (!isTimeoutActive(member.timedOutUntil, Date.now())) return resolved;
+  return resolved & ~TIMEOUT_REVOKED_PERMISSIONS;
+}
+
+/**
+ * Steps 2 and 3 of `computePermissions` for a member of the space (the owner,
+ * instance admin and membership checks already passed): roles, then the
+ * channel's overrides. Answers ALL_PERMISSIONS for an ADMINISTRATOR holder.
+ */
+function resolveMemberPermissions(userId: string, spaceId: string, channelId?: string): bigint {
+  const db = getDb();
 
   // 2. Base permissions from @everyone role (id === spaceId)
   const everyoneRole = db.select().from(schema.roles)

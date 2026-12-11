@@ -48,6 +48,8 @@ import { startFederationWorkers, stopFederationWorkers } from './utils/federatio
 import { startBackupWorker, stopBackupWorker } from './utils/backupWorker.js';
 import { startDiskPressureWorker, stopDiskPressureWorker } from './utils/diskPressure.js';
 import { startCustomStatusExpiry, stopCustomStatusExpiry } from './utils/customStatusExpiry.js';
+import { startMemberTimeoutExpiry, stopMemberTimeoutExpiry } from './utils/memberTimeout.js';
+import { announceMemberTimeoutExpired } from './routes/spaceMemberUpdate.js';
 import { startTelemetryReporter, stopTelemetryReporter } from './telemetry/reporter.js';
 import { startDirectoryPinger, stopDirectoryPinger } from './directory/pinger.js';
 import { errorBody } from './utils/httpErrors.js';
@@ -354,6 +356,7 @@ async function main(): Promise<void> {
   startBackupWorker();
   startDiskPressureWorker();
   startCustomStatusExpiry();
+  startMemberTimeoutExpiry(announceMemberTimeoutExpired);
 
   // The space directory pinger stays outside the workers guard on purpose:
   // the two-instance harness disables the workers and still needs the pinger,
@@ -365,6 +368,7 @@ async function main(): Promise<void> {
     stopFederationWorkers();
     stopTelemetryReporter();
     stopCustomStatusExpiry();
+    stopMemberTimeoutExpiry();
     stopDirectoryPinger();
     stopBackupWorker();
     stopDiskPressureWorker();

@@ -11,4 +11,5 @@ export {
   isHiddenFromEveryone,
   overrideVersion,
   rolePermissionsVersion,
+  isTimeoutActive,
 } from '@backspace/shared/src/permissions';

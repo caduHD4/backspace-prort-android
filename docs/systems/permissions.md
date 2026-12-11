@@ -69,8 +69,12 @@ and after the pass.
 | 25 | STREAM | Screen share |
 | 26 | DISCONNECT_MEMBERS | Disconnect from voice |
 | 31 | VIEW_AUDIT_LOG | Read the space audit log (audit-log.md). Space-level only: not offered in channel or category overrides |
+| 32 | MODERATE_MEMBERS | Time out members ranked below (see "Member timeouts") |
 
-**Default @everyone:** VIEW_CHANNEL, SEND_MESSAGES, CREATE_INVITE, CONNECT, SPEAK, ATTACH_FILES, READ_MESSAGE_HISTORY, ADD_REACTIONS, STREAM. MENTION_EVERYONE is not a default: it is granted per role. Neither is VIEW_AUDIT_LOG.
+**Default @everyone:** VIEW_CHANNEL, SEND_MESSAGES, CREATE_INVITE, CONNECT, SPEAK, ATTACH_FILES, READ_MESSAGE_HISTORY, ADD_REACTIONS, STREAM. MENTION_EVERYONE, VIEW_AUDIT_LOG and MODERATE_MEMBERS are not defaults: they are granted per role.
+
+MODERATE_MEMBERS is the first bit above 2^31: values are bigint decimal strings end to end, so nothing
+reads them as a 32-bit number.
 
 ---
 
@@ -123,6 +127,16 @@ if channelOverride:  base = (base & ~deny) | allow
 ```
 
 **Key rule:** Channel bits always win — applied after category, overwriting conflicting bits. Deny applied first (clears bits), then allow (sets bits).
+
+### Step 4: Member timeout
+
+If the member's `space_members.timed_out_until` is after the current time,
+`TIMEOUT_REVOKED_PERMISSIONS` (SEND_MESSAGES, ADD_REACTIONS, SPEAK, STREAM,
+CREATE_INVITE) is removed from the result, at space level and in every
+channel. It runs after every override, so no allow on a channel, category,
+role or the member gives a bit back. A result holding ADMINISTRATOR (owner and
+instance admin answer before Step 1b; a role or override grant) is left whole.
+See "Member timeouts".
 
 ---
 
@@ -248,6 +262,74 @@ Covered by `routes/roleHierarchy.test.ts`, `routes/heldPermissions.test.ts`,
 `routes/permissionBits.validation.test.ts`, `db/permissionStrings.test.ts`,
 `modals/entityPrivacy.test.tsx`, `utils/overrideBits.test.ts`,
 `utils/memberGroups.test.ts` and `hooks/useWebSocket.spaceAccess.test.ts`.
+
+## Member timeouts
+
+A member holding `MODERATE_MEMBERS` can stop a member ranked below them from
+talking in a space for a while. The rule set lives in
+`packages/shared/src/permissions.ts` (`TIMEOUT_REVOKED_PERMISSIONS`,
+`MAX_MEMBER_TIMEOUT_MS`, `isTimeoutActive`) and
+`packages/server/src/utils/memberTimeout.ts`.
+
+**Stored.** `space_members.timed_out_until`, epoch ms, NULL when none
+(database.md). It is a property of the membership on the instance that hosts
+the space: a federated member is timed out as their local replicated user
+there, the id their session and every check on that instance use, never a
+home id. No relay carries it; the hosting instance enforces it alone.
+
+**Enforced.** Step 4 of the resolution above. Because the bits drop out of
+`computePermissions`, every existing check enforces a timeout with no code of
+its own: REST and WebSocket message sends and the typing indicator
+(SEND_MESSAGES), channel pokes (SEND_MESSAGES), reactions (ADD_REACTIONS),
+invite creation (CREATE_INVITE), the voice permission-mute and the LiveKit
+token grant (SPEAK, STREAM; voice.md, "Permission Mute"), the soundboard (it
+needs SPEAK) and stream previews (STREAM). `myPermissions` on the space and
+on each channel carry the reduced bits, so every client gate follows too.
+Reading, history, connecting to voice and editing or deleting one's own
+messages stay. The time is compared on every check, so a timeout ends on the
+dot without waiting for any worker.
+
+**Refusal.** A send (`POST /channels/:id/messages`, WS `message_create`) or
+reaction (WS `reaction_add`) refused while the member is timed out answers
+`member_timed_out` (REST `403`; WS `{ type: 'error', code: 'member_timed_out' }`)
+instead of `missing_permission`, through `timeoutRefusal`.
+
+**Who.** Setting or clearing a timeout (`PATCH /spaces/:id/members/:uid`
+with `timedOutUntil`, api.md) needs MODERATE_MEMBERS (ADMINISTRATOR, the owner
+and instance admins hold it), a higher rank than the target ("Role
+hierarchy"), and a target who is not oneself (`400 member_timeout_self`) and
+neither the owner nor an ADMINISTRATOR holder, instance admins included
+(`403 member_timeout_exempt`): their permissions short-circuit to every bit,
+so a timeout could not restrict them. The end must be an integer epoch ms
+after now and at most 28 days ahead (`400 member_timeout_invalid`,
+`details.max` in days); `null` clears. The presets (60 s, 5 min, 10 min, 1 h,
+1 day, 1 week) are a client choice: the server takes any end in the window,
+so a client clock a little off still lands inside it.
+
+**Expiry.** `startMemberTimeoutExpiry` (started in `index.ts`) sweeps every
+5 s, at boot first: each row whose end has passed is set to NULL, guarded on
+the end still being due, and announced like a moderator's clear
+(`announceMemberTimeoutExpired`): `space_access_changed` and the voice state
+to the member alone (`announceUserAccessChange`), `checkVoicePermissions` for
+the space, and `member_updated` to the space. The member's own client does not
+wait for it: it refetches the space quietly when its timer for the end fires.
+
+**Client.** The member menu offers a Time out submenu with the presets, or
+Remove timeout while one is in effect (`memberMenu/memberTimeoutMenu.ts`;
+"Client gating"). The member lists show a clock (`MemberTimeoutBadge`) whose
+tooltip names the end. The composer replaces the input with "You are timed
+out until …" (`useOwnTimeoutInChannel`) and gives it back when the time
+passes. A member who holds ADMINISTRATOR only through a role is not always
+visible to the client (role bits go to MANAGE_ROLES holders only), so the menu
+can offer Time out for them and the server refuses with
+`member_timeout_exempt`.
+
+**Known limits.** The value lives on the member row, so a timed-out member
+who leaves and joins again (through someone else's invite or a public space)
+starts without it. A screen share already published when the timeout starts
+keeps running until the member stops it; a new one is refused by the token
+grant at the next join. Covered by `routes/memberTimeout.test.ts`,
+`memberMenu/memberTimeoutMenu.test.tsx` and `chat/MessageInput.timeout.test.tsx`.
 
 ## Held-bits rule
 
@@ -499,7 +581,7 @@ rule (above). Every gated surface:
 |---|---|---|
 | Members list: kick and ban | `spaceSettingsPanels/MembersPanel.tsx` | hidden for members ranked at or above the viewer |
 | Member list owner heading: edit owner title | `layout/OwnerTitleHeading.tsx` | the signed-in user's row on the space's instance is the owner (no role or bit grants it, `MANAGE_SPACE` included), and that instance sends `ownerTitle` (`hostKeepsOwnerTitle`); desktop member list and phone members screen |
-| Member list right-click menu | `layout/memberMenu/useMemberContextMenu.tsx` | Change nickname: always for oneself; for another member with MANAGE_SPACE when they are not the owner and rank below the viewer. Roles submenu: `viewerCanEditMemberRoles`, listing the roles below the viewer's top role. Kick and Ban: KICK_MEMBERS / BAN_MEMBERS, not oneself or the owner, member ranked below the viewer |
+| Member list right-click menu | `layout/memberMenu/useMemberContextMenu.tsx` | Change nickname: always for oneself; for another member with MANAGE_SPACE when they are not the owner and rank below the viewer. Roles submenu: `viewerCanEditMemberRoles`, listing the roles below the viewer's top role. Kick and Ban: KICK_MEMBERS / BAN_MEMBERS, not oneself or the owner, member ranked below the viewer. Time out / Remove timeout: MODERATE_MEMBERS with the same target rules ("Member timeouts") |
 | Members list: role checkboxes | `spaceSettingsPanels/MembersPanel.tsx` | roles at or above the viewer's top role disabled (`settings.members.rolesAboveYou`); a role the member does not have yet and that carries a bit the viewer does not hold disabled (`settings.members.rolesUnheld`); each reason shown under the list with a lock, and as the row's title; the editor does not open for members ranked at or above the viewer |
 | Profile card: Edit Roles | `ui/UserProfilePopout.tsx` | desktop only; offered for a member of the loaded space when `viewerCanEditMemberRoles` holds: the viewer holds MANAGE_ROLES, the member is neither the viewer (by their id on the space's instance) nor the owner and ranks below the viewer, and some role other than @everyone ranks below the viewer; opens the member role editor |
 | Member role editor: role checkboxes | `modals/MemberRolesModal.tsx` | the Members list rule: roles at or above the viewer's top role disabled (`settings.members.rolesAboveYou`); a role the member does not have yet and that carries a bit the viewer does not hold disabled (`settings.members.rolesUnheld`); each reason shown under the list with a lock, and as the checkbox's title |

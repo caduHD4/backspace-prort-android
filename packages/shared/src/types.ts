@@ -335,6 +335,12 @@ export interface Member {
   userId: string;
   nickname: string | null;
   joinedAt: number;
+  /**
+   * Epoch ms the member's timeout ends (permissions.md, "Member timeouts");
+   * null or absent when they are not timed out. A server only sends a value
+   * still in the future; servers before timeouts never send it.
+   */
+  timedOutUntil?: number | null;
 }
 
 export interface MemberWithUser extends Member {
@@ -1124,6 +1130,11 @@ export interface UpdateMemberRequest {
   roleIds?: string[];
   /** Space-local name; null explicitly restores the account display name. */
   nickname?: string | null;
+  /**
+   * Times the member out until this epoch ms (after now, at most 28 days
+   * ahead); null removes a timeout. Needs MODERATE_MEMBERS and a higher rank.
+   */
+  timedOutUntil?: number | null;
 }
 
 export interface CreateMessageRequest {

@@ -71,7 +71,8 @@ beforeEach(async () => {
   testDb.insert(schema.spaces).values({ id: SPACE, name: SPACE, ownerId: 'owner', createdAt: NOW }).run();
   testDb.insert(schema.roles).values({ id: SPACE, spaceId: SPACE, name: '@everyone', permissions: permissionsToString(DEFAULT_EVERYONE_PERMISSIONS), createdAt: NOW }).run();
   const modPerms = PermissionBits.VIEW_AUDIT_LOG | PermissionBits.KICK_MEMBERS | PermissionBits.BAN_MEMBERS
-    | PermissionBits.MANAGE_CHANNELS | PermissionBits.MANAGE_ROLES | PermissionBits.MANAGE_MESSAGES;
+    | PermissionBits.MANAGE_CHANNELS | PermissionBits.MANAGE_ROLES | PermissionBits.MANAGE_MESSAGES
+    | PermissionBits.MODERATE_MEMBERS;
   testDb.insert(schema.roles).values({ id: 'modrole', spaceId: SPACE, name: 'Moderator', position: 2, permissions: permissionsToString(modPerms), createdAt: NOW }).run();
   testDb.insert(schema.roles).values({ id: 'lowrole', spaceId: SPACE, name: 'Low', position: 1, permissions: permissionsToString(DEFAULT_EVERYONE_PERMISSIONS), createdAt: NOW }).run();
   for (const id of ['owner', 'mod', 'member', 'victim']) {
@@ -220,6 +221,16 @@ describe('what is recorded', () => {
     const { entries } = await readLog();
     expect(entries[0]).toMatchObject({ action: 'channel_overrides_update', targetType: 'channel', targetLabel: 'general' });
     expect(entries[0]?.details).toMatchObject({ overrideTargetType: 'role', overrideTargetLabel: 'Low' });
+  });
+
+  it('records a timeout started and removed, with its end', async () => {
+    const until = Date.now() + 60 * 60 * 1000;
+    expect((await app.inject({ method: 'PATCH', url: `/api/spaces/${SPACE}/members/victim`, payload: { timedOutUntil: until } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'PATCH', url: `/api/spaces/${SPACE}/members/victim`, payload: { timedOutUntil: null } })).statusCode).toBe(200);
+    const { entries } = await readLog();
+    expect(entries.map(e => e.action)).toEqual(['member_timeout', 'member_timeout']);
+    expect(entries[1]).toMatchObject({ targetType: 'user', targetId: 'victim', details: { timedOutUntil: until } });
+    expect(entries[0]?.details).toEqual({ timedOutUntil: null });
   });
 
   it('records an invite link created and revoked, and the default link only when it is new', async () => {

@@ -5,10 +5,11 @@ import type { MemberWithUser, User } from '@backspace/shared';
 import { menuPositionFor, useContextMenuStore, type ContextMenuItem } from '../../../stores/contextMenuStore';
 import { getMyUserIdForOrigin, useSpaceStore, type TaggedSpace } from '../../../stores/spaceStore';
 import { useUIStore } from '../../../stores/uiStore';
-import { PermissionBits, hasPermissionBit } from '../../../utils/permissions';
+import { PermissionBits, hasPermissionBit, isTimeoutActive } from '../../../utils/permissions';
 import { viewerCanActOn } from '../../../utils/roleHierarchy';
 import type { MemberTarget } from './memberRoleActions';
 import { memberRolesMenuItems } from './memberRolesMenu';
+import { memberTimeoutMenuItems } from './memberTimeoutMenu';
 import { profileMenuItems, userSocialMenuItems } from './memberSocialActions';
 import { MemberNicknameDialog } from './MemberNicknameDialog';
 import { MemberRemovalDialog } from './MemberRemovalDialog';
@@ -38,6 +39,7 @@ function memberMenuPermissions(space: TaggedSpace, member: MemberWithUser) {
     nickname: self || (!protectedMember && canModerate && can(PermissionBits.MANAGE_SPACE)),
     kick: !protectedMember && canModerate && can(PermissionBits.KICK_MEMBERS),
     ban: !protectedMember && canModerate && can(PermissionBits.BAN_MEMBERS),
+    timeout: !protectedMember && canModerate && can(PermissionBits.MODERATE_MEMBERS),
   };
 }
 
@@ -81,6 +83,7 @@ export function useMemberContextMenu(space: TaggedSpace | undefined) {
       },
       ...memberRolesMenuItems(member.spaceId, member.userId),
       { type: 'separator', key: 'moderation-separator' },
+      ...memberTimeoutMenuItems(target, allowed.timeout, isTimeoutActive(member.timedOutUntil, Date.now())),
       {
         type: 'action', key: 'kick', label: t('spaces:settings.members.kick'), danger: true,
         hidden: !allowed.kick, onClick: () => showDialog('kick')

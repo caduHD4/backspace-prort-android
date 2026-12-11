@@ -37,6 +37,7 @@ export function usePermissionNames(): Record<PermissionKey, string> {
     KICK_MEMBERS: t('spaces:permissions.names.kickMembers'),
     BAN_MEMBERS: t('spaces:permissions.names.banMembers'),
     VIEW_AUDIT_LOG: t('spaces:permissions.names.viewAuditLog'),
+    MODERATE_MEMBERS: t('spaces:permissions.names.moderateMembers'),
     SEND_MESSAGES: t('spaces:permissions.names.sendMessages'),
     MANAGE_MESSAGES: t('spaces:permissions.names.manageMessages'),
     ATTACH_FILES: t('spaces:permissions.names.attachFiles'),
@@ -50,6 +51,17 @@ export function usePermissionNames(): Record<PermissionKey, string> {
     MOVE_MEMBERS: t('spaces:permissions.names.moveMembers'),
     STREAM: t('spaces:permissions.names.stream'),
     DISCONNECT_MEMBERS: t('spaces:permissions.names.disconnectMembers'),
+  }), [t]);
+}
+
+/**
+ * A line under a permission's name in the role editor, for the permissions
+ * whose name alone does not say what they allow. Most have none.
+ */
+export function usePermissionDescriptions(): Partial<Record<PermissionKey, string>> {
+  const { t } = useTranslation(['spaces']);
+  return useMemo(() => ({
+    MODERATE_MEMBERS: t('spaces:permissions.descriptions.moderateMembers'),
   }), [t]);
 }
 

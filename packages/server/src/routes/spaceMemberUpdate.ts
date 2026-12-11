@@ -13,6 +13,7 @@ import { memberRolesView } from '../utils/permissionDataView.js';
 import { connectionManager } from '../ws/handler.js';
 import { checkVoicePermissions } from '../ws/events.js';
 import { auditUserLabel, recordAudit } from '../utils/auditLog.js';
+import { memberTimeoutView, timeoutTargetRefusal, timeoutValueRefusal } from '../utils/memberTimeout.js';
 
 /**
  * Held-bits rule for handing out a role (permissions.md, "Held-bits rule"):
@@ -129,10 +130,37 @@ function validateNicknameUpdate(context: MemberUpdateContext, nickname: unknown)
   return stored;
 }
 
-/** What a valid PATCH writes: the role set and the nickname in its stored form, each only when sent. */
+/**
+ * Who may time whom out, and until when (permissions.md, "Member timeouts"):
+ * MODERATE_MEMBERS, never oneself, the owner or an ADMINISTRATOR holder, a
+ * higher rank than the target, and an end after now and at most 28 days
+ * ahead. Clearing (null) follows the same rules but takes no end. Answers the
+ * stored value, or undefined after sending a refusal.
+ */
+function validateTimeoutUpdate(context: MemberUpdateContext, timedOutUntil: unknown, now: number): number | null | undefined {
+  const { spaceId, actorId, targetId, ownerId, reply } = context;
+  const targetRefusal = timeoutTargetRefusal(spaceId, actorId, targetId, ownerId);
+  if (targetRefusal) {
+    sendError(reply, targetRefusal.status, targetRefusal.code, targetRefusal.details);
+    return undefined;
+  }
+  if (!canActOnMember(getHierarchyStanding(spaceId, actorId), getHierarchyStanding(spaceId, targetId))) {
+    sendError(reply, 403, 'role_hierarchy');
+    return undefined;
+  }
+  const valueRefusal = timeoutValueRefusal(timedOutUntil, now);
+  if (valueRefusal) {
+    sendError(reply, 400, valueRefusal.code, valueRefusal.details);
+    return undefined;
+  }
+  return timedOutUntil as number | null;
+}
+
+/** What a valid PATCH writes: the role set, the nickname in its stored form and the timeout, each only when sent. */
 interface MemberWrite {
   roleIds?: string[];
   nickname?: string | null;
+  timedOutUntil?: number | null;
 }
 
 /**
@@ -141,8 +169,8 @@ interface MemberWrite {
  * null after sending a refusal.
  */
 function validateMemberPatch(context: MemberUpdateContext, patch: UpdateMemberRequest): MemberWrite | null {
-  const { roleIds, nickname } = patch;
-  if (roleIds === undefined && nickname === undefined) {
+  const { roleIds, nickname, timedOutUntil } = patch;
+  if (roleIds === undefined && nickname === undefined && timedOutUntil === undefined) {
     sendError(context.reply, 400, 'validation_failed');
     return null;
   }
@@ -156,12 +184,17 @@ function validateMemberPatch(context: MemberUpdateContext, patch: UpdateMemberRe
     if (stored === undefined) return null;
     write.nickname = stored;
   }
+  if (timedOutUntil !== undefined) {
+    const stored = validateTimeoutUpdate(context, timedOutUntil, Date.now());
+    if (stored === undefined) return null;
+    write.timedOutUntil = stored;
+  }
   return write;
 }
 
 function persistMemberUpdate(target: { spaceId: string; userId: string }, write: MemberWrite): void {
   const { spaceId: id, userId: uid } = target;
-  const { roleIds, nickname } = write;
+  const { roleIds, nickname, timedOutUntil } = write;
   const db = getDb();
   db.transaction((tx) => {
     if (roleIds !== undefined) {
@@ -173,6 +206,10 @@ function persistMemberUpdate(target: { spaceId: string; userId: string }, write:
     }
     if (nickname !== undefined) {
       tx.update(schema.spaceMembers).set({ nickname })
+        .where(and(eq(schema.spaceMembers.spaceId, id), eq(schema.spaceMembers.userId, uid))).run();
+    }
+    if (timedOutUntil !== undefined) {
+      tx.update(schema.spaceMembers).set({ timedOutUntil })
         .where(and(eq(schema.spaceMembers.spaceId, id), eq(schema.spaceMembers.userId, uid))).run();
     }
   });
@@ -212,14 +249,22 @@ export function updateSpaceMemberRoutes(app: FastifyInstance): void {
       // Recompute the target's permissions in addition to refreshing everyone's member display.
       connectionManager.announceSpaceAccessChange(id, [uid]);
       checkVoicePermissions(id);
+    } else if (write.timedOutUntil !== undefined) {
+      // Only the target's own permissions change; everyone else learns of the
+      // timeout from member_updated below.
+      announceTimeoutAccessChange(id, uid);
     }
 
-    return publishUpdatedMember(id, uid, reply);
+    const result = buildMemberView(id, uid);
+    if (!result) return sendError(reply, 500, 'member_update_failed');
+    connectionManager.sendToSpace(id, { type: 'member_updated', spaceId: id, member: result });
+    return reply.code(200).send(result);
   });
 }
 
 /**
- * One entry per role handed out or taken away, and one for a nickname someone
+ * One entry per role handed out or taken away, one for a timeout started or
+ * removed (not for one that runs out on its own), and one for a nickname someone
  * else changed. A member editing their own nickname is not a moderation action.
  */
 function recordMemberUpdateAudit(
@@ -252,6 +297,13 @@ function recordMemberUpdateAudit(
       });
     }
   }
+  if (write.timedOutUntil !== undefined) {
+    recordAudit(getDb(), {
+      spaceId, actorId, action: 'member_timeout',
+      targetType: 'user', targetId, targetLabel,
+      details: { timedOutUntil: write.timedOutUntil },
+    });
+  }
   if (write.nickname !== undefined && actorId !== targetId && write.nickname !== nicknameBefore) {
     recordAudit(getDb(), {
       spaceId, actorId, action: 'member_update',
@@ -261,9 +313,31 @@ function recordMemberUpdateAudit(
   }
 }
 
-function publishUpdatedMember(id: string, uid: string, reply: FastifyReply) {
+/**
+ * After a member's timeout starts, ends early or runs out: the member alone
+ * is sent `space_access_changed` (their permissions there changed) and the
+ * voice state they may see, and voice permission-mutes are re-evaluated so a
+ * timed-out speaker is muted at once and unmuted when it ends.
+ */
+function announceTimeoutAccessChange(spaceId: string, userId: string): void {
+  connectionManager.announceUserAccessChange(userId, [spaceId]);
+  checkVoicePermissions(spaceId);
+}
+
+/**
+ * Everything clients hear when a timeout ran out on its own: the same as a
+ * moderator's clear (`space_access_changed` to the member, voice re-check,
+ * `member_updated` to the space). Given to `startMemberTimeoutExpiry`.
+ */
+export function announceMemberTimeoutExpired(spaceId: string, userId: string): void {
+  announceTimeoutAccessChange(spaceId, userId);
+  const member = buildMemberView(spaceId, userId);
+  if (member) connectionManager.sendToSpace(spaceId, { type: 'member_updated', spaceId, member });
+}
+
+/** One member as `member_updated` and the PATCH answer carry it, or null when the row or user is gone. */
+function buildMemberView(id: string, uid: string): MemberWithUser | null {
   const db = getDb();
-  // Build response with populated roles
   const updatedMember = db.select()
     .from(schema.spaceMembers)
     .where(and(
@@ -271,41 +345,32 @@ function publishUpdatedMember(id: string, uid: string, reply: FastifyReply) {
       eq(schema.spaceMembers.userId, uid),
     ))
     .get();
-
-  if (!updatedMember) {
-    return sendError(reply, 500, 'member_update_failed');
-  }
+  if (!updatedMember) return null;
 
   const user = db.select().from(schema.users).where(eq(schema.users.id, uid)).get();
-  if (!user) {
-    return sendError(reply, 500, 'user_not_found');
-  }
+  if (!user) return null;
 
-  const updatedRoleRows = db.select()
+  const updatedRoleIds = db.select()
     .from(schema.memberRoles)
     .where(and(
       eq(schema.memberRoles.spaceId, id),
       eq(schema.memberRoles.userId, uid),
     ))
-    .all();
-
-  const updatedRoleIds = updatedRoleRows.map(r => r.roleId);
+    .all()
+    .map(r => r.roleId);
   const allRoles = db.select()
     .from(schema.roles)
     .where(eq(schema.roles.spaceId, id))
     .orderBy(schema.roles.position)
     .all();
 
-  const result: MemberWithUser = {
+  return {
     spaceId: updatedMember.spaceId,
     userId: updatedMember.userId,
     nickname: updatedMember.nickname,
     joinedAt: updatedMember.joinedAt,
+    timedOutUntil: memberTimeoutView(updatedMember.timedOutUntil),
     user: sanitizeUser(user),
     roles: memberRolesView(allRoles, new Set(updatedRoleIds)),
   };
-
-  connectionManager.sendToSpace(id, { type: 'member_updated', spaceId: id, member: result });
-  return reply.code(200).send(result);
 }
-

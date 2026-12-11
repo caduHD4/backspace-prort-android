@@ -137,7 +137,8 @@
     "slowmode": {
       "tooltip": "Slowmode is on: one message every {{span}}",
       "wait": "Slowmode: you can send again in {{span}}"
-    }
+    },
+    "timedOut": "You are timed out until {{time}}"
   },
   "menu": {
     "saveImage": "Save Image",

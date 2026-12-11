@@ -137,7 +137,8 @@
     "slowmode": {
       "tooltip": "Langsamer Modus aktiv: eine Nachricht alle {{span}}",
       "wait": "Langsamer Modus: du kannst in {{span}} wieder senden"
-    }
+    },
+    "timedOut": "Du hast ein Timeout bis {{time}}"
   },
   "menu": {
     "saveImage": "Bild speichern",

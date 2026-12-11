@@ -430,6 +430,7 @@
       "memberUpdate": "Member updated",
       "memberRoleAdd": "Role given to a member",
       "memberRoleRemove": "Role taken from a member",
+      "memberTimeout": "Member timeout",
       "roleCreate": "Role created",
       "roleUpdate": "Role updated",
       "roleDelete": "Role deleted",
@@ -456,6 +457,8 @@
       "memberUpdate": "{{actor}} updated {{target}}",
       "memberRoleAdd": "{{actor}} gave {{target}} the role {{role}}",
       "memberRoleRemove": "{{actor}} took the role {{role}} from {{target}}",
+      "memberTimeout": "{{actor}} timed out {{target}} until {{until}}",
+      "memberTimeoutRemove": "{{actor}} removed the timeout of {{target}}",
       "roleCreate": "{{actor}} created the role {{target}}",
       "roleUpdate": "{{actor}} changed the role {{target}}",
       "roleDelete": "{{actor}} deleted the role {{target}}",
@@ -596,7 +599,8 @@
       "stream": "Stream",
       "disconnectMembers": "Disconnect Members",
       "mentionEveryone": "Mention @everyone, @here and Roles",
-      "viewAuditLog": "View Audit Log"
+      "viewAuditLog": "View Audit Log",
+      "moderateMembers": "Time Out Members"
     },
     "tristate": {
       "deny": "Deny",
@@ -625,7 +629,10 @@
     "removeUnheldShort": "Only someone with these permissions can remove it",
     "aboveYouRole": "This role ranks at or above your highest role. You can view its override but not change or remove it.",
     "aboveYouMember": "This member ranks at or above you. You can view their override but not change or remove it.",
-    "aboveYouShort": "Ranks at or above your highest role"
+    "aboveYouShort": "Ranks at or above your highest role",
+    "descriptions": {
+      "moderateMembers": "Stop members ranked below you from sending messages, reacting, speaking and streaming for a while."
+    }
   },
   "markRead": {
     "space": "Mark as read",
@@ -763,7 +770,17 @@
     "menu": {
       "profile": "View profile",
       "nickname": "Change space nickname…",
-      "roles": "Roles"
+      "roles": "Roles",
+      "timeout": "Time out",
+      "removeTimeout": "Remove timeout",
+      "timeoutPresets": {
+        "minute1": "60 seconds",
+        "minutes5": "5 minutes",
+        "minutes10": "10 minutes",
+        "hour1": "1 hour",
+        "day1": "1 day",
+        "week1": "1 week"
+      }
     },
     "nickname": {
       "title": "Change space nickname",
@@ -772,7 +789,8 @@
       "descriptionOther": "Only applies in this space. The account name of {{name}} stays the same. Leave it empty to show the account name.",
       "reset": "Reset to account name",
       "shownAs": "Nickname in this space: {{nickname}}"
-    }
+    },
+    "timedOutUntil": "Timed out until {{time}}"
   },
   "mobile": {
     "addSheet": {

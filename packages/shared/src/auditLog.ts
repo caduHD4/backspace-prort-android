@@ -13,6 +13,7 @@ export const SPACE_AUDIT_ACTIONS = [
   'member_update',
   'member_role_add',
   'member_role_remove',
+  'member_timeout',
   'role_create',
   'role_update',
   'role_delete',
@@ -72,6 +73,8 @@ export interface SpaceAuditDetails {
   overrideTargetLabel?: string;
   /** For an overrides change: the override was removed rather than set. */
   removed?: boolean;
+  /** For a member timeout: when it ends (epoch ms), or null when it was removed. */
+  timedOutUntil?: number | null;
 }
 
 export interface SpaceAuditEntry {

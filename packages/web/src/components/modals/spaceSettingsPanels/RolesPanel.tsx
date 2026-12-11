@@ -5,7 +5,7 @@ import { useUIStore } from '../../../stores/uiStore';
 import { HttpError, type RoleUpdateBody } from '../../../api/client';
 import { PermissionBits, stringToPermissions, permissionsToString, rolePermissionsVersion } from '../../../utils/permissions';
 import { PERMISSION_GROUPS, type PermDef, type PermissionGroupId } from '../../../utils/permissionGroups';
-import { usePermissionNames } from '../../ui/OverrideEntry';
+import { usePermissionDescriptions, usePermissionNames } from '../../ui/OverrideEntry';
 import { describeError } from '../../../i18n/errors';
 import type { Role } from '@backspace/shared';
 import {
@@ -147,6 +147,7 @@ interface RoleEditViewProps {
 function RoleEditView({ role, spaceId, isNew, onBack, onDeleted, onCopied }: RoleEditViewProps) {
   const { t } = useTranslation(['spaces', 'common']);
   const permissionNames = usePermissionNames();
+  const permissionDescriptions = usePermissionDescriptions();
   const loadSpaceDetail = useSpaceStore((s) => s.loadSpaceDetail);
   const setRoles = useSpaceStore((s) => s.setRoles);
   const roles = useSpaceStore((s) => s.roles);
@@ -438,6 +439,7 @@ function RoleEditView({ role, spaceId, isNew, onBack, onDeleted, onCopied }: Rol
                 const isUnheld = canEdit && !viewerCanSwitchBit(held, perm.bit);
                 const isLocked = isInherited || !canEdit || isUnheld;
                 const name = permissionNames[perm.key];
+                const description = permissionDescriptions[perm.key];
                 return (
                   <label
                     key={perm.key}
@@ -445,8 +447,13 @@ function RoleEditView({ role, spaceId, isNew, onBack, onDeleted, onCopied }: Rol
                       isLocked ? 'cursor-default' : 'cursor-pointer hover:bg-interactive-hover'
                     }`}
                   >
-                    <span className={`text-sm ${isLocked ? 'opacity-50 ' : ''}${isAdminBit ? 'text-txt-danger font-medium' : 'text-txt-primary'}`}>
-                      {name}
+                    <span className={`flex flex-col min-w-0 ${isLocked ? 'opacity-50' : ''}`}>
+                      <span className={`text-sm ${isAdminBit ? 'text-txt-danger font-medium' : 'text-txt-primary'}`}>
+                        {name}
+                      </span>
+                      {description && (
+                        <span className="text-ui-caption text-txt-tertiary">{description}</span>
+                      )}
                     </span>
                     <span className="flex items-center gap-2 flex-shrink-0">
                       {isUnheld && (

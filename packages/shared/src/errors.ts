@@ -250,6 +250,10 @@ export const ERROR_CODES = [
   'user_id_required',
   'already_banned',
   'ban_not_found',
+  'member_timeout_invalid',
+  'member_timeout_self',
+  'member_timeout_exempt',
+  'member_timed_out',
   // channels-messages
   'channel_not_found',
   'category_not_found',

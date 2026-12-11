@@ -364,7 +364,8 @@ Three independent muting mechanisms:
 - Broadcasts `voice_space_muted` / `voice_space_deafened` to all space members
 
 ### 3. Permission Mute (automatic, ephemeral)
-- Triggered when user loses SPEAK permission (role update)
+- Triggered when user loses SPEAK permission (role update, or a member timeout starting; permissions.md, "Member timeouts")
+- A timed-out member loses SPEAK and STREAM: they can still join and listen, are permission-muted, and their LiveKit token carries no MICROPHONE, CAMERA or SCREEN_SHARE source. The mute lifts through the same re-check when the timeout is removed or runs out (the expiry sweep calls `checkVoicePermissions`). A screen share already published when the timeout starts is not stopped
 - `checkVoicePermissions(spaceId)` re-evaluates all users in space voice
 - NOT persisted — derived from role permissions on demand
 - Broadcasts `voice_permission_muted`

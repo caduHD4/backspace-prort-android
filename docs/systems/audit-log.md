@@ -36,6 +36,7 @@ stored ones) records nothing.
 | `member_update` | `PATCH /spaces/:id/members/:uid`, a nickname set by someone else | user | `changes: ['nickname']` |
 | `member_role_add` | `POST /spaces/:id/members/:uid/roles`, and each role a `PATCH /spaces/:id/members/:uid` with `roleIds` adds | user | `roleId`, `roleName` |
 | `member_role_remove` | `DELETE /spaces/:id/members/:uid/roles/:roleId`, and each role a `roleIds` PATCH removes | user | `roleId`, `roleName` |
+| `member_timeout` | `PATCH /spaces/:id/members/:userId` with `timedOutUntil` (a timeout started or removed; one running out on its own is not logged) | user | `timedOutUntil` (epoch ms, or null when removed) |
 | `role_create` | `POST /spaces/:id/roles` | role | |
 | `role_update` | `PATCH /spaces/:id/roles/:roleId` changing name, color or permissions | role | `changes` (subset of `name`, `color`, `permissions`) |
 | `role_reorder` | `PATCH /spaces/:id/roles/:roleId` that moves the role (`position`, `above`, `below`) | role | |

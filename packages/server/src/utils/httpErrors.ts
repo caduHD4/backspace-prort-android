@@ -252,6 +252,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   user_id_required: 'userId is required',
   already_banned: 'User is already banned',
   ban_not_found: 'Ban not found',
+  member_timeout_invalid: 'A timeout must end in the future and at most {{max}} days from now',
+  member_timeout_self: 'You cannot time yourself out',
+  member_timeout_exempt: 'The space owner and members with Administrator cannot be timed out',
+  member_timed_out: 'You are timed out in this space and cannot send messages, react or speak until it ends',
   // channels-messages
   channel_not_found: 'Channel not found',
   category_not_found: 'Category not found',
