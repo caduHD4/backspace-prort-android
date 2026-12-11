@@ -136,6 +136,34 @@
       "louderStreams": {
         "title": "Transmissão até 400% 🔊",
         "body": "O volume de quem está transmitindo agora vai até 400%, para jogo com som baixo."
+      },
+      "passwordRecovery": {
+        "title": "Esqueceu a senha? Receba um link 📧",
+        "body": "Cadastre um e-mail de recuperação nas configurações e redefina você mesmo uma senha esquecida, quando a instância tiver e-mail configurado."
+      },
+      "polls": {
+        "title": "Enquetes nos canais 📊",
+        "body": "Faça uma pergunta pelo menu + de um canal do espaço. As pessoas votam, o resultado atualiza na hora e você pode encerrar antes do prazo."
+      },
+      "pinnedMessages": {
+        "title": "Mensagens fixadas 📌",
+        "body": "Fixe mensagens importantes de um canal de texto e ache de novo pelo botão de fixadas no cabeçalho."
+      },
+      "quickSwitcher": {
+        "title": "Vá a qualquer lugar com Ctrl+K ⌨️",
+        "body": "Troque de canal, espaço ou conversa em uma caixa de busca. Alt+Seta para cima e para baixo navegam entre canais."
+      },
+      "blocks": {
+        "title": "Bloqueie usuários e escolha quem fala com você 🛡️",
+        "body": "Bloqueie alguém e decida quem pode enviar mensagens diretas ou pedidos de amizade."
+      },
+      "moderation": {
+        "title": "Mais ferramentas para moderadores 🔨",
+        "body": "Registro de auditoria, silenciamento temporário de membros, modo lento e convites com validade e limite de usos."
+      },
+      "accountControl": {
+        "title": "Sua conta na sua mão 🔑",
+        "body": "Veja e encerre as sessões dos seus dispositivos, baixe seus dados e troque seu nome de usuário."
       }
     }
   }

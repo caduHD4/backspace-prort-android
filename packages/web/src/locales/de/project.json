@@ -136,6 +136,34 @@
       "louderStreams": {
         "title": "Streams bis 400 % 🔊",
         "body": "Die Lautstärke eines Streams geht jetzt bis 400 %, für leise Spiele."
+      },
+      "passwordRecovery": {
+        "title": "Passwort vergessen? Per Link zurücksetzen 📧",
+        "body": "Hinterlege in den Einstellungen eine Wiederherstellungs-E-Mail und setze ein vergessenes Passwort selbst zurück, wenn deine Instanz E-Mail eingerichtet hat."
+      },
+      "polls": {
+        "title": "Umfragen in Kanälen 📊",
+        "body": "Stelle über das +-Menü in einem Space-Kanal eine Frage. Alle stimmen ab, die Ergebnisse aktualisieren sich live, und du kannst eine Umfrage vorzeitig beenden."
+      },
+      "pinnedMessages": {
+        "title": "Angepinnte Nachrichten 📌",
+        "body": "Pinne wichtige Nachrichten in einem Textkanal an und finde sie über die Pin-Schaltfläche in der Kopfzeile wieder."
+      },
+      "quickSwitcher": {
+        "title": "Mit Strg+K überallhin springen ⌨️",
+        "body": "Wechsle Kanäle, Spaces und Unterhaltungen über ein einziges Suchfeld. Mit Alt+Hoch und Alt+Runter wechselst du zwischen Kanälen."
+      },
+      "blocks": {
+        "title": "Nutzer blockieren und selbst entscheiden, wer dich erreicht 🛡️",
+        "body": "Blockiere jemanden und lege fest, wer dir Direktnachrichten oder Freundschaftsanfragen senden darf."
+      },
+      "moderation": {
+        "title": "Mehr Werkzeuge für Moderierende 🔨",
+        "body": "Ein Audit-Log, Timeouts für Mitglieder, Langsammodus und Einladungslinks mit Ablauf und Nutzungslimit."
+      },
+      "accountControl": {
+        "title": "Dein Konto in deiner Hand 🔑",
+        "body": "Sieh deine Geräte ein und melde sie ab, lade deine Daten herunter und ändere deinen Benutzernamen."
       }
     }
   }

@@ -136,6 +136,34 @@
       "louderStreams": {
         "title": "Streams up to 400% 🔊",
         "body": "A stream's volume now goes up to 400%, for games that play quietly."
+      },
+      "passwordRecovery": {
+        "title": "Forgot your password? Get a link 📧",
+        "body": "Add a recovery email in Settings and reset a forgotten password yourself, when your instance has email set up."
+      },
+      "polls": {
+        "title": "Polls in channels 📊",
+        "body": "Ask a question from the + menu in a space channel. People vote, results update live, and you can end a poll early."
+      },
+      "pinnedMessages": {
+        "title": "Pinned messages 📌",
+        "body": "Pin important messages in a text channel and find them again from the pin button in the header."
+      },
+      "quickSwitcher": {
+        "title": "Jump anywhere with Ctrl+K ⌨️",
+        "body": "Switch channels, spaces and conversations from one search box. Alt+Up and Alt+Down move between channels."
+      },
+      "blocks": {
+        "title": "Block users, choose who can reach you 🛡️",
+        "body": "Block someone, and decide who may send you direct messages or friend requests."
+      },
+      "moderation": {
+        "title": "More tools for moderators 🔨",
+        "body": "An audit log, member timeouts, slowmode, and invite links with expiry and use limits."
+      },
+      "accountControl": {
+        "title": "Your account, in your hands 🔑",
+        "body": "See and sign out your devices, download your data, and change your username."
       }
     }
   }
