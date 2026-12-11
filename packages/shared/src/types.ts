@@ -181,6 +181,11 @@ export interface Space {
    * client reads it through `ownerGroupTitle` and `hostKeepsOwnerTitle`.
    */
   ownerTitle: string | null;
+  /**
+   * The space's default invite link: never expiring, no use limit, the one
+   * the legacy `POST /api/spaces/:id/invite` hands out. Null when it was
+   * revoked and not yet replaced. Other links live in `space_invites` only.
+   */
   inviteCode: string | null;
   visibility: SpaceVisibility;
   directoryListed: boolean;
@@ -203,6 +208,51 @@ export interface InvitePreview {
    * to a request when the join answers `join_request_required`.
    */
   visibility?: SpaceVisibility;
+  /**
+   * When the code stops admitting anyone (epoch ms), or null when it never
+   * expires. A preview is only answered for a usable code: an expired one
+   * answers `410 invite_expired`, a used-up one `410 invite_max_uses`.
+   * Absent from an instance older than invite limits.
+   */
+  expiresAt?: number | null;
+  /** The code's use limit, or null for unlimited. Absent from an older instance. */
+  maxUses?: number | null;
+  /** Joins the code has admitted so far. Absent from an older instance. */
+  uses?: number;
+}
+
+/**
+ * One invite link of a space, as `GET /api/spaces/:id/invites` and
+ * `POST /api/spaces/:id/invites` answer it. Times are epoch ms.
+ */
+export interface SpaceInvite {
+  code: string;
+  spaceId: string;
+  /**
+   * Who created the link, as the space's instance knows them; null when the
+   * account was deleted or the link predates invite limits (a space's
+   * original link).
+   */
+  creator: User | null;
+  createdAt: number;
+  /** Null when the link never expires. */
+  expiresAt: number | null;
+  /** Null when the link has no use limit. */
+  maxUses: number | null;
+  uses: number;
+  /** True for the space's default link, the one `Space.inviteCode` names. */
+  isDefault: boolean;
+}
+
+/**
+ * Body of `POST /api/spaces/:id/invites`. `expiresIn` is one of
+ * `SPACE_INVITE_EXPIRY_OPTIONS_SECONDS` or null (never); `maxUses` one of
+ * `SPACE_INVITE_MAX_USES_OPTIONS` or null (unlimited). An absent field means
+ * null.
+ */
+export interface CreateSpaceInviteRequest {
+  expiresIn?: number | null;
+  maxUses?: number | null;
 }
 
 export interface ExploreSpace {

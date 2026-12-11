@@ -151,6 +151,18 @@
       "invalidTarget": "目标无效",
       "unreachable": "无法连接到您的实例",
       "serverError": "无法发送（服务器错误）"
+    },
+    "settings": {
+      "toggle": "链接设置",
+      "expireAfter": "有效期",
+      "maxUses": "最大使用次数",
+      "never": "永不过期",
+      "noLimit": "不限次数",
+      "generate": "生成新链接",
+      "summaryExpires": "{{when}}过期",
+      "summaryNeverExpires": "永不过期",
+      "summaryMaxUses": "最多使用 {{max}} 次",
+      "summaryNoLimit": "不限使用次数"
     }
   },
   "join": {
@@ -284,7 +296,8 @@
         "discovery": "发现",
         "roles": "身份组",
         "bans": "封禁名单",
-        "auditLog": "审计日志"
+        "auditLog": "审计日志",
+        "invites": "邀请"
       }
     },
     "discardChanges": "放弃修改",
@@ -430,7 +443,8 @@
       "messageDelete": "管理员删除消息",
       "messagePin": "置顶消息",
       "messageUnpin": "取消置顶消息",
-      "inviteCreate": "创建邀请链接"
+      "inviteCreate": "创建邀请链接",
+      "inviteRevoke": "邀请链接已撤销"
     },
     "sentences": {
       "memberKick": "{{actor}} 踢出了 {{target}}",
@@ -459,6 +473,7 @@
       "messagePin": "{{actor}} 置顶了 {{target}} 在 #{{channel}} 中的一条消息",
       "messageUnpin": "{{actor}} 取消置顶了 {{target}} 在 #{{channel}} 中的一条消息",
       "inviteCreate": "{{actor}} 创建了邀请链接",
+      "inviteRevoke": "{{actor}} 撤销了一个邀请链接",
       "unknown": "{{actor}} 进行了更改"
     },
     "fields": {
@@ -479,6 +494,22 @@
       "ownerTitle": "所有者头衔",
       "nickname": "昵称"
     }
+  },
+  "invites": {
+    "title": "邀请",
+    "description": "此空间当前有效的邀请链接。撤销链接后，它将不再允许任何人加入；已加入的人不受影响。",
+    "loading": "正在加载邀请...",
+    "empty": "没有有效的邀请链接",
+    "listHeading": "有效链接（{{total}}）",
+    "createdBy": "由 {{name}} 创建",
+    "unknownCreator": "未知",
+    "uses": "已使用：{{uses}}",
+    "usesOf": "已使用：{{uses}} / {{max}}",
+    "expires": "{{when}}过期",
+    "neverExpires": "永不过期",
+    "defaultBadge": "默认",
+    "revoke": "撤销",
+    "revoking": "正在撤销..."
   },
   "roles": {
     "title": "身份组",

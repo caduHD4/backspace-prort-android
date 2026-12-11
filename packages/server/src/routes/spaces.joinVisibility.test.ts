@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as schema from '../db/schema.js';
+import { seedSpaceInvite } from '../testing/spaceInviteFixture.js';
 import { setWorkerId } from '../utils/snowflake.js';
 
 setWorkerId(1);
@@ -72,6 +73,7 @@ function makeSpace(id: string, visibility: 'public' | 'request' | 'private', inv
     visibility,
     createdAt: now,
   }).run();
+  seedSpaceInvite(testDb, id, inviteCode);
 }
 
 beforeEach(async () => {
@@ -202,9 +204,11 @@ describe('POST /api/spaces/:id/invite — visibility guard', () => {
     const res = await app.inject({ method: 'POST', url: '/api/spaces/s-req-none/invite' });
     expect(res.statusCode).toBe(200);
     const code = res.json().inviteCode as string;
-    expect(code).toMatch(/^[0-9a-f]{8}$/);
+    expect(code).toMatch(/^[A-Za-z0-9]{10}$/);
     const stored = testDb.select().from(schema.spaces).all().find(sp => sp.id === 's-req-none');
     expect(stored?.inviteCode).toBe(code);
+    const link = testDb.select().from(schema.spaceInvites).all().find(inv => inv.code === code);
+    expect(link).toMatchObject({ spaceId: 's-req-none', expiresAt: null, maxUses: null, revokedAt: null });
   });
 
   it('still refuses a non-member, request space or not', async () => {

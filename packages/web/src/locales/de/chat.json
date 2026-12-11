@@ -213,7 +213,9 @@
     "requestSent": "Anfrage gesendet",
     "requestPending": "Anfrage ausstehend",
     "requestNotice": "Dieser Space nimmt Beitrittsanfragen an. Die Verwaltung gibt jede frei.",
-    "requestReview": "Die Verwaltung prüft deine Anfrage."
+    "requestReview": "Die Verwaltung prüft deine Anfrage.",
+    "expired": "Einladung abgelaufen",
+    "usedUp": "Einladung aufgebraucht"
   },
   "notification": {
     "unknownSender": "Jemand",

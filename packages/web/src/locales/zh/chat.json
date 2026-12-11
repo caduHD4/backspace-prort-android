@@ -209,7 +209,9 @@
     "requestSent": "申请已发送",
     "requestPending": "申请待处理",
     "requestNotice": "此空间采用申请加入模式，每个申请都由管理员批准。",
-    "requestReview": "管理员会审核您的申请。"
+    "requestReview": "管理员会审核您的申请。",
+    "expired": "邀请已过期",
+    "usedUp": "邀请次数已用完"
   },
   "notification": {
     "unknownSender": "有人",

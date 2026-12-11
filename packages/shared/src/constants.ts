@@ -86,6 +86,29 @@ export function isSlowmodeSeconds(value: unknown): value is SlowmodeSeconds {
 }
 
 /**
+ * Lifetimes a space invite can be created with, in seconds: 30 minutes,
+ * 1, 6 and 12 hours, 1 day and 7 days. `null` (never expires) is the other
+ * allowed value of `CreateSpaceInviteRequest.expiresIn`.
+ */
+export const SPACE_INVITE_EXPIRY_OPTIONS_SECONDS = [1800, 3600, 21600, 43200, 86400, 604800] as const;
+export type SpaceInviteExpirySeconds = (typeof SPACE_INVITE_EXPIRY_OPTIONS_SECONDS)[number];
+
+export function isSpaceInviteExpirySeconds(value: unknown): value is SpaceInviteExpirySeconds {
+  return typeof value === 'number' && (SPACE_INVITE_EXPIRY_OPTIONS_SECONDS as readonly number[]).includes(value);
+}
+
+/**
+ * Use limits a space invite can be created with. `null` (unlimited) is the
+ * other allowed value of `CreateSpaceInviteRequest.maxUses`.
+ */
+export const SPACE_INVITE_MAX_USES_OPTIONS = [1, 5, 10, 25, 50, 100] as const;
+export type SpaceInviteMaxUses = (typeof SPACE_INVITE_MAX_USES_OPTIONS)[number];
+
+export function isSpaceInviteMaxUses(value: unknown): value is SpaceInviteMaxUses {
+  return typeof value === 'number' && (SPACE_INVITE_MAX_USES_OPTIONS as readonly number[]).includes(value);
+}
+
+/**
  * The form a channel topic is stored in: line endings unified to `\n` and the
  * whole value trimmed. A topic that trims to nothing is stored as `null`, which
  * is also how a topic is cleared. The server applies it on create and update,

@@ -12,7 +12,7 @@ import { Toggle } from '../ui/Toggle';
 import { api } from '../../api/client';
 import { getApiForOrigin } from '../../utils/crossStoreResolvers';
 import { hasPermissionBit, PermissionBits } from '../../utils/permissions';
-import { OverviewPanel, MembersPanel, RolesPanel, BansPanel, AuditLogPanel, SoundboardPanel, StickerPackPanel, SettingsPanelSuspense } from './lazySettingsPanels';
+import { OverviewPanel, MembersPanel, RolesPanel, InvitesPanel, BansPanel, AuditLogPanel, SoundboardPanel, StickerPackPanel, SettingsPanelSuspense } from './lazySettingsPanels';
 import { useVisibilityOptions } from './spaceSettingsPanels/spaceOptions';
 import { ListInDirectoryConfirm } from './DirectoryConfirmations';
 import type { SpaceVisibility, JoinRequest, InstanceStreamingLimits } from '@backspace/shared';
@@ -598,9 +598,9 @@ function JoinRequestsSection({ spaceId }: { spaceId: string }) {
   );
 }
 
-type SpaceSettingsTab = 'overview' | 'discovery' | 'members' | 'roles' | 'bans' | 'auditLog' | 'soundboard' | 'stickers';
+type SpaceSettingsTab = 'overview' | 'discovery' | 'members' | 'roles' | 'invites' | 'bans' | 'auditLog' | 'soundboard' | 'stickers';
 
-const SPACE_SETTINGS_TABS: readonly SpaceSettingsTab[] = ['overview', 'discovery', 'members', 'roles', 'bans', 'auditLog', 'soundboard', 'stickers'];
+const SPACE_SETTINGS_TABS: readonly SpaceSettingsTab[] = ['overview', 'discovery', 'members', 'roles', 'invites', 'bans', 'auditLog', 'soundboard', 'stickers'];
 
 function isSpaceSettingsTab(value: unknown): value is SpaceSettingsTab {
   return typeof value === 'string' && (SPACE_SETTINGS_TABS as readonly string[]).includes(value);
@@ -643,6 +643,7 @@ export function SpaceSettingsModal() {
       discovery: canManageSpace,
       members: true,
       roles: canManageRoles,
+      invites: canManageSpace,
       bans: canBanMembers,
       auditLog: canViewAuditLog,
     };
@@ -704,6 +705,9 @@ export function SpaceSettingsModal() {
             {canManageRoles && (
               <button data-icon-motion="press" onClick={() => handleTabClick('roles')} className={tabClass('roles')}>{t('spaces:settings.nav.tabs.roles')}</button>
             )}
+            {canManageSpace && (
+              <button data-icon-motion="press" onClick={() => handleTabClick('invites')} className={tabClass('invites')}>{t('spaces:settings.nav.tabs.invites')}</button>
+            )}
             {canBanMembers && (
               <button data-icon-motion="press" onClick={() => handleTabClick('bans')} className={tabClass('bans')}>{t('spaces:settings.nav.tabs.bans')}</button>
             )}
@@ -748,6 +752,9 @@ export function SpaceSettingsModal() {
               {canManageRoles && (
                 <button data-icon-motion="press" onClick={() => handleTabClick('roles')} className={tabClass('roles')}>{t('spaces:settings.nav.tabs.roles')}</button>
               )}
+              {canManageSpace && (
+                <button data-icon-motion="press" onClick={() => handleTabClick('invites')} className={tabClass('invites')}>{t('spaces:settings.nav.tabs.invites')}</button>
+              )}
               {canBanMembers && (
                 <button data-icon-motion="press" onClick={() => handleTabClick('bans')} className={tabClass('bans')}>{t('spaces:settings.nav.tabs.bans')}</button>
               )}
@@ -782,6 +789,7 @@ export function SpaceSettingsModal() {
                 {tab === 'discovery' && canManageSpace && <DiscoveryPanel spaceId={currentSpaceId} />}
                 {tab === 'members' && <MembersPanel spaceId={currentSpaceId} />}
                 {tab === 'roles' && canManageRoles && <RolesPanel spaceId={currentSpaceId} />}
+                {tab === 'invites' && canManageSpace && <InvitesPanel spaceId={currentSpaceId} />}
                 {tab === 'bans' && canBanMembers && <BansPanel spaceId={currentSpaceId} />}
                 {tab === 'auditLog' && canViewAuditLog && <AuditLogPanel spaceId={currentSpaceId} />}
               </SettingsPanelSuspense>

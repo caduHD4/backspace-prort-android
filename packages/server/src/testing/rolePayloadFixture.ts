@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as schema from '../db/schema.js';
+import { seedSpaceInvite } from './spaceInviteFixture.js';
 import { PermissionBits, permissionsToString } from '@backspace/shared/src/permissions.js';
 
 // A space with one member of each audience the role and override shaping
@@ -89,6 +90,8 @@ export function seedRolePayloadSpaces(db: FixtureDb): void {
     { id: SPACE_ID, name: 'Roles', ownerId: USERS.owner, inviteCode: 'inv-roles', visibility: 'public', createdAt: NOW },
     { id: REQUEST_SPACE_ID, name: 'Ask first', ownerId: USERS.owner, inviteCode: 'inv-request', visibility: 'request', createdAt: NOW },
   ]).run();
+  seedSpaceInvite(db, SPACE_ID, 'inv-roles', { createdAt: NOW });
+  seedSpaceInvite(db, REQUEST_SPACE_ID, 'inv-request', { createdAt: NOW });
 
   db.insert(schema.roles).values([
     { id: SPACE_ID, spaceId: SPACE_ID, name: '@everyone', color: '#b9bbbe', position: 0, permissions: permissionsToString(EVERYONE_BITS), createdAt: NOW },

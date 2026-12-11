@@ -153,6 +153,18 @@
       "invalidTarget": "Destino inválido",
       "unreachable": "Não foi possível acessar sua instância",
       "serverError": "Não foi possível enviar (erro do servidor)"
+    },
+    "settings": {
+      "toggle": "Configurações do link",
+      "expireAfter": "Expira após",
+      "maxUses": "Número máximo de usos",
+      "never": "Nunca",
+      "noLimit": "Sem limite",
+      "generate": "Gerar novo link",
+      "summaryExpires": "Expira {{when}}",
+      "summaryNeverExpires": "Nunca expira",
+      "summaryMaxUses": "Máximo de usos: {{max}}",
+      "summaryNoLimit": "Sem limite de usos"
     }
   },
   "join": {
@@ -290,7 +302,8 @@
         "discovery": "Descoberta",
         "roles": "Cargos",
         "bans": "Banimentos",
-        "auditLog": "Registro de auditoria"
+        "auditLog": "Registro de auditoria",
+        "invites": "Convites"
       }
     },
     "discardChanges": "Descartar",
@@ -436,7 +449,8 @@
       "messageDelete": "Mensagem excluída pela moderação",
       "messagePin": "Mensagem fixada",
       "messageUnpin": "Mensagem desafixada",
-      "inviteCreate": "Link de convite criado"
+      "inviteCreate": "Link de convite criado",
+      "inviteRevoke": "Link de convite revogado"
     },
     "sentences": {
       "memberKick": "{{actor}} expulsou {{target}}",
@@ -465,6 +479,7 @@
       "messagePin": "{{actor}} fixou uma mensagem de {{target}} em #{{channel}}",
       "messageUnpin": "{{actor}} desafixou uma mensagem de {{target}} em #{{channel}}",
       "inviteCreate": "{{actor}} criou um link de convite",
+      "inviteRevoke": "{{actor}} revogou um link de convite",
       "unknown": "{{actor}} fez uma alteração"
     },
     "fields": {
@@ -485,6 +500,22 @@
       "ownerTitle": "título do dono",
       "nickname": "apelido"
     }
+  },
+  "invites": {
+    "title": "Convites",
+    "description": "Links de convite ativos para este espaço. Revogar um link impede que ele admita qualquer pessoa; quem já entrou continua.",
+    "loading": "Carregando convites...",
+    "empty": "Nenhum link de convite ativo",
+    "listHeading": "Links ativos ({{total}})",
+    "createdBy": "Criado por {{name}}",
+    "unknownCreator": "desconhecido",
+    "uses": "Usos: {{uses}}",
+    "usesOf": "Usos: {{uses}} / {{max}}",
+    "expires": "Expira {{when}}",
+    "neverExpires": "Nunca expira",
+    "defaultBadge": "Padrão",
+    "revoke": "Revogar",
+    "revoking": "Revogando..."
   },
   "roles": {
     "title": "Cargos",

@@ -52,7 +52,8 @@ stored ones) records nothing.
 | `message_delete` | `DELETE /messages/:id` and the WebSocket `message_delete`, only when the caller is not the author | message (label: the author) | `channelId`, `channelName` |
 | `message_pin` | `PUT /channels/:channelId/pins/:messageId` | message (label: the author) | `channelId`, `channelName` |
 | `message_unpin` | `DELETE /channels/:channelId/pins/:messageId` | message (label: the author) | `channelId`, `channelName` |
-| `invite_create` | `POST /spaces/:id/invite` when it generates a new code | invite | |
+| `invite_create` | `POST /spaces/:id/invites`, and `POST /spaces/:id/invite` when it creates a new default link | invite | |
+| `invite_revoke` | `DELETE /spaces/:id/invites/:code` | invite | |
 
 ### Not logged
 

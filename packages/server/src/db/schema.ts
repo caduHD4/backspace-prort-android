@@ -96,6 +96,26 @@ export const spaces = sqliteTable('spaces', {
   createdAt: integer('created_at').notNull(),
 });
 
+/**
+ * A space's invite links (docs/systems/spaces.md, "Invite System"). This
+ * table alone decides whether a code admits anyone; `spaces.invite_code`
+ * only points at the space's default link (the one the legacy
+ * `POST /api/spaces/:id/invite` hands out). Times are epoch ms; a null
+ * `expires_at` never expires, a null `max_uses` is unlimited.
+ */
+export const spaceInvites = sqliteTable('space_invites', {
+  code: text('code').primaryKey(),
+  spaceId: text('space_id').notNull().references(() => spaces.id, { onDelete: 'cascade' }),
+  creatorId: text('creator_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: integer('created_at').notNull(),
+  expiresAt: integer('expires_at'),
+  maxUses: integer('max_uses'),
+  uses: integer('uses').notNull().default(0),
+  revokedAt: integer('revoked_at'),
+}, (table) => ({
+  spaceIdx: index('idx_space_invites_space_id').on(table.spaceId),
+}));
+
 export const spaceMembers = sqliteTable('space_members', {
   spaceId: text('space_id').notNull().references(() => spaces.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

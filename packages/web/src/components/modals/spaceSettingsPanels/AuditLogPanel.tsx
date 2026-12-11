@@ -133,6 +133,7 @@ export function AuditLogPanel({ spaceId }: AuditLogPanelProps) {
       case 'message_pin': return t('spaces:auditLog.actions.messagePin');
       case 'message_unpin': return t('spaces:auditLog.actions.messageUnpin');
       case 'invite_create': return t('spaces:auditLog.actions.inviteCreate');
+      case 'invite_revoke': return t('spaces:auditLog.actions.inviteRevoke');
     }
   }, [t]);
 
@@ -200,6 +201,7 @@ export function AuditLogPanel({ spaceId }: AuditLogPanelProps) {
       case 'message_pin': return t('spaces:auditLog.sentences.messagePin', v);
       case 'message_unpin': return t('spaces:auditLog.sentences.messageUnpin', v);
       case 'invite_create': return t('spaces:auditLog.sentences.inviteCreate', v);
+      case 'invite_revoke': return t('spaces:auditLog.sentences.inviteRevoke', v);
       default: return t('spaces:auditLog.sentences.unknown', v);
     }
   };

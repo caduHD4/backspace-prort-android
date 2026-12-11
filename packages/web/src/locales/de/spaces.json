@@ -152,6 +152,18 @@
       "invalidTarget": "Ungültiges Ziel",
       "unreachable": "Deine Instanz ist nicht erreichbar",
       "serverError": "Senden fehlgeschlagen (Serverfehler)"
+    },
+    "settings": {
+      "toggle": "Link-Einstellungen",
+      "expireAfter": "Läuft ab nach",
+      "maxUses": "Maximale Anzahl an Nutzungen",
+      "never": "Nie",
+      "noLimit": "Kein Limit",
+      "generate": "Neuen Link erstellen",
+      "summaryExpires": "Läuft {{when}} ab",
+      "summaryNeverExpires": "Läuft nie ab",
+      "summaryMaxUses": "Max. Nutzungen: {{max}}",
+      "summaryNoLimit": "Unbegrenzt nutzbar"
     }
   },
   "join": {
@@ -287,7 +299,8 @@
         "discovery": "Entdecken",
         "roles": "Rollen",
         "bans": "Sperren",
-        "auditLog": "Audit-Log"
+        "auditLog": "Audit-Log",
+        "invites": "Einladungen"
       }
     },
     "discardChanges": "Verwerfen",
@@ -433,7 +446,8 @@
       "messageDelete": "Nachricht von Moderation gelöscht",
       "messagePin": "Nachricht angeheftet",
       "messageUnpin": "Nachricht losgelöst",
-      "inviteCreate": "Einladungslink erstellt"
+      "inviteCreate": "Einladungslink erstellt",
+      "inviteRevoke": "Einladungslink widerrufen"
     },
     "sentences": {
       "memberKick": "{{actor}} hat {{target}} entfernt",
@@ -462,6 +476,7 @@
       "messagePin": "{{actor}} hat eine Nachricht von {{target}} in #{{channel}} angeheftet",
       "messageUnpin": "{{actor}} hat eine Nachricht von {{target}} in #{{channel}} losgelöst",
       "inviteCreate": "{{actor}} hat einen Einladungslink erstellt",
+      "inviteRevoke": "{{actor}} hat einen Einladungslink widerrufen",
       "unknown": "{{actor}} hat etwas geändert"
     },
     "fields": {
@@ -482,6 +497,22 @@
       "ownerTitle": "Titel des Eigentümers",
       "nickname": "Spitzname"
     }
+  },
+  "invites": {
+    "title": "Einladungen",
+    "description": "Aktive Einladungslinks zu diesem Space. Ein widerrufener Link lässt niemanden mehr herein; wer schon beigetreten ist, bleibt.",
+    "loading": "Einladungen werden geladen...",
+    "empty": "Keine aktiven Einladungslinks",
+    "listHeading": "Aktive Links ({{total}})",
+    "createdBy": "Erstellt von {{name}}",
+    "unknownCreator": "unbekannt",
+    "uses": "Nutzungen: {{uses}}",
+    "usesOf": "Nutzungen: {{uses}} / {{max}}",
+    "expires": "Läuft {{when}} ab",
+    "neverExpires": "Läuft nie ab",
+    "defaultBadge": "Standard",
+    "revoke": "Widerrufen",
+    "revoking": "Wird widerrufen..."
   },
   "roles": {
     "title": "Rollen",

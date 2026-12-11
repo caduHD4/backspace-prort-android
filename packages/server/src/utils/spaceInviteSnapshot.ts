@@ -2,6 +2,7 @@ import type { AvatarColor, InvitePreview, SpaceVisibility } from '@backspace/sha
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 import { safeFetch } from './ssrf.js';
+import { findSpaceInvite, spaceInviteUnusable, type SpaceInviteUnusable } from './spaceInvites.js';
 
 export interface SpaceInviteSnapshot {
   spaceId: string;
@@ -13,17 +14,27 @@ export interface SpaceInviteSnapshot {
   instanceName: string;
 }
 
+export type LocalInvitePreviewResult =
+  | { ok: true; preview: InvitePreview }
+  | { ok: false; code: SpaceInviteUnusable };
+
 /**
- * The invite preview for a code on this instance, or null when no space holds
- * it. This is what `GET /api/spaces/invite/:code/preview` answers: the
- * snapshot fields plus the space's current visibility, read on every call so
- * a link follows the space's visibility at the time it is opened.
+ * The invite preview for a code on this instance. This is what
+ * `GET /api/spaces/invite/:code/preview` answers: the snapshot fields plus
+ * the space's current visibility and the link's limits, read on every call
+ * so a link follows the space's visibility at the time it is opened. A code
+ * that admits no one is not previewed: unknown or revoked answers
+ * `invite_not_found`, expired `invite_expired`, used up `invite_max_uses`.
  */
-export function getLocalInvitePreview(inviteCode: string): InvitePreview | null {
+export function getLocalInvitePreview(inviteCode: string): LocalInvitePreviewResult {
   const db = getDb();
+  const invite = findSpaceInvite(inviteCode);
+  if (!invite) return { ok: false, code: 'invite_not_found' };
+  const unusable = spaceInviteUnusable(invite, Date.now());
+  if (unusable) return { ok: false, code: unusable };
   const space = db.select().from(schema.spaces)
-    .where(eq(schema.spaces.inviteCode, inviteCode)).get();
-  if (!space) return null;
+    .where(eq(schema.spaces.id, invite.spaceId)).get();
+  if (!space) return { ok: false, code: 'invite_not_found' };
 
   const memberCount = db.select().from(schema.spaceMembers)
     .where(eq(schema.spaceMembers.spaceId, space.id)).all().length;
@@ -33,14 +44,20 @@ export function getLocalInvitePreview(inviteCode: string): InvitePreview | null 
   const instanceName = settings?.instanceName ?? 'Backspace';
 
   return {
-    spaceId: space.id,
-    spaceName: space.name,
-    description: space.description ?? null,
-    icon: space.icon ?? null,
-    avatarColor: (space.avatarColor as AvatarColor | null) ?? null,
-    memberCount,
-    instanceName,
-    visibility: (space.visibility ?? 'private') as SpaceVisibility,
+    ok: true,
+    preview: {
+      spaceId: space.id,
+      spaceName: space.name,
+      description: space.description ?? null,
+      icon: space.icon ?? null,
+      avatarColor: (space.avatarColor as AvatarColor | null) ?? null,
+      memberCount,
+      instanceName,
+      visibility: (space.visibility ?? 'private') as SpaceVisibility,
+      expiresAt: invite.expiresAt,
+      maxUses: invite.maxUses,
+      uses: invite.uses,
+    },
   };
 }
 
@@ -53,8 +70,9 @@ export function getLocalInvitePreview(inviteCode: string): InvitePreview | null 
  * branch downstream of the snapshot lookup.
  */
 export function getLocalInviteSnapshot(inviteCode: string): SpaceInviteSnapshot | null {
-  const preview = getLocalInvitePreview(inviteCode);
-  if (!preview) return null;
+  const result = getLocalInvitePreview(inviteCode);
+  if (!result.ok) return null;
+  const { preview } = result;
   return {
     spaceId: preview.spaceId,
     spaceName: preview.spaceName,

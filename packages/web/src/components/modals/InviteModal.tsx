@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CopiedCheck } from '../ui/CopiedCheck';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -15,6 +15,15 @@ import { isMine, parseFederatedUsername, personRequest, userKey } from '../../ut
 import { useCanonicalUserView } from '../../utils/userViewLookup';
 import { describeError } from '../../i18n/errors';
 import { spaceInviteUrl } from '../../utils/inviteParser';
+import { useFormatters } from '../../i18n/formatters';
+import {
+  SPACE_INVITE_EXPIRY_OPTIONS_SECONDS,
+  SPACE_INVITE_MAX_USES_OPTIONS,
+  isSpaceInviteExpirySeconds,
+  isSpaceInviteMaxUses,
+  type SpaceInviteExpirySeconds,
+  type SpaceInviteMaxUses,
+} from '@backspace/shared/src/constants';
 import type { MemberWithUser, SpaceInviteRequest, User } from '@backspace/shared';
 
 type SendStatus =
@@ -23,6 +32,25 @@ type SendStatus =
   | { kind: 'failure'; reason: string };
 
 type InviteT = TFunction<['spaces', 'common']>;
+
+/** The limits of a link made with Link settings; the default link has none. */
+interface LinkLimits {
+  expiresAt: number | null;
+  maxUses: number | null;
+}
+
+/** `<select>` value for "never" / "no limit". */
+const NO_LIMIT = 'none';
+
+function parseExpiry(raw: string): SpaceInviteExpirySeconds | null {
+  const seconds = Number(raw);
+  return raw !== NO_LIMIT && isSpaceInviteExpirySeconds(seconds) ? seconds : null;
+}
+
+function parseMaxUses(raw: string): SpaceInviteMaxUses | null {
+  const uses = Number(raw);
+  return raw !== NO_LIMIT && isSpaceInviteMaxUses(uses) ? uses : null;
+}
 
 /**
  * The person a friend row names (`userKey`). Friends come from every
@@ -209,6 +237,15 @@ export function InviteModal() {
   const [codeLoading, setCodeLoading] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
+  // Link settings: a new link with an expiry and a use limit, created on the
+  // space's instance. Until one is made the footer shows the default link.
+  const { formatSpan, formatNumber, formatRelativeTime } = useFormatters();
+  const settingsId = useId();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [expiresIn, setExpiresIn] = useState<SpaceInviteExpirySeconds | null>(null);
+  const [maxUses, setMaxUses] = useState<SpaceInviteMaxUses | null>(null);
+  const [linkLimits, setLinkLimits] = useState<LinkLimits | null>(null);
+
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
@@ -239,6 +276,10 @@ export function InviteModal() {
   // Reset modal state on open.
   useEffect(() => {
     if (isOpen) {
+      setSettingsOpen(false);
+      setExpiresIn(null);
+      setMaxUses(null);
+      setLinkLimits(null);
       setQuery('');
       setSelected(new Set());
       setResults(new Map());
@@ -364,6 +405,33 @@ export function InviteModal() {
     );
     sendInvitesTo(failed);
   };
+
+  const generateLink = async () => {
+    if (!currentSpaceId || codeLoading) return;
+    setCodeLoading(true);
+    setCodeError('');
+    try {
+      const created = await getApiForOrigin(instanceOrigin).spaces.createInvite(currentSpaceId, { expiresIn, maxUses });
+      setInviteCode(created.code);
+      setLinkLimits({ expiresAt: created.expiresAt, maxUses: created.maxUses });
+      setLinkCopied(false);
+    } catch (err) {
+      setCodeError(describeError(err));
+    } finally {
+      setCodeLoading(false);
+    }
+  };
+
+  const linkSummary = linkLimits
+    ? [
+      linkLimits.expiresAt === null
+        ? t('spaces:invite.settings.summaryNeverExpires')
+        : t('spaces:invite.settings.summaryExpires', { when: formatRelativeTime(linkLimits.expiresAt) }),
+      linkLimits.maxUses === null
+        ? t('spaces:invite.settings.summaryNoLimit')
+        : t('spaces:invite.settings.summaryMaxUses', { max: formatNumber(linkLimits.maxUses) }),
+    ].join(' · ')
+    : '';
 
   const handleCopy = async () => {
     if (!inviteUrl) return;
@@ -494,9 +562,20 @@ export function InviteModal() {
 
         {/* Share-link footer */}
         <div className="pt-3 border-t border-wash/[0.06]">
-          <p className="text-ui-caption text-txt-tertiary mb-2">
-            {t('spaces:invite.shareLink')}
-          </p>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <p className="text-ui-caption text-txt-tertiary">
+              {t('spaces:invite.shareLink')}
+            </p>
+            <button data-icon-motion="press"
+              type="button"
+              onClick={() => setSettingsOpen((open) => !open)}
+              aria-expanded={settingsOpen}
+              aria-controls={`${settingsId}-panel`}
+              className="text-ui-caption text-txt-secondary hover:text-txt-primary transition-colors"
+            >
+              {t('spaces:invite.settings.toggle')}
+            </button>
+          </div>
           {codeError && (
             <div className="mb-2 text-ui-caption text-txt-danger">{codeError}</div>
           )}
@@ -518,6 +597,57 @@ export function InviteModal() {
               {linkCopied ? t('common:actions.copied') : t('common:actions.copy')}
             </button>
           </div>
+          {linkSummary && (
+            <p className="mt-1.5 text-ui-caption text-txt-tertiary">{linkSummary}</p>
+          )}
+          {settingsOpen && (
+            <div id={`${settingsId}-panel`} className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor={`${settingsId}-expiry`} className="block text-ui-caption text-txt-secondary mb-1">
+                    {t('spaces:invite.settings.expireAfter')}
+                  </label>
+                  <select
+                    id={`${settingsId}-expiry`}
+                    value={expiresIn ?? NO_LIMIT}
+                    onChange={(e) => setExpiresIn(parseExpiry(e.target.value))}
+                    disabled={codeLoading}
+                    className="ui-select w-full"
+                  >
+                    {SPACE_INVITE_EXPIRY_OPTIONS_SECONDS.map((seconds) => (
+                      <option key={seconds} value={seconds}>{formatSpan(seconds)}</option>
+                    ))}
+                    <option value={NO_LIMIT}>{t('spaces:invite.settings.never')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor={`${settingsId}-uses`} className="block text-ui-caption text-txt-secondary mb-1">
+                    {t('spaces:invite.settings.maxUses')}
+                  </label>
+                  <select
+                    id={`${settingsId}-uses`}
+                    value={maxUses ?? NO_LIMIT}
+                    onChange={(e) => setMaxUses(parseMaxUses(e.target.value))}
+                    disabled={codeLoading}
+                    className="ui-select w-full"
+                  >
+                    <option value={NO_LIMIT}>{t('spaces:invite.settings.noLimit')}</option>
+                    {SPACE_INVITE_MAX_USES_OPTIONS.map((uses) => (
+                      <option key={uses} value={uses}>{formatNumber(uses)}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <button data-icon-motion="press"
+                type="button"
+                onClick={() => { void generateLink(); }}
+                disabled={codeLoading || !currentSpaceId}
+                className="w-full py-2 rounded-md text-ui-label font-semibold glass-pill text-txt-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {codeLoading ? t('spaces:invite.generating') : t('spaces:invite.settings.generate')}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </Modal>

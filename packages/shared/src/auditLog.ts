@@ -30,6 +30,7 @@ export const SPACE_AUDIT_ACTIONS = [
   'message_pin',
   'message_unpin',
   'invite_create',
+  'invite_revoke',
 ] as const;
 
 export type SpaceAuditAction = typeof SPACE_AUDIT_ACTIONS[number];

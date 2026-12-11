@@ -4,7 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import { useSpaceStore, NotConnectedError } from '../stores/spaceStore';
 import { useInstanceStore, RemoteLoginRequiredError, type RemoteLoginReason } from '../stores/instanceStore';
-import { api, createApiClient } from '../api/client';
+import { api, createApiClient, HttpError } from '../api/client';
 import { parseInviteInput, buildInstanceJoinUrl } from '../utils/inviteParser';
 import { Avatar } from './ui/Avatar';
 import type { InvitePreview } from '@backspace/shared';
@@ -47,6 +47,9 @@ export function JoinPage() {
 
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [previewError, setPreviewError] = useState('');
+  // Why the preview refused the code, when the space's instance said it
+  // expired or was used up; the page's heading names it.
+  const [previewRefusal, setPreviewRefusal] = useState<'expired' | 'usedUp' | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(true);
 
   const [phase, setPhase] = useState<JoinPhase>('preview');
@@ -109,6 +112,8 @@ export function JoinPage() {
         setRequestSpaceId(data.spaceId);
       } catch (err) {
         setPreviewError(err instanceof Error ? describeError(err) : t('auth:join.errors.loadFailed'));
+        if (err instanceof HttpError && err.code === 'invite_expired') setPreviewRefusal('expired');
+        else if (err instanceof HttpError && err.code === 'invite_max_uses') setPreviewRefusal('usedUp');
       } finally {
         setIsLoadingPreview(false);
       }
@@ -287,7 +292,13 @@ export function JoinPage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
             </svg>
           </div>
-          <h1 className="text-xl font-bold text-txt-primary mb-2">{t('auth:join.invalid.title')}</h1>
+          <h1 className="text-xl font-bold text-txt-primary mb-2">
+            {previewRefusal === 'expired'
+              ? t('auth:join.invalid.expiredTitle')
+              : previewRefusal === 'usedUp'
+                ? t('auth:join.invalid.usedUpTitle')
+                : t('auth:join.invalid.title')}
+          </h1>
           <p className="text-txt-secondary text-sm mb-6">
             {previewError || t('auth:join.invalid.description')}
           </p>

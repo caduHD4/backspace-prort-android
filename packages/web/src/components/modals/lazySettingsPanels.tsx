@@ -66,6 +66,7 @@ export const TelemetryPanel = lazyPanel(() => import('./instanceSettingsPanels/T
 export const OverviewPanel = lazyPanel(() => import('./spaceSettingsPanels/OverviewPanel'), (m) => m.OverviewPanel);
 export const MembersPanel = lazyPanel(() => import('./spaceSettingsPanels/MembersPanel'), (m) => m.MembersPanel);
 export const RolesPanel = lazyPanel(() => import('./spaceSettingsPanels/RolesPanel'), (m) => m.RolesPanel);
+export const InvitesPanel = lazyPanel(() => import('./spaceSettingsPanels/InvitesPanel'), (m) => m.InvitesPanel);
 export const BansPanel = lazyPanel(() => import('./spaceSettingsPanels/BansPanel'), (m) => m.BansPanel);
 export const AuditLogPanel = lazyPanel(() => import('./spaceSettingsPanels/AuditLogPanel'), (m) => m.AuditLogPanel);
 export const StickerPackPanel = lazyPanel(() => import('./spaceSettingsPanels/StickerPackPanel'), (m) => m.StickerPackPanel);

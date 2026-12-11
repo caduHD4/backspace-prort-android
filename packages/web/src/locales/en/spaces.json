@@ -152,6 +152,18 @@
       "invalidTarget": "Invalid target",
       "unreachable": "Couldn't reach your instance",
       "serverError": "Couldn't send (server error)"
+    },
+    "settings": {
+      "toggle": "Link settings",
+      "expireAfter": "Expire after",
+      "maxUses": "Max number of uses",
+      "never": "Never",
+      "noLimit": "No limit",
+      "generate": "Generate new link",
+      "summaryExpires": "Expires {{when}}",
+      "summaryNeverExpires": "Never expires",
+      "summaryMaxUses": "Max uses: {{max}}",
+      "summaryNoLimit": "No use limit"
     }
   },
   "join": {
@@ -287,7 +299,8 @@
         "discovery": "Discovery",
         "roles": "Roles",
         "bans": "Bans",
-        "auditLog": "Audit Log"
+        "auditLog": "Audit Log",
+        "invites": "Invites"
       }
     },
     "discardChanges": "Discard",
@@ -433,7 +446,8 @@
       "messageDelete": "Message deleted by a moderator",
       "messagePin": "Message pinned",
       "messageUnpin": "Message unpinned",
-      "inviteCreate": "Invite link created"
+      "inviteCreate": "Invite link created",
+      "inviteRevoke": "Invite link revoked"
     },
     "sentences": {
       "memberKick": "{{actor}} kicked {{target}}",
@@ -462,6 +476,7 @@
       "messagePin": "{{actor}} pinned a message by {{target}} in #{{channel}}",
       "messageUnpin": "{{actor}} unpinned a message by {{target}} in #{{channel}}",
       "inviteCreate": "{{actor}} created an invite link",
+      "inviteRevoke": "{{actor}} revoked an invite link",
       "unknown": "{{actor}} made a change"
     },
     "fields": {
@@ -482,6 +497,22 @@
       "ownerTitle": "owner title",
       "nickname": "nickname"
     }
+  },
+  "invites": {
+    "title": "Invites",
+    "description": "Active invite links to this space. Revoking a link stops it from admitting anyone; people who already joined stay.",
+    "loading": "Loading invites...",
+    "empty": "No active invite links",
+    "listHeading": "Active links ({{total}})",
+    "createdBy": "Created by {{name}}",
+    "unknownCreator": "unknown",
+    "uses": "Uses: {{uses}}",
+    "usesOf": "Uses: {{uses}} / {{max}}",
+    "expires": "Expires {{when}}",
+    "neverExpires": "Never expires",
+    "defaultBadge": "Default",
+    "revoke": "Revoke",
+    "revoking": "Revoking..."
   },
   "roles": {
     "title": "Roles",

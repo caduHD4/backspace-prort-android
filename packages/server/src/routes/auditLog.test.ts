@@ -221,6 +221,21 @@ describe('what is recorded', () => {
     expect(entries[0]).toMatchObject({ action: 'channel_overrides_update', targetType: 'channel', targetLabel: 'general' });
     expect(entries[0]?.details).toMatchObject({ overrideTargetType: 'role', overrideTargetLabel: 'Low' });
   });
+
+  it('records an invite link created and revoked, and the default link only when it is new', async () => {
+    currentUserId = 'owner';
+    const created = await app.inject({ method: 'POST', url: `/api/spaces/${SPACE}/invites`, payload: { expiresIn: 3600, maxUses: 5 } });
+    expect(created.statusCode).toBe(201);
+    const code = created.json().code as string;
+    expect((await app.inject({ method: 'DELETE', url: `/api/spaces/${SPACE}/invites/${code}` })).statusCode).toBe(200);
+    const first = await app.inject({ method: 'POST', url: `/api/spaces/${SPACE}/invite` });
+    const again = await app.inject({ method: 'POST', url: `/api/spaces/${SPACE}/invite` });
+    expect(again.json().inviteCode).toBe(first.json().inviteCode);
+    const { entries } = await readLog();
+    expect(entries.map(e => e.action)).toEqual(['invite_create', 'invite_revoke', 'invite_create']);
+    expect(entries[1]).toMatchObject({ targetType: 'invite', targetId: code, targetLabel: code });
+    expect(entries[0]?.targetId).toBe(first.json().inviteCode);
+  });
 });
 
 describe('paging and filtering', () => {

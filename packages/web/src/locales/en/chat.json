@@ -213,7 +213,9 @@
     "requestSent": "Request sent",
     "requestPending": "Request pending",
     "requestNotice": "This space takes join requests. A manager approves each one.",
-    "requestReview": "A manager will review your request."
+    "requestReview": "A manager will review your request.",
+    "expired": "Invite expired",
+    "usedUp": "Invite used up"
   },
   "notification": {
     "unknownSender": "Someone",
