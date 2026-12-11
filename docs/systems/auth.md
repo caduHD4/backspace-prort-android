@@ -499,6 +499,24 @@ Document (`ACCOUNT_EXPORT_FORMAT` = `backspace-account-export`, `ACCOUNT_EXPORT_
 
 ---
 
+## 5d. Username Change
+
+`PATCH /api/users/@me/username` (JWT; 5 per hour per address), body `ChangeUsernameRequest { username, currentPassword }`, answers the self projection with the new `username` and `usernameChangedAt`. Route: `routes/username.ts`; name rules and holds: `utils/usernames.ts`. Client: "Username" section of Account settings (`AccountUsernameSection`, `api.users.changeUsername`).
+
+**Who may.** Native accounts only. A federated or replicated row (`homeInstance` set) is refused with 400 `username_managed_by_home`: its name is its home handle and follows the home (below). A detached account (`federationHomeOrphaned`) or a name holding `@` is refused with 400 `username_change_unavailable`: it signs in with the `name@home` it had, and nothing renames that.
+
+**Checks, in order.** `username_required`; the registration rules (`localUsernameProblem`: `USERNAME_MIN`–`USERNAME_MAX` characters of `[a-z0-9_]` after trimming and lowercasing); `username_unchanged`; `password_required`, then 403 `current_password_incorrect`; the cooldown, 429 `username_change_too_soon` with `details.availableAt` (epoch ms, which the client formats with `formatDateTime`); 409 `username_taken` for a name another row has or another account holds.
+
+**Cooldown and holds** (`USERNAME_CHANGE_COOLDOWN_DAYS`, `USERNAME_HOLD_DAYS`, 30 each, `shared/constants.ts`). `users.username_changed_at` records the last change; the next is allowed `COOLDOWN` days after it. The old name goes to `username_holds` for `HOLD` days, owned by the account: registration, `check-username` and other accounts' changes see it as taken, and its owner can take it back (the hold is released). Expired holds are swept when a new one is written and ignored on read. A hold keeps the name from being registered while people, links and other instances still know the account by it; it does not redirect anything.
+
+**One transaction** updates `username`, `username_changed_at` and `profile_updated_at = now`, writes the hold and releases any hold on the new name; a UNIQUE race maps to 409 `username_taken`. Then the connection manager's cached name for the user's sockets is replaced (`setCurrentUsername`, so WS-originated events carry the new name), `user_updated` goes to the user and everyone who sees them, and `queueProfileRelay` sends a `profile_update` to the peers holding a replica (federation.md, "Profile updates").
+
+**Sessions** stay signed in: tokens name the user id, not the username. Sign-in afterwards uses the new name; the old one no longer signs in, not even during the hold.
+
+**Other instances.** A receiver of the `profile_update` whose `username` differs from the handle a row is named after renames that row to `<new>@<home>` (`applyHomeHandle`), moving a stale holder of that name aside, and announces `user_updated`. The client keeps the name it signs in with per origin in sync from the origin's own report (`applyOwnRemoteRow`, client-federation.md "Connection Flow"). Limits: a peer on a version without this rename keeps the old `<old>@<home>` row and name, and the account keeps signing in there with it; once the hold has expired and someone else registers the old name on the home, that peer sees a second identity claim the same handle and resolves it as it resolves any held handle (federation.md, "Stub Username Backfill").
+
+---
+
 ## 6. Account Deletion
 
 ### Self-Deletion

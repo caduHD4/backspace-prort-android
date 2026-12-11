@@ -32,6 +32,7 @@ import { blockRoutes } from './routes/blocks.js';
 import { accountExportRoutes } from './routes/accountExport.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { pollRoutes } from './routes/polls.js';
+import { usernameRoutes } from './routes/username.js';
 import { settingsRoutes } from './routes/settings.js';
 import { notificationSettingsRoutes } from './routes/notificationSettings.js';
 import { utilRoutes } from './routes/utils.js';
@@ -292,6 +293,7 @@ async function main(): Promise<void> {
   await app.register(accountExportRoutes);
   await app.register(sessionRoutes);
   await app.register(pollRoutes);
+  await app.register(usernameRoutes);
   await app.register(settingsRoutes);
   await app.register(notificationSettingsRoutes);
   await app.register(utilRoutes);

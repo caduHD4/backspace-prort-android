@@ -13,7 +13,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { isAvatarFrame, type FederationRelayEvent, type FederationRelayProfileSnapshot, type FederationUserLookupProfile } from '@backspace/shared';
 import { extractDomain, resolveRelayActor } from './identity.js';
-import { announceUserUpdated, applyPlaceholderRename, handleFromHint } from './stubName.js';
+import { announceUserUpdated, applyHomeHandle, applyPlaceholderRename, handleFromHint, relayHandleOf } from './stubName.js';
 
 /**
  * Hydrate a replicated user stub with profile data from a relay event.
@@ -302,8 +302,17 @@ async function resolveHomeAsset(value: string | null, homeOrigin: string): Promi
  * images downloaded changes nothing (its downloads are removed). Overwrites
  * displayName (falling back to the handle, never a row name), avatar, banner,
  * accentColor (unless not given), avatarColor, bio and the version. Replaced
- * local image files are removed. Never renames the row. The users who can see
- * the row, and the row's own sessions, get one `user_updated`.
+ * local image files are removed. The users who can see the row, and the row's
+ * own sessions, get one `user_updated`.
+ *
+ * A home username can change (auth.md, "Username change"). When this version
+ * won and its handle differs from the row's, the row is renamed after it
+ * (`applyHomeHandle`: a replica takes the first free name, a federated
+ * account exactly `<handle>@<domain>`, or keeps its name when that is held).
+ * Only here: every caller passes the home's own word about its user (an
+ * attributed `profile_update`, a lookup or attach answer) with its version,
+ * so an older snapshot can never rename a row back. A replica that moved
+ * aside for the name is announced too.
  *
  * Native rows and detached rows (`federation_home_orphaned = 1`) are returned
  * unchanged: a detached account's home domain now belongs to another
@@ -353,8 +362,15 @@ export async function applyHomeProfile(
   if (row.avatar && !row.avatar.startsWith('http') && row.avatar !== avatar) deleteUploadFile(row.avatar);
   if (row.banner && !row.banner.startsWith('http') && row.banner !== banner) deleteUploadFile(row.banner);
 
-  const updated = db.select().from(schema.users).where(eq(schema.users.id, row.id)).get();
+  let updated = db.select().from(schema.users).where(eq(schema.users.id, row.id)).get();
   if (!updated) return row;
+  const reportedHandle = handleFromHint(profile.username);
+  if (reportedHandle && reportedHandle !== relayHandleOf(updated)) {
+    const current = updated;
+    const renamed = db.transaction(() => applyHomeHandle(current, reportedHandle, db));
+    updated = renamed.user;
+    if (renamed.moved) announceUserUpdated(renamed.moved);
+  }
   const userUpdatedEvent = { type: 'user_updated' as const, user: sanitizeUser(updated, false) };
   const targetUserIds = collectProfileBroadcastTargetIds(updated.id);
   targetUserIds.add(updated.id); // the row's own sessions (a federated account's other tabs)

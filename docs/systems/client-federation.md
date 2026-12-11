@@ -88,7 +88,7 @@ When a user adds a remote instance via the Connections settings:
 2. **Resolve the home API client** — `resolveCredentialHomeApi()`; if there is no home session, throw naming the home instance.
 3. **Verify the entered password against the home instance** — `homeApi.users.verifyPassword`. The target never sees it.
 4. **Fetch the per-remote secret** — `homeApi.users.federationCredential({ origin })`.
-5. **Compute federated username** — `{bareUsername}@{homeHost}` (e.g., `erin@nova.ddns.net`)
+5. **Compute federated username** — `{bareUsername}@{homeHost}` (e.g., `erin@nova.ddns.net`). When the registry or the live entry holds another name for this origin (the home username changed and the origin has not renamed its row yet), first log in with that stored name and the issued secret; on success the steps below are skipped, so no second account is registered under the new name. The stored name follows the origin's own report: a `user_updated` about the account's row there calls `applyOwnRemoteRow`, which writes the new `username` to the live entry, the registry and the token cache (auth.md, "Username change").
 6. **Try registration** on the remote instance with:
    - Username: `erin@nova.ddns.net`
    - Password: **the issued secret**

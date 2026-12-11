@@ -80,6 +80,8 @@ export const users = sqliteTable('users', {
    * before this moment (epoch ms). Null until the owner first uses it.
    */
   legacySessionsRevokedAt: integer('legacy_sessions_revoked_at'),
+  // When the account last changed its username (auth.md, "Username change").
+  usernameChangedAt: integer('username_changed_at'),
   createdAt: integer('created_at').notNull(),
 }, (table) => ({
   /** One account per address. SQLite treats NULLs as distinct, so accounts without one never collide. */
@@ -397,6 +399,14 @@ export const userBlocks = sqliteTable('user_blocks', {
  * behind a JWT's `jti`. A token whose session is revoked, missing or past
  * `expires_at` is refused. Local to this instance; never relayed.
  */
+// A username an account gave up, kept from others for a while (auth.md,
+// "Username change"). The account that gave it up may take it back.
+export const usernameHolds = sqliteTable('username_holds', {
+  username: text('username').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: integer('expires_at').notNull(),
+});
+
 // A poll carried by a space channel message (docs/systems/polls.md).
 export const polls = sqliteTable('polls', {
   id: text('id').primaryKey(),

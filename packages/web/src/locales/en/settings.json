@@ -528,6 +528,17 @@
         "desktop": "Desktop app",
         "mobile": "Unknown phone"
       }
+    },
+    "username": {
+      "title": "Username",
+      "change": "Change",
+      "newLabel": "New username",
+      "explanation": "You can change your username once every {{cooldown}} days. Your old name stays reserved for you for {{hold}} days, so nobody else takes it while people still know you by it.",
+      "cooldown": "You changed your username recently. You can change it again on {{when}}.",
+      "notChangeable": "This account signs in with this name on another instance, so it can't be changed here.",
+      "warning": "After this change you can't change your username again for {{cooldown}} days. Your sessions stay signed in.",
+      "passwordRequired": "Enter your current password to change your username.",
+      "savedToast": "Your username is now @{{username}}"
     }
   },
   "privacy": {

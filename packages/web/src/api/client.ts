@@ -57,6 +57,7 @@ import type {
   ForgotPasswordRequest,
   ResetPasswordRequest,
   UpdateEmailRequest,
+  ChangeUsernameRequest,
   VerifyEmailResponse,
   FederationCredentialRequest,
   FederationCredentialResponse,
@@ -290,6 +291,8 @@ export class BackspaceApiClient {
     verifyPassword: (password: string) => Promise<VerifyPasswordResponse>;
     changePassword: (data: ChangePasswordRequest) => Promise<ChangePasswordResponse>;
     updateEmail: (data: UpdateEmailRequest) => Promise<User>;
+    /** Native accounts only (auth.md, "Username change"); answers the self projection. */
+    changeUsername: (data: ChangeUsernameRequest) => Promise<User>;
     resendEmailVerification: (language: string) => Promise<{ ok: true }>;
     /** The account's data on this instance as a JSON file (auth.md, "Data export"). */
     exportData: () => Promise<{ blob: Blob; fileName: string }>;
@@ -816,6 +819,8 @@ export class BackspaceApiClient {
         request<ChangePasswordResponse>('POST', '/users/@me/change-password', data),
       updateEmail: (data: UpdateEmailRequest) =>
         request<User>('PUT', '/users/@me/email', data),
+      changeUsername: (data: ChangeUsernameRequest) =>
+        request<User>('PATCH', '/users/@me/username', data),
       sessions: () => request<UserSession[]>('GET', '/users/@me/sessions'),
       revokeSession: (id: string) => request<{ success: boolean }>('DELETE', `/users/@me/sessions/${encodeURIComponent(id)}`),
       revokeOtherSessions: () => request<{ revoked: number }>('POST', '/users/@me/sessions/revoke-others'),

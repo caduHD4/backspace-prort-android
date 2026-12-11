@@ -257,5 +257,17 @@ export function isValidCustomStatusExpiry(expiresAt: unknown, now: number): expi
  * export"): the `format` and `version` fields at the top of the document, so
  * a reader can tell what it holds and how to read it.
  */
+/**
+ * Username change (docs/systems/auth.md, "Username change"): an account may
+ * change its username once per cooldown, and the name it gives up stays
+ * reserved for it for the hold, so nobody else takes it while other
+ * instances and people still know the account by it.
+ */
+export const USERNAME_CHANGE_COOLDOWN_DAYS = 30;
+/** Length of a local username (`[a-z0-9_]`); registration and a change share it. */
+export const USERNAME_MIN = 3;
+export const USERNAME_MAX = 32;
+export const USERNAME_HOLD_DAYS = 30;
+
 export const ACCOUNT_EXPORT_FORMAT = 'backspace-account-export';
 export const ACCOUNT_EXPORT_VERSION = 1;

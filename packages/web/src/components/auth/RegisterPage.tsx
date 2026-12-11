@@ -7,7 +7,7 @@ import { ImageCropModal } from '../ui/ImageCropModal';
 import { isAnimatedImageFile, profileImageFileName } from '../../utils/animatedImage';
 import { AVATAR_GRADIENT_MAP } from '../../utils/gradients';
 import { AVATAR_COLORS } from '@backspace/shared';
-import { PASSWORD_MIN_LENGTH, isPlausibleEmail } from '@backspace/shared/src/constants';
+import { PASSWORD_MIN_LENGTH, USERNAME_MAX, USERNAME_MIN, isPlausibleEmail } from '@backspace/shared/src/constants';
 import type { AvatarColor, CheckInviteResponse, InstanceInfoResponse } from '@backspace/shared';
 import { api, HttpError, RateLimitError } from '../../api/client';
 import { useTransferStore } from '../../stores/transferStore';
@@ -19,8 +19,8 @@ import { describeError } from '../../i18n/errors';
 // Token format: 22 chars base64url ([A-Za-z0-9_-]).
 const INVITE_URL_REGEX = /[?&]invite=([A-Za-z0-9_-]{22})/;
 
-const USERNAME_MIN_LENGTH = 3;
-const USERNAME_MAX_LENGTH = 32;
+const USERNAME_MIN_LENGTH = USERNAME_MIN;
+const USERNAME_MAX_LENGTH = USERNAME_MAX;
 
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
 

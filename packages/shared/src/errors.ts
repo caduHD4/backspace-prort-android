@@ -64,6 +64,10 @@ export const ERROR_CODES = [
   'poll_closed',
   'poll_close_forbidden',
   'poll_not_editable',
+  'username_unchanged',
+  'username_change_too_soon',
+  'username_managed_by_home',
+  'username_change_unavailable',
 
   // Social
   'cannot_friend_self',

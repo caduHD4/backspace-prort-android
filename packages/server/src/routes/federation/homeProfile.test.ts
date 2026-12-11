@@ -364,3 +364,55 @@ describe('relayed snapshots carry the handle', () => {
     expect(buildProfileSnapshot(row('alice')).username).toBe('alice');
   });
 });
+
+describe('a home username change reaches the rows named after it', () => {
+  const profile = (username: string, profileUpdatedAt: number | null) => ({
+    profileUpdatedAt, username, displayName: null, avatar: null, banner: null, avatarColor: null, bio: null,
+  });
+
+  it('a newer version renames a replica and announces it', async () => {
+    insertReplica({ id: 'r-n', username: `nina@${HOME}`, homeUserId: '3001', profileUpdatedAt: 1000 });
+    const { applyHomeProfile } = await import('./profile.js');
+    const result = await applyHomeProfile(row('r-n'), profile('nina_b', 2000), HOME_ORIGIN, testDb);
+    expect(row('r-n').username).toBe(`nina_b@${HOME}`);
+    expect(result.username).toBe(`nina_b@${HOME}`);
+    const announced = sendToUser.mock.calls.map(c => c[1]).filter(e => e.type === 'user_updated');
+    expect(announced.at(-1)?.user.username).toBe(`nina_b@${HOME}`);
+  });
+
+  it('a newer version renames a federated account to exactly its new handle', async () => {
+    testDb.insert(schema.users).values({
+      id: 'acct', username: `nina@${HOME}`, passwordHash: 'bcrypt-hash', status: 'offline', isAdmin: 0,
+      homeInstance: HOME, homeUserId: '3002', profileUpdatedAt: 1000, createdAt: 1,
+    }).run();
+    const { applyHomeProfile } = await import('./profile.js');
+    await applyHomeProfile(row('acct'), profile('nina_b', 2000), HOME_ORIGIN, testDb);
+    expect(row('acct').username).toBe(`nina_b@${HOME}`);
+  });
+
+  it('moves aside a stale replica of someone else holding the new name', async () => {
+    insertReplica({ id: 'stale', username: `nina_b@${HOME}`, homeUserId: '9999' });
+    insertReplica({ id: 'r-m', username: `nina@${HOME}`, homeUserId: '3003', profileUpdatedAt: 1000 });
+    const { applyHomeProfile } = await import('./profile.js');
+    await applyHomeProfile(row('r-m'), profile('nina_b', 2000), HOME_ORIGIN, testDb);
+    // A replica takes the first free name; the holder keeps its own.
+    expect(row('r-m').username).toBe(`nina_b~1@${HOME}`);
+    expect(row('stale').username).toBe(`nina_b@${HOME}`);
+  });
+
+  it('an older or equal version renames nothing', async () => {
+    insertReplica({ id: 'r-o', username: `nina@${HOME}`, homeUserId: '3004', profileUpdatedAt: 5000 });
+    const { applyHomeProfile } = await import('./profile.js');
+    await applyHomeProfile(row('r-o'), profile('nina_old', 4000), HOME_ORIGIN, testDb);
+    await applyHomeProfile(row('r-o'), profile('nina_old', 5000), HOME_ORIGIN, testDb);
+    expect(row('r-o').username).toBe(`nina@${HOME}`);
+  });
+
+  it('the same handle leaves a suffixed replica where it is', async () => {
+    insertReplica({ id: 'holder', username: `kai@${HOME}`, homeUserId: '8888' });
+    insertReplica({ id: 'r-s', username: `kai~1@${HOME}`, homeUserId: '3005', profileUpdatedAt: 1000 });
+    const { applyHomeProfile } = await import('./profile.js');
+    await applyHomeProfile(row('r-s'), profile('kai', 2000), HOME_ORIGIN, testDb);
+    expect(row('r-s').username).toBe(`kai~1@${HOME}`);
+  });
+});

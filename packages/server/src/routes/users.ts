@@ -11,6 +11,7 @@ import { AVATAR_COLORS, DM_POLICIES, FRIEND_REQUEST_POLICIES, isAvatarFrame, isC
 import { CUSTOM_STATUS_MAX_EXPIRY_MS, PASSWORD_MIN_LENGTH, isValidCustomStatusExpiry } from '@backspace/shared/src/constants.js';
 import { sanitizeUser } from '../utils/sanitize.js';
 import { broadcastUserUpdated } from '../utils/profileBroadcast.js';
+import { queueProfileRelay } from '../utils/profileRelay.js';
 import { applyChosenStatus } from '../ws/presence.js';
 import { presenceUpdateFor } from '../ws/presenceEvent.js';
 import { deleteUploadFile, deleteAttachmentByFilename } from '../utils/fileCleanup.js';
@@ -741,42 +742,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
         f in updateData && (updateData[f] ?? null) !== (preUpdateUser[f] ?? null)
       );
 
-      if (durableActuallyChanged) {
-        const origin = getOurOrigin();
-        const profilePayload: FederationProfileUpdatePayload = {
-          homeUserId: updatedUser!.id,
-          homeInstance: origin,
-          profileUpdatedAt: updatedUser!.profileUpdatedAt ?? Date.now(),
-          username: updatedUser!.username,
-          displayName: updatedUser!.displayName,
-          avatar: updatedUser!.avatar && !updatedUser!.avatar.startsWith('http')
-            ? `${origin}/api/uploads/${updatedUser!.avatar}`
-            : updatedUser!.avatar,
-          banner: updatedUser!.banner && !updatedUser!.banner.startsWith('http')
-            ? `${origin}/api/uploads/${updatedUser!.banner}`
-            : updatedUser!.banner,
-          accentColor: updatedUser!.accentColor,
-          avatarFrame: updatedUser!.avatarFrame,
-          avatarColor: updatedUser!.avatarColor,
-          bio: updatedUser!.bio,
-        };
-
-        appendMutationLog(
-          updatedUser!.id,
-          updatedUser!.id,
-          'profile_update',
-          JSON.stringify({ profileUpdate: profilePayload }),
-          'profile',
-        );
-        queueOutboxEvent(
-          updatedUser!.id,    // entityId — user's ID (queue `profile:<id>`: a newer edit replaces a queued one)
-          updatedUser!.id,    // contextId — user-scoped
-          'profile_update',
-          JSON.stringify({ profileUpdate: profilePayload }),
-          undefined,          // targetPeerOrigins — broadcast to active and unreachable peers
-          'profile',          // contextType
-        );
-      }
+      if (durableActuallyChanged) queueProfileRelay(updatedUser);
     }
 
     return reply.code(200).send(sanitized);

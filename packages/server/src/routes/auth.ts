@@ -8,7 +8,8 @@ import { generateSnowflake } from '../utils/snowflake.js';
 import { config } from '../config.js';
 import type { RegisterRequest, LoginRequest, AuthResponse } from '@backspace/shared';
 import { AVATAR_COLORS } from '@backspace/shared';
-import { PASSWORD_MIN_LENGTH } from '@backspace/shared/src/constants.js';
+import { PASSWORD_MIN_LENGTH, USERNAME_MAX, USERNAME_MIN } from '@backspace/shared/src/constants.js';
+import { isUsernameHeld, localUsernameProblem } from '../utils/usernames.js';
 import { sanitizeUser } from '../utils/sanitize.js';
 import { extractDomain } from './federation.js';
 import { fetchPeerEpoch } from '../utils/federationEpoch.js';
@@ -28,8 +29,6 @@ import {
 import { isMailEnabled } from '../utils/mailer.js';
 import { connectionManager } from '../ws/handler.js';
 
-const USERNAME_MIN = 3;
-const USERNAME_MAX = 32;
 const FEDERATED_USERNAME_MAX = 100;
 
 /**
@@ -117,11 +116,9 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       }
     } else {
       // Local registration — strict validation
-      if (trimmedUsername.length < USERNAME_MIN || trimmedUsername.length > USERNAME_MAX) {
-        return sendError(reply, 400, 'username_length_invalid', { min: USERNAME_MIN, max: USERNAME_MAX });
-      }
-      if (!/^[a-z0-9_]+$/.test(trimmedUsername)) {
-        return sendError(reply, 400, 'username_characters_invalid');
+      const problem = localUsernameProblem(trimmedUsername);
+      if (problem) {
+        return sendError(reply, 400, problem.code, problem.details);
       }
     }
 
@@ -208,7 +205,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     // reattach flow: POST /api/users/@me/reattach, which requires an
     // attach-proof token minted by the home instance.
     const existing = db.select().from(schema.users).where(eq(schema.users.username, trimmedUsername)).get();
-    if (existing) {
+    // A name an account gave up in a username change stays its own for a while.
+    if (existing || (!homeInstance && isUsernameHeld(trimmedUsername, null))) {
       return sendError(reply, 409, 'username_taken');
     }
     if (email && db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).get()) {
@@ -314,11 +312,9 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const trimmed = raw.trim().toLowerCase();
 
     // Format validation (same rules as registration)
-    if (trimmed.length < USERNAME_MIN || trimmed.length > USERNAME_MAX) {
-      return unavailable(reply, 200, 'username_length_invalid', { min: USERNAME_MIN, max: USERNAME_MAX });
-    }
-    if (!/^[a-z0-9_]+$/.test(trimmed)) {
-      return unavailable(reply, 200, 'username_characters_invalid');
+    const problem = localUsernameProblem(trimmed);
+    if (problem) {
+      return unavailable(reply, 200, problem.code, problem.details);
     }
 
     // Check registration is open
@@ -332,7 +328,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const existing = db.select().from(schema.users).where(eq(schema.users.username, trimmed)).get();
-    return reply.code(200).send({ available: !existing });
+    return reply.code(200).send({ available: !existing && !isUsernameHeld(trimmed, null) });
   });
 
   // Public — used by RegisterPage to debounce-validate invite tokens during

@@ -55,6 +55,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   poll_closed: 'Poll is closed',
   poll_close_forbidden: "Only the poll's author or a moderator can end it",
   poll_not_editable: "A poll can't be edited",
+  username_unchanged: 'That is already your username',
+  username_change_too_soon: 'Username was changed recently',
+  username_managed_by_home: 'Username is managed by the home instance',
+  username_change_unavailable: "This account can't change its username",
 
   cannot_friend_self: 'You cannot add yourself as a friend',
   cannot_block_self: 'You cannot block yourself',

@@ -211,6 +211,22 @@ class ConnectionManager implements ReplicaSessionHost {
   }
 
   /**
+   * The account's current name for events its open sockets send (typing,
+   * nudges, calls). A rename writes it, so sockets opened before the rename
+   * do not keep the old name (auth.md, "Username change").
+   */
+  private readonly currentUsernames = new Map<string, string>();
+
+  setCurrentUsername(userId: string, username: string): void {
+    this.currentUsernames.set(userId, username);
+  }
+
+  /** The name set at sign-in or by the last rename, else `fallback`. */
+  currentUsernameOf(userId: string, fallback: string): string {
+    return this.currentUsernames.get(userId) ?? fallback;
+  }
+
+  /**
    * Close the user's sockets that belong to the given sessions, telling each
    * why (auth.md, "Sessions"). The client then finds its token refused and
    * signs out. Sockets of other sessions stay open.
@@ -2233,6 +2249,7 @@ export async function registerWebSocket(app: FastifyInstance): Promise<void> {
           }
           // The account's current name, not the token's: a rename keeps sessions.
           username = userRow.username;
+          connectionManager.setCurrentUsername(userRow.id, userRow.username);
 
           authenticated = true;
           isFederated = !!userRow.homeInstance;
@@ -2304,7 +2321,7 @@ export async function registerWebSocket(app: FastifyInstance): Promise<void> {
       // Handle authenticated events
       if (userId && username) {
         try {
-          handleClientEvent(parsed, userId, username, ws, isFederated);
+          handleClientEvent(parsed, userId, connectionManager.currentUsernameOf(userId, username), ws, isFederated);
         } catch (err) {
           app.log.error({ err, eventType: parsed.type, userId }, 'Unhandled error in WS event handler');
           try {

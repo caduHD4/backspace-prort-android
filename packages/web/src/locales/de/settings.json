@@ -528,6 +528,17 @@
         "desktop": "Desktop-App",
         "mobile": "Unbekanntes Smartphone"
       }
+    },
+    "username": {
+      "title": "Benutzername",
+      "change": "Ändern",
+      "newLabel": "Neuer Benutzername",
+      "explanation": "Du kannst deinen Benutzernamen einmal alle {{cooldown}} Tage ändern. Dein alter Name bleibt {{hold}} Tage für dich reserviert, damit ihn niemand übernimmt, solange andere dich noch darunter kennen.",
+      "cooldown": "Du hast deinen Benutzernamen vor Kurzem geändert. Du kannst ihn am {{when}} wieder ändern.",
+      "notChangeable": "Dieses Konto meldet sich mit diesem Namen auf einer anderen Instanz an, daher kann er hier nicht geändert werden.",
+      "warning": "Nach dieser Änderung kannst du deinen Benutzernamen {{cooldown}} Tage lang nicht erneut ändern. Deine Sitzungen bleiben angemeldet.",
+      "passwordRequired": "Gib dein aktuelles Passwort ein, um deinen Benutzernamen zu ändern.",
+      "savedToast": "Dein Benutzername ist jetzt @{{username}}"
     }
   },
   "privacy": {

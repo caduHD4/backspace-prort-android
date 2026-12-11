@@ -201,6 +201,11 @@ describe('POST /api/users/@me/reattach — success', () => {
 
   it('claims the exact handle; a replica of another identity holding it moves aside', async () => {
     verifyMock.mockResolvedValue({ valid: true, homeUserId: 'new-home-1', username: 'hans' });
+    // The home's profile answer names the same handle as its proof.
+    profileMock.mockResolvedValue({
+      username: 'hans',
+      profile: { displayName: 'Jannis', avatar: null, avatarColor: 'lavender', banner: null, bio: null },
+    });
     testDb.insert(schema.users).values({
       id: 'squatter', username: 'hans@orbit.test', passwordHash: '!federation-replicated',
       homeInstance: 'orbit.test', homeUserId: 'other', createdAt: 1,

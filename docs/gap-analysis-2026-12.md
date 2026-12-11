@@ -41,7 +41,7 @@ federation.
 | 18 | Custom emoji (reuse the sticker asset pipeline) | Chat | M-L | Not started |
 | 19 | Polls | Chat | M | Implemented |
 | 20 | Accessibility settings: reduced-motion toggle, compact message density | UX | M | Implemented |
-| 21 | Data export, username change | Accounts | M each | Not started |
+| 21 | Data export, username change | Accounts | M each | Implemented |
 | 22 | Announcement / forum / stage channel types | Chat | L | Not started |
 
 ## Why the rest waits

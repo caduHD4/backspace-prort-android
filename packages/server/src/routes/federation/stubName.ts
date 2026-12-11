@@ -292,10 +292,12 @@ export interface HomeHandleResult {
 }
 
 /**
- * Name a row after the handle its home just reported for it, answering a
- * by-home-id lookup of this row's own `homeUserId`. Only the home's answer
- * comes here, never a relayed hint: an answer reports the handle of the id
- * asked about, while a hint only claims one.
+ * Name a row after the handle its home just reported for it: an answer to a
+ * by-home-id lookup of this row's own `homeUserId`, or a newer version of its
+ * profile the home relayed or answered (`applyHomeProfile`; a home username
+ * can change, auth.md "Username change"). Only the home's own word comes
+ * here, never a relayed hint: an answer reports the handle of the id asked
+ * about, while a hint only claims one.
  *   - A replica (`isRenameableReplica`) takes the first free name for the
  *     handle (`firstFreeUsername`, itself when it already has it): a
  *     placeholder, a pre-1.8 `_<n>` name or another stale name is replaced,
@@ -339,9 +341,10 @@ export function applyHomeHandle(
  *     which moves to an earlier free name (the handle itself once its holder
  *     is gone) and otherwise keeps its name.
  * Every other row, and every `username` that is not handle-shaped, is
- * returned unchanged (the same object). Home usernames never change, so a
- * row's name only ever moves toward its handle, and no other row is touched:
- * the rename cannot loop between two rows.
+ * returned unchanged (the same object). A hint never follows a home username
+ * change: only a newer versioned profile does (`applyHomeProfile`), so here a
+ * row's name only ever moves toward the handle it has, and no other row is
+ * touched: the rename cannot loop between two rows.
  *
  * When another row already holds the name, the row takes the first free
  * suffixed name (`firstFreeUsername`), as creation does.

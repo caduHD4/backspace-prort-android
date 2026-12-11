@@ -90,6 +90,8 @@ type CheckInviteResponse =
 ## Users (`routes/users.ts`) — auth required
 ```
 GET    /users/@me                                        → { user }
+PATCH  /users/@me/username    { username, currentPassword } → User (self projection). Native accounts; 5/hour. Errors: username_managed_by_home, username_change_unavailable,
+                              username_unchanged, username_change_too_soon (429, details.availableAt), username_taken (409). auth.md "Username change"
 PATCH  /users/@me             { displayName?, avatar?, banner?, avatarCrop?, bannerCrop?, accentColor?, avatarColor?, avatarFrame?,
                                 bio?, customStatus?, status?, replicatedInstances?, homeUserId?,
                                 profileUpdatedAt?, discoverable?, showActivity?, dmPolicy?, friendRequestPolicy? } → { user }

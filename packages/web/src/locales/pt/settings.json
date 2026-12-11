@@ -530,6 +530,17 @@
         "desktop": "App desktop",
         "mobile": "Celular desconhecido"
       }
+    },
+    "username": {
+      "title": "Nome de usuário",
+      "change": "Trocar",
+      "newLabel": "Novo nome de usuário",
+      "explanation": "Você pode trocar seu nome de usuário uma vez a cada {{cooldown}} dias. O nome antigo fica reservado para você por {{hold}} dias, para que ninguém o pegue enquanto as pessoas ainda conhecem você por ele.",
+      "cooldown": "Você trocou seu nome de usuário há pouco tempo. Poderá trocar de novo em {{when}}.",
+      "notChangeable": "Esta conta entra com este nome em outra instância, então ele não pode ser trocado aqui.",
+      "warning": "Depois desta troca, você só poderá trocar o nome de usuário de novo daqui a {{cooldown}} dias. Suas sessões continuam conectadas.",
+      "passwordRequired": "Digite sua senha atual para trocar o nome de usuário.",
+      "savedToast": "Seu nome de usuário agora é @{{username}}"
     }
   },
   "privacy": {

@@ -44,6 +44,7 @@ IDs: Snowflake text, permissions: bigint decimal strings
 | emailVerifiedAt | integer | | When the current `email` was confirmed; null while unconfirmed. Reset whenever the address changes |
 | dmPolicy | text NOT NULL | `'everyone'` | Who may open a 1-on-1 DM with the account: `everyone` / `friends_and_space_members` / `friends` (`DM_POLICIES` in `@backspace/shared`). Owner-only (self projection), never relayed; enforced by `dmRefusal` (`utils/userBlocks.ts`). Migration `0053_user_blocks`. social.md "Blocking & privacy" |
 | friendRequestPolicy | text NOT NULL | `'everyone'` | Who may send the account a friend request: `everyone` / `mutual_spaces` / `nobody`. Owner-only, never relayed; enforced by `friendRequestRefusal`. Migration `0053_user_blocks` |
+| usernameChangedAt | integer | null | Epoch ms of the owner's last username change; the next is allowed `USERNAME_CHANGE_COOLDOWN_DAYS` later. auth.md "Username change". Migration `0056_username_change` |
 | legacySessionsRevokedAt | integer | null | Epoch ms of the owner's last "sign out other sessions": tokens without a session id (`jti`) issued before it are refused. auth.md "Sessions". Migration `0054_user_sessions` |
 | lastActiveDay | text | | UTC day (`YYYY-MM-DD`) of the last authenticated WebSocket activity; written at most once per day. Used by telemetry to count active accounts. |
 | lastClient | text | | `'web'`, `'desktop'` or `'mobile'`, taken from the client's WebSocket auth message. |
@@ -396,6 +397,14 @@ A person a local account blocked (social.md, "Blocking & privacy"). Migration `0
 No FK to the blocked side on purpose: the block names an identity, so it holds for every row of the person here (several replicated rows, a stub deleted and minted again) and for a person with no row here at all. `tombstoneUser` deletes the account's own rows; blocks others hold of a deleted person stay. Never relayed.
 
 ---
+
+### username_holds
+A username an account gave up, kept from other accounts for `USERNAME_HOLD_DAYS` (auth.md, "Username change"). Migration `0056_username_change`.
+| Column | Type | Notes |
+|--------|------|-------|
+| username | text PK | The released name, lowercase |
+| userId | text NOT NULL | FK → users.id CASCADE; the account that may take it back |
+| expiresAt | integer NOT NULL | Epoch ms; an expired row is ignored on read and swept on the next write |
 
 ### user_sessions
 One signed-in session of a local account: the row a JWT's `jti` names (auth.md, "Sessions"). Migration `0054_user_sessions`.

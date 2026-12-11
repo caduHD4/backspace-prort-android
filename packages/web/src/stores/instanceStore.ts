@@ -674,6 +674,13 @@ interface InstanceState {
   setInstanceStatus: (origin: string, status: ConnectedInstance['status'], error?: string) => void;
   reconnectInstance: (origin: string) => Promise<void>;
   reauthenticateInstance: (origin: string, password: string) => Promise<void>;
+  /**
+   * This origin's row for the account changed (a `user_updated` about it).
+   * Its name is the one to sign in with there from now on: after a home
+   * username change the origin renames the row, and the stored name follows
+   * the origin's own report, never a guess (client-federation.md).
+   */
+  applyOwnRemoteRow: (origin: string, user: User) => void;
   updateInstanceToken: (origin: string, newToken: string) => void;
   syncInstanceList: () => Promise<void>;
   autoConnectAll: () => Promise<void>;
@@ -769,9 +776,25 @@ export const useInstanceStore = create<InstanceState>((set, get) => ({
         credentialOrigin = credential.origin;
         finalUsername = `${bareUsername}@${trueHomeHost}`;
 
+        // 2-: The name this origin knew the account by, when it differs from
+        // the one computed now: the home username changed and this instance
+        // may not have renamed its row yet (auth.md, "Username change").
+        // Signing in with it first keeps the registration below from creating
+        // a second account for the same person under the new name.
+        const storedUsername = get().registry.get(origin)?.username
+          || get().instances.find((i) => i.origin === origin)?.username;
+        if (storedUsername && storedUsername.toLowerCase() !== finalUsername.toLowerCase()) {
+          try {
+            response = await tempClient.auth.login({ username: storedUsername, password: credential.secret });
+            finalUsername = response.user.username;
+          } catch {
+            response = null;
+          }
+        }
+
         // 2a: Attempt registration with namespaced username
         let refusal: RemoteLoginReason | null = null;
-        try {
+        if (!response) try {
           response = await tempClient.auth.register({
             username: finalUsername,
             password: credential.secret,
@@ -1056,6 +1079,20 @@ export const useInstanceStore = create<InstanceState>((set, get) => ({
       password,
       currentUser.displayName || undefined,
     );
+  },
+
+  applyOwnRemoteRow: (origin: string, user: User) => {
+    const live = get().instances.find((i) => i.origin === origin);
+    if (!live || live.user.id !== user.id) return;
+    const usernameChanged = live.username !== user.username;
+    writeConnectionState(origin, null, {
+      live: { user, username: user.username },
+      ...(usernameChanged ? { registry: { username: user.username } } : {}),
+    });
+    if (!usernameChanged) return;
+    const userId = useAuthStore.getState().user?.id;
+    if (userId) saveCachedTokens(get().instances, userId);
+    get().syncRegistry().catch(() => {});
   },
 
   updateInstanceToken: (origin: string, newToken: string) => {

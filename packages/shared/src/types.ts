@@ -73,6 +73,8 @@ export interface User {
   email?: string | null;
   /** Self-view only: whether `email` has been confirmed through its link. Only a confirmed address can receive a reset link. */
   emailVerified?: boolean;
+  /** Self-view only: when the account last changed its username (epoch ms), or null (auth.md, "Username change"). */
+  usernameChangedAt?: number | null;
   /** Self-view only: when `customStatus` clears itself (epoch ms), or null when it stays until changed. */
   customStatusExpiresAt?: number | null;
   /** Self-view only: who may open a 1-on-1 DM with this account. */
@@ -709,6 +711,12 @@ export interface Poll {
    * which go to many readers: a client keeps what it had.
    */
   myOptionIds?: string[];
+}
+
+/** Body of PATCH /api/users/@me/username (auth.md, "Username change"). */
+export interface ChangeUsernameRequest {
+  username: string;
+  currentPassword: string;
 }
 
 /** The `poll` field of a create-message body. */

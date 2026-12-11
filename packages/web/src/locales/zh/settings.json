@@ -526,6 +526,17 @@
         "desktop": "桌面应用",
         "mobile": "未知手机"
       }
+    },
+    "username": {
+      "title": "用户名",
+      "change": "更改",
+      "newLabel": "新用户名",
+      "explanation": "你每 {{cooldown}} 天可以更改一次用户名。旧用户名会为你保留 {{hold}} 天，以免在大家还用它认识你时被别人占用。",
+      "cooldown": "你最近更改过用户名，{{when}} 之后可以再次更改。",
+      "notChangeable": "此账号在另一个实例上使用此名称登录，因此无法在这里更改。",
+      "warning": "更改后，{{cooldown}} 天内不能再次更改用户名。你的会话将保持登录。",
+      "passwordRequired": "请输入当前密码以更改用户名。",
+      "savedToast": "你的用户名现在是 @{{username}}"
     }
   },
   "privacy": {

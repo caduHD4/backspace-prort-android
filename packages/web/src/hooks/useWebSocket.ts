@@ -787,6 +787,14 @@ function handleEvent(origin: string, event: ServerEvent, readyAlreadyDelivered =
         }
         setUser(event.user);
       }
+      // The account's own row on another instance: its name there may have
+      // followed a home username change.
+      if (!isHome && event.user.id === myId && !event.user.isDeleted) {
+        const ownRow = event.user;
+        void import('../stores/instanceStore').then(({ useInstanceStore }) => {
+          useInstanceStore.getState().applyOwnRemoteRow(origin, ownRow);
+        });
+      }
       {
         // The true home's row of a replicated session carries the choice too.
         const report = ownStatusReport(useAuthStore.getState().user, { origin, isHome }, { userId: event.user.id, status: event.user.status });

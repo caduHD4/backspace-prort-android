@@ -65,6 +65,7 @@ export function sanitizeUser(row: typeof schema.users.$inferSelect, isSelf = fal
           detachedHomeInstance: row.detachedHomeInstance ?? null,
           email: row.email ?? null,
           emailVerified: !!row.email && row.emailVerifiedAt !== null,
+          usernameChangedAt: row.usernameChangedAt ?? null,
           customStatusExpiresAt: row.customStatus ? row.customStatusExpiresAt ?? null : null,
           // Privacy settings: the owner's alone, never in the public projection.
           dmPolicy: isDmPolicy(row.dmPolicy) ? row.dmPolicy : 'everyone',
