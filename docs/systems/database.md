@@ -154,6 +154,17 @@ Pinned messages of space text channels (pins.md). Migration `0049_message_pins`.
 
 Indexes: `idx_message_pins_message_id` UNIQUE (messageId), one pin per message and what makes pinning idempotent; `idx_message_pins_channel_pinned` (channelId, pinnedAt) serves the newest-first list. The cascade on the message removes the pin on every deletion path (`DELETE /api/messages/:id`, the WebSocket `message_delete`, channel delete, space delete, account deletion's purge of a user's messages); nothing deletes pins by hand. Foreign keys are on (`db/index.ts`).
 
+### polls, poll_options, poll_votes
+Polls carried by space channel messages (polls.md). Migration `0055_polls`.
+
+**polls:** id text PK; messageId text NOT NULL FK → messages.id CASCADE; question text NOT NULL; allowMultiple integer (boolean) NOT NULL default false; expiresAt integer NOT NULL (ms); closedAt integer (ms, set when ended early); createdAt integer NOT NULL. Index `idx_polls_message` UNIQUE (messageId): one poll per message.
+
+**poll_options:** id text PK; pollId text NOT NULL FK → polls.id CASCADE; position integer NOT NULL; text text NOT NULL. Index `idx_poll_options_poll` (pollId, position).
+
+**poll_votes:** id text PK; pollId FK → polls.id CASCADE; optionId FK → poll_options.id CASCADE; userId FK → users.id CASCADE; createdAt integer NOT NULL. Indexes `idx_poll_votes_option_user` UNIQUE (optionId, userId), `idx_poll_votes_poll_user` (pollId, userId).
+
+The cascade from the message removes a poll on every deletion path. Never relayed.
+
 ### space_audit_log
 Append-only log of a space's moderation and configuration actions (audit-log.md). Migration `0050_space_audit_log`.
 

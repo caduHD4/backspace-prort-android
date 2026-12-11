@@ -122,7 +122,9 @@
       "document": "Documento",
       "documentHint": "Qualquer arquivo, enviado exatamente como é",
       "compressDefault": "Comprimir fotos e vídeos",
-      "compressDefaultHint": "Envios menores. Desligue para manter os originais."
+      "compressDefaultHint": "Envios menores. Desligue para manter os originais.",
+      "poll": "Enquete",
+      "pollHint": "Faça uma pergunta com opções para votar"
     },
     "preparing": {
       "image": "Comprimindo foto…",
@@ -458,5 +460,37 @@
         "description": "Fart Guy · Wink original do MSN"
       }
     }
+  },
+  "poll": {
+    "label": "Enquete",
+    "chooseOne": "Escolha uma",
+    "chooseMany": "Escolha uma ou mais",
+    "optionResult_one": "{{count}} voto · {{percent}}",
+    "optionResult_other": "{{count}} votos · {{percent}}",
+    "optionResult_many": "{{count}} de votos · {{percent}}",
+    "voters_one": "{{count}} pessoa votou",
+    "voters_other": "{{count}} pessoas votaram",
+    "voters_many": "{{count}} de pessoas votaram",
+    "endsIn": "Termina {{when}}",
+    "ended": "Enquete encerrada",
+    "endedEarly": "Encerrada antes do prazo",
+    "removeVote": "Remover voto",
+    "end": "Encerrar enquete",
+    "create": {
+      "title": "Criar enquete",
+      "question": "Pergunta",
+      "questionPlaceholder": "O que você quer perguntar?",
+      "options": "Opções",
+      "optionPlaceholder": "Opção {{number}}",
+      "removeOption": "Remover opção {{number}}",
+      "addOption": "Adicionar opção",
+      "duplicate": "Há duas opções iguais.",
+      "allowMultiple": "Permitir várias respostas",
+      "allowMultipleHint": "Cada pessoa pode escolher mais de uma opção",
+      "duration": "Aberta por",
+      "send": "Enviar enquete"
+    },
+    "votersNone": "Ninguém votou ainda",
+    "optionResultNone": "Nenhum voto"
   }
 }

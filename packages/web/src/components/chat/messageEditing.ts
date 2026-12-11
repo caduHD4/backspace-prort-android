@@ -21,7 +21,8 @@ export function findLastOwnEditableMessage(
     const message = messages[index];
     if (!message || message.type === 'system' || !isMine(message.user, origin, self)) continue;
     if (message.id.startsWith('temp_')) return null;
-    if (message.content?.trim() && !isStickerMessage(message.content)) return message;
+    // A poll's text is its question, which nobody edits (polls.md).
+    if (message.content?.trim() && !isStickerMessage(message.content) && !message.poll) return message;
   }
 
   return null;

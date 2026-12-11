@@ -44,6 +44,7 @@ import {
 import { useTransferStore } from '../../stores/transferStore';
 import { useMessageJump } from './messageJumpContext';
 import { ReactionPill } from './ReactionPill';
+import { PollCard } from './PollCard';
 import { memberNameColor } from '../../utils/memberGroups';
 import { useIsBlocked } from '../../stores/blockStore';
 import { BlockedMessageRow } from './BlockedMessageRow';
@@ -344,7 +345,8 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
   // A sticker draws its own image: no edit (its content is a token, not
   // text), and no embed (an older instance unfurls the asset URL into one).
   const isSticker = isStickerMessage(message.content);
-  const canEdit = isAuthor && !isSticker;
+  // A poll's text is its question, which voters answered: not editable.
+  const canEdit = isAuthor && !isSticker && !message.poll;
   const imageEmbedSourceUrl = isGifOnly ? null : getImageEmbedSourceUrl(message.content, message.embeds || []);
   // sourceUrl: the original URL for context menu Copy/Open Link actions
   const sourceUrl = isGifOnly
@@ -731,7 +733,16 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
               </>
             ) : (
               <>
-                {message.content && (
+                {message.poll ? (
+                  // The text of a poll message is its question, which the card shows.
+                  <PollCard
+                    poll={message.poll}
+                    messageId={message.id}
+                    channelId={channelKey}
+                    canVote={!pending && canAddReactions}
+                    canClose={!pending && (isAuthor || canManageMessages)}
+                  />
+                ) : message.content && (
                   <div className="text-txt-message text-chat-message leading-[1.5] break-words whitespace-pre-wrap selection:bg-accent-primary/30">
                     {isSticker
                       ? <StickerMessage token={message.content} />
@@ -743,7 +754,7 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
                 )}
 
                 {/* Embeds */}
-                {!isEditing && !isSticker && message.embeds && message.embeds.length > 0 && (
+                {!isEditing && !isSticker && !message.poll && message.embeds && message.embeds.length > 0 && (
                   <div className="flex flex-col gap-2 mt-1">
                     {message.embeds.map((embed) => (
                       <EmbedRenderer key={embed.id} embed={embed} />

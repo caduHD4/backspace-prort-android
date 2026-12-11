@@ -50,6 +50,11 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   session_revoked: 'This session has been signed out',
   session_not_found: 'This session does not exist or has already ended',
   session_is_current: 'Use log out to end the session you are using',
+  poll_invalid: 'Poll is invalid',
+  poll_not_found: 'Poll not found',
+  poll_closed: 'Poll is closed',
+  poll_close_forbidden: "Only the poll's author or a moderator can end it",
+  poll_not_editable: "A poll can't be edited",
 
   cannot_friend_self: 'You cannot add yourself as a friend',
   cannot_block_self: 'You cannot block yourself',

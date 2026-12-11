@@ -59,6 +59,11 @@ export const ERROR_CODES = [
   'session_revoked',
   'session_not_found',
   'session_is_current',
+  'poll_invalid',
+  'poll_not_found',
+  'poll_closed',
+  'poll_close_forbidden',
+  'poll_not_editable',
 
   // Social
   'cannot_friend_self',

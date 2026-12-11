@@ -77,6 +77,25 @@ export function buildAccountSummary(userId: string, db: Db = getDb()) {
 
   const blocks = db.select().from(schema.userBlocks).where(eq(schema.userBlocks.blockerId, userId)).all();
   const bookmarks = db.select().from(schema.messageBookmarks).where(eq(schema.messageBookmarks.userId, userId)).all();
+  // Polls the account created (docs/systems/polls.md) and the choices it made.
+  const createdPolls = db.select({ poll: schema.polls, channelId: schema.messages.channelId })
+    .from(schema.polls)
+    .innerJoin(schema.messages, eq(schema.messages.id, schema.polls.messageId))
+    .where(eq(schema.messages.userId, userId)).all();
+  const createdOptions = createdPolls.length === 0 ? [] : db.select().from(schema.pollOptions)
+    .where(inArray(schema.pollOptions.pollId, createdPolls.map((p) => p.poll.id)))
+    .orderBy(schema.pollOptions.position).all();
+  const pollVotes = db.select({
+    pollId: schema.pollVotes.pollId,
+    messageId: schema.polls.messageId,
+    question: schema.polls.question,
+    option: schema.pollOptions.text,
+    createdAt: schema.pollVotes.createdAt,
+  })
+    .from(schema.pollVotes)
+    .innerJoin(schema.polls, eq(schema.polls.id, schema.pollVotes.pollId))
+    .innerJoin(schema.pollOptions, eq(schema.pollOptions.id, schema.pollVotes.optionId))
+    .where(eq(schema.pollVotes.userId, userId)).all();
   const notificationSettings = db.select().from(schema.notificationSettings).where(eq(schema.notificationSettings.userId, userId)).all();
   const folders = db.select().from(schema.spaceFolders).where(eq(schema.spaceFolders.userId, userId)).all();
   const layout = db.select().from(schema.userSpaceLayout).where(eq(schema.userSpaceLayout.userId, userId)).get();
@@ -128,6 +147,18 @@ export function buildAccountSummary(userId: string, db: Db = getDb()) {
       savedAt: b.createdAt,
     })),
     personalStickers: stickers.map((s) => ({ name: s.name, url: `${getOurOrigin()}/api/stickers/assets/${s.stickerId}.webp`, createdAt: s.createdAt })),
+    polls: createdPolls.map(({ poll, channelId }) => ({
+      id: poll.id,
+      messageId: poll.messageId,
+      channelId,
+      question: poll.question,
+      options: createdOptions.filter((o) => o.pollId === poll.id).map((o) => o.text),
+      allowMultiple: poll.allowMultiple,
+      expiresAt: poll.expiresAt,
+      closedAt: poll.closedAt,
+      createdAt: poll.createdAt,
+    })),
+    pollVotes,
   };
 }
 

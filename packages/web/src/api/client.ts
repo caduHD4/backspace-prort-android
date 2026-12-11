@@ -110,7 +110,7 @@ import type {
 } from '@backspace/shared';
 import type { Bookmark, BookmarkKind, BookmarkPage } from '@backspace/shared/src/bookmarks';
 import type { SpaceAuditAction, SpaceAuditLogResponse } from '@backspace/shared/src/auditLog';
-import { MESSAGE_PAGING_AFTER, MESSAGE_PAGING_HEADER, type UserBlock, type UserSession } from '@backspace/shared';
+import { MESSAGE_PAGING_AFTER, MESSAGE_PAGING_HEADER, type UserBlock, type UserSession, type Poll } from '@backspace/shared';
 
 /** The optional filters and cursor of `GET /api/spaces/:id/audit-log`. */
 export interface SpaceAuditLogQuery {
@@ -387,6 +387,12 @@ export class BackspaceApiClient {
     updateLayout: (spaceId: string, data: { channels: Array<{ id: string; position: number; categoryId: string | null }>; categories: Array<{ id: string; position: number }> }) => Promise<{ success: boolean }>;
   };
 
+  /** Polls carried by space channel messages (docs/systems/polls.md). */
+  readonly polls: {
+    /** Replaces the caller's choices; an empty list takes the vote back. */
+    vote: (pollId: string, optionIds: string[]) => Promise<Poll>;
+    close: (pollId: string) => Promise<Poll>;
+  };
   /** Pinned messages of a space text channel (docs/systems/pins.md). */
   readonly pins: {
     list: (channelId: string) => Promise<MessageWithUser[]>;
@@ -958,6 +964,12 @@ export class BackspaceApiClient {
         request<{ success: boolean }>('DELETE', `/channels/${channelId}/overrides/${targetType}/${targetId}${versionQuery(version)}`),
       updateLayout: (spaceId: string, data: { channels: Array<{ id: string; position: number; categoryId: string | null }>; categories: Array<{ id: string; position: number }> }) =>
         request<{ success: boolean }>('PATCH', `/spaces/${spaceId}/channel-layout`, data),
+    };
+
+    this.polls = {
+      vote: (pollId: string, optionIds: string[]) =>
+        request<Poll>('PUT', `/polls/${encodeURIComponent(pollId)}/votes`, { optionIds }),
+      close: (pollId: string) => request<Poll>('POST', `/polls/${encodeURIComponent(pollId)}/close`),
     };
 
     this.pins = {

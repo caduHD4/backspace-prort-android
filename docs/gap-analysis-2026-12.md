@@ -39,7 +39,7 @@ federation.
 | 16 | Web push (VAPID) so the PWA notifies when closed | Platform | L | Not started |
 | 17 | Threads | Chat | L | Not started |
 | 18 | Custom emoji (reuse the sticker asset pipeline) | Chat | M-L | Not started |
-| 19 | Polls | Chat | M | Not started |
+| 19 | Polls | Chat | M | Implemented |
 | 20 | Accessibility settings: reduced-motion toggle, compact message density | UX | M | Implemented |
 | 21 | Data export, username change | Accounts | M each | Not started |
 | 22 | Announcement / forum / stage channel types | Chat | L | Not started |

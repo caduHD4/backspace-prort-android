@@ -59,7 +59,7 @@ export async function pinRoutes(app: FastifyInstance): Promise<void> {
       .where(eq(schema.messagePins.channelId, channelId))
       .orderBy(desc(schema.messagePins.pinnedAt), desc(schema.messagePins.id))
       .all();
-    return reply.code(200).send(hydrateChannelMessages(channelId, rows.map(r => r.message)));
+    return reply.code(200).send(hydrateChannelMessages(channelId, rows.map(r => r.message), request.userId));
   });
 
   // PUT /api/channels/:channelId/pins/:messageId - pin a message (idempotent)

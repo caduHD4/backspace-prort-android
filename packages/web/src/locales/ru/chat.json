@@ -125,7 +125,9 @@
       "document": "Документ",
       "documentHint": "Любой файл, отправляется без изменений",
       "compressDefault": "Сжимать фото и видео",
-      "compressDefaultHint": "Меньше трафика. Выключите, чтобы отправлять оригиналы."
+      "compressDefaultHint": "Меньше трафика. Выключите, чтобы отправлять оригиналы.",
+      "poll": "Опрос",
+      "pollHint": "Задайте вопрос с вариантами для голосования"
     },
     "preparing": {
       "image": "Сжатие фото…",
@@ -467,5 +469,39 @@
         "description": "Оригинальное подмигивание MSN"
       }
     }
+  },
+  "poll": {
+    "label": "Опрос",
+    "chooseOne": "Выберите один вариант",
+    "chooseMany": "Выберите один или несколько вариантов",
+    "optionResult_one": "{{count}} голос · {{percent}}",
+    "optionResult_few": "{{count}} голоса · {{percent}}",
+    "optionResult_many": "{{count}} голосов · {{percent}}",
+    "optionResult_other": "{{count}} голоса · {{percent}}",
+    "voters_one": "Проголосовал {{count}} человек",
+    "voters_few": "Проголосовали {{count}} человека",
+    "voters_many": "Проголосовали {{count}} человек",
+    "voters_other": "Проголосовали {{count}} человека",
+    "endsIn": "Завершится {{when}}",
+    "ended": "Опрос завершён",
+    "endedEarly": "Завершён досрочно",
+    "removeVote": "Отменить голос",
+    "end": "Завершить опрос",
+    "create": {
+      "title": "Создать опрос",
+      "question": "Вопрос",
+      "questionPlaceholder": "О чём вы хотите спросить?",
+      "options": "Варианты",
+      "optionPlaceholder": "Вариант {{number}}",
+      "removeOption": "Удалить вариант {{number}}",
+      "addOption": "Добавить вариант",
+      "duplicate": "Два варианта совпадают.",
+      "allowMultiple": "Разрешить несколько ответов",
+      "allowMultipleHint": "Можно выбрать больше одного варианта",
+      "duration": "Длительность",
+      "send": "Отправить опрос"
+    },
+    "votersNone": "Пока никто не голосовал",
+    "optionResultNone": "Нет голосов"
   }
 }

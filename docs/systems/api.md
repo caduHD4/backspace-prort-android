@@ -250,7 +250,7 @@ DELETE /categories/:id/overrides/:tt/:tid  ?version=        → { success }  [MA
 ## Messages (`routes/messages.ts`) — auth required
 ```
 GET    /channels/:id/messages  ?before=|after=&limit=50 (1-100) → MessageWithUser[]  [VIEW_CHANNEL+READ_MESSAGE_HISTORY]
-POST   /channels/:id/messages  { content, attachments?, spoilerAttachments?, replyToId? } → { message }  [SEND_MESSAGES, +ATTACH_FILES, +MENTION_EVERYONE]
+POST   /channels/:id/messages  { content, attachments?, spoilerAttachments?, replyToId?, poll? } → { message }  [SEND_MESSAGES, +ATTACH_FILES, +MENTION_EVERYONE]; `poll` makes it a poll (polls.md; 400 poll_invalid)
 PATCH  /messages/:id           { content }                → { message }  [author, +MENTION_EVERYONE]
 DELETE /messages/:id                                      → { success }  [author|MANAGE_MESSAGES]
 ```
@@ -259,6 +259,15 @@ DELETE /messages/:id                                      → { success }  [auth
 Content with `@everyone`, `@here` or a role token (`<@&roleId>`) outside code needs MENTION_EVERYONE on the channel: without it POST answers `403 missing_permission` (`details.permission` = `MENTION_EVERYONE`) and nothing is stored. PATCH refuses the same way only when the edit adds a mass mention the stored message did not have. Every channel message the server returns or broadcasts carries `mentionEveryone: boolean` and `mentionRoleIds: string[]`, read from its content; a system message carries `false` and `[]` whatever its content holds. See permissions.md, "Mass mentions".
 
 Every channel message also carries `type`: `user`, or `system` for a row the instance wrote (a poke; websocket.md, "Channel pokes"). History and messages-around return system rows in place; a 1.10.0 or older server sends no `type` and has no channel system rows. A system row is never created over REST. PATCH on one answers `403 system_message_immutable`, its author included, before the author check. A POST whose `replyToId` names a system row is `400 reply_target_invalid`. Channel search (below) leaves system rows out of its results and its count.
+
+### Polls (`routes/polls.ts`)
+
+```
+PUT    /polls/:id/votes   { optionIds: string[] } → Poll (with myOptionIds; [] takes the vote back)  [VIEW_CHANNEL, ADD_REACTIONS]
+POST   /polls/:id/close   → Poll   [author or MANAGE_MESSAGES; 403 poll_close_forbidden]
+```
+
+A poll in a channel the caller cannot see is `404 poll_not_found`; one that is over `400 poll_closed`; an option of another poll or several choices on a single-choice poll `400 validation_failed`. Every channel message the server returns carries `poll` (or null); editing a poll message is `403 poll_not_editable`. See polls.md.
 
 ### Pins (`routes/pins.ts`)
 ```

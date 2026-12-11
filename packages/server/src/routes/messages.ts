@@ -15,6 +15,7 @@ import {
   type MessageWithUser,
   type Reaction,
   type Embed,
+  type Poll,
 } from '@backspace/shared';
 import { sanitizeUser } from '../utils/sanitize.js';
 import { userWrittenMessages } from '../db/userWrittenMessages.js';
@@ -27,6 +28,7 @@ import { timeoutRefusal } from '../utils/memberTimeout.js';
 import { parseHistoryPage, selectHistoryPage, markHistoryPageHonoured } from '../utils/messagePaging.js';
 import { fetchEmbedsForMessages, resolveEmbeds, reResolveEmbeds, embedRowToEmbed } from '../utils/embedResolver.js';
 import { consumeChannelMessageCreate } from '../utils/channelMessageRateLimit.js';
+import { fetchPollsForMessages, insertPoll, readPollRequest } from '../utils/polls.js';
 
 /**
  * Fetch reactions for a set of message IDs.
@@ -203,6 +205,7 @@ export function buildMessageWithUser(
   replyTo: MessageWithUser | null = null,
   embedRows: (typeof schema.embeds.$inferSelect)[] = [],
   pinnedAt: number | null = null,
+  poll: Poll | null = null,
 ): MessageWithUser {
   return {
     id: message.id,
@@ -215,6 +218,7 @@ export function buildMessageWithUser(
     createdAt: message.createdAt,
     ...storedMassMentionFields(message),
     pinnedAt,
+    poll,
     user: sanitizeUser(user),
     attachments: attachmentRows.map(a => ({
       id: a.id,
@@ -246,10 +250,14 @@ export function buildMessageWithUser(
  * targets (confined to `channelId`, see fetchReplyToMessages). A row whose
  * author row is missing is dropped. Every read path that returns channel
  * messages goes through here: history, messages-around and search.
+ *
+ * `viewerId` is the reader the result is for: their poll choices are filled
+ * in (`Poll.myOptionIds`). Leave it null for a result broadcast to many.
  */
 export function hydrateChannelMessages(
   channelId: string,
   messageRows: (typeof schema.messages.$inferSelect)[],
+  viewerId: string | null = null,
 ): MessageWithUser[] {
   if (messageRows.length === 0) return [];
   const db = getDb();
@@ -274,6 +282,7 @@ export function hydrateChannelMessages(
   const embedMap = fetchEmbedsForMessages(messageIds);
   const replyToMap = fetchReplyToMessages(channelId, messageRows);
   const pinnedAtMap = fetchPinnedAtForMessages(messageIds);
+  const pollMap = fetchPollsForMessages(messageIds, viewerId);
 
   return messageRows
     .map(m => {
@@ -281,7 +290,7 @@ export function hydrateChannelMessages(
       if (!user) return null;
       const reactions = reactionsMap.get(m.id) ?? [];
       const replyTo = m.replyToId ? (replyToMap.get(m.replyToId) ?? null) : null;
-      return buildMessageWithUser(m, user, attachmentMap.get(m.id) ?? [], reactions, replyTo, embedMap.get(m.id) ?? [], pinnedAtMap.get(m.id) ?? null);
+      return buildMessageWithUser(m, user, attachmentMap.get(m.id) ?? [], reactions, replyTo, embedMap.get(m.id) ?? [], pinnedAtMap.get(m.id) ?? null, pollMap.get(m.id) ?? null);
     })
     .filter((m): m is MessageWithUser => m !== null);
 }
@@ -320,7 +329,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     );
 
     markHistoryPageHonoured(reply, page);
-    return reply.code(200).send(hydrateChannelMessages(id, messageRows));
+    return reply.code(200).send(hydrateChannelMessages(id, messageRows, request.userId));
   });
 
   // POST /api/channels/:id/messages - Create a message
@@ -328,7 +337,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { id } = request.params;
-    const { content, attachments: attachmentIds, spoilerAttachments, replyToId } = request.body;
+    const { content: rawContent, attachments: attachmentIds, spoilerAttachments, replyToId, poll: pollBody } = request.body;
     if (!consumeChannelMessageCreate(request.userId)) {
       return sendError(reply, 429, 'rate_limited');
     }
@@ -343,6 +352,17 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       if (timedOut) return sendError(reply, 403, timedOut);
       return sendError(reply, 403, 'missing_permission', { permission: 'SEND_MESSAGES' });
     }
+
+    // A poll message carries its question as its text, so search, replies,
+    // notifications and bookmarks show it like any message (polls.md).
+    const poll = pollBody === undefined ? null : readPollRequest(pollBody);
+    if (pollBody !== undefined && !poll) {
+      return sendError(reply, 400, 'poll_invalid');
+    }
+    if (poll && attachmentIds && attachmentIds.length > 0) {
+      return sendError(reply, 400, 'poll_invalid');
+    }
+    const content = poll ? poll.question : rawContent;
 
     if (attachmentIds && attachmentIds.length > 0 &&
         !hasPermission(request.userId, spaceId, PermissionBits.ATTACH_FILES, id)) {
@@ -415,6 +435,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
           content: content?.trim() || null,
           createdAt: now,
         }).run();
+        if (poll) insertPoll(tx, messageId, poll, now);
 
         if (attachmentIds && attachmentIds.length > 0) {
           for (const attId of attachmentIds) {
@@ -453,7 +474,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       replyTo = replyToMap.get(message.replyToId) ?? null;
     }
 
-    const messageWithUser = buildMessageWithUser(message, user, attachmentRows, [], replyTo);
+    const messageWithUser = buildMessageWithUser(message, user, attachmentRows, [], replyTo, [], null, fetchPollsForMessages([messageId]).get(messageId) ?? null);
 
     // Broadcast via WebSocket
     connectionManager.sendToChannel(spaceId, id, {
@@ -498,6 +519,10 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     if (message.userId !== request.userId) {
       return sendError(reply, 403, 'message_edit_not_author');
     }
+    // A poll's text is its question, which voters answered (polls.md).
+    if (fetchPollsForMessages([id]).has(id)) {
+      return sendError(reply, 403, 'poll_not_editable');
+    }
 
     // An edit that adds a mass mention needs the same permission as sending
     // one. Keeping the ones the message already has does not.
@@ -539,7 +564,7 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       replyTo = replyToMap.get(updatedMessage.replyToId) ?? null;
     }
 
-    const messageWithUser = buildMessageWithUser(updatedMessage, user, attachmentRows, reactions, replyTo, [], fetchPinnedAtForMessages([id]).get(id) ?? null);
+    const messageWithUser = buildMessageWithUser(updatedMessage, user, attachmentRows, reactions, replyTo, [], fetchPinnedAtForMessages([id]).get(id) ?? null, null);
 
     // Broadcast edit (with empty embeds — new ones arrive via embeds_resolved).
     // The audience is the channel, not the space: the payload carries the full

@@ -11,6 +11,10 @@ interface AttachMenuProps {
   onPickDocument: () => void;
   compressMedia: boolean;
   onCompressMediaChange: (compress: boolean) => void;
+  /** The sender may attach files here; without it only "Poll" is offered. */
+  canAttachFiles: boolean;
+  /** Opens the poll dialog; absent where polls are not offered (DMs). */
+  onCreatePoll?: () => void;
   onClose: () => void;
 }
 
@@ -25,7 +29,7 @@ const ROW =
  * composer pickers: a glass popover on top of message text is hard to read, and
  * the sheet also closes on a tap outside, a drag down and the system Back.
  */
-export function AttachMenu({ onPickMedia, onPickDocument, compressMedia, onCompressMediaChange, onClose }: AttachMenuProps) {
+export function AttachMenu({ onPickMedia, onPickDocument, compressMedia, onCompressMediaChange, canAttachFiles, onCreatePoll, onClose }: AttachMenuProps) {
   const { t } = useTranslation('chat');
   const ref = useRef<HTMLDivElement>(null);
   const isMobile = useUIStore((s) => s.isMobile);
@@ -54,6 +58,7 @@ export function AttachMenu({ onPickMedia, onPickDocument, compressMedia, onCompr
       aria-label={t('composer.attach.menuLabel')}
       className={isMobile ? 'p-1.5' : 'glass absolute bottom-full left-2 mb-2 w-72 rounded-xl p-1.5 z-30 shadow-elevation-high'}
     >
+      {canAttachFiles && (<>
       <button
         type="button"
         role="menuitem"
@@ -84,6 +89,24 @@ export function AttachMenu({ onPickMedia, onPickDocument, compressMedia, onCompr
           <span className="block text-xs text-txt-tertiary">{t('composer.attach.documentHint')}</span>
         </span>
       </button>
+      </>)}
+      {onCreatePoll && (
+        <button
+          type="button"
+          role="menuitem"
+          className={ROW}
+          onClick={() => { onClose(); onCreatePoll(); }}
+        >
+          <svg className="w-5 h-5 mt-0.5 text-accent-lavender flex-shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z" />
+          </svg>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm text-txt-primary font-medium">{t('composer.attach.poll')}</span>
+            <span className="block text-xs text-txt-tertiary">{t('composer.attach.pollHint')}</span>
+          </span>
+        </button>
+      )}
+      {canAttachFiles && (
       <div className="mt-1 pt-2 px-3 pb-1.5 border-t border-border-soft flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs text-txt-secondary">{t('composer.attach.compressDefault')}</div>
@@ -91,6 +114,7 @@ export function AttachMenu({ onPickMedia, onPickDocument, compressMedia, onCompr
         </div>
         <Toggle enabled={compressMedia} onChange={onCompressMediaChange} ariaLabel={t('composer.attach.compressDefault')} />
       </div>
+      )}
     </div>
   );
 

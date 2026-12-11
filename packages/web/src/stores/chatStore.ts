@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { MessageWithUser, Reaction, ReadState, User } from '@backspace/shared';
+import type { CreatePollRequest, MessageWithUser, Poll, Reaction, ReadState, User } from '@backspace/shared';
 import { wsSend } from '../hooks/useWebSocket';
 import { HttpError } from '../api/client';
 import { isDmChannel, getChannelOrigin, getApiForOrigin, useSpaceStore } from './spaceStore';
@@ -110,9 +110,23 @@ function unconfirmedSends(previous: readonly MessageWithUser[] | undefined, page
  * nothing about it, so the held copy's state stands.
  */
 function withHeldPin(incoming: MessageWithUser, held: MessageWithUser): MessageWithUser {
-  return incoming.pinnedAt === undefined && held.pinnedAt !== undefined
+  let next = incoming.pinnedAt === undefined && held.pinnedAt !== undefined
     ? { ...incoming, pinnedAt: held.pinnedAt }
     : incoming;
+  // A broadcast carries no reader's poll choices: keep the ones held.
+  if (next.poll && next.poll.myOptionIds === undefined && held.poll?.myOptionIds !== undefined) {
+    next = { ...next, poll: { ...next.poll, myOptionIds: held.poll.myOptionIds } };
+  }
+  return next;
+}
+
+/**
+ * A message's poll after an update: the counts from `poll`, and the reader's
+ * own choices from `myOptionIds` when given, else from what was held.
+ */
+function withPoll(message: MessageWithUser, poll: Poll, myOptionIds: string[] | undefined): MessageWithUser {
+  const mine = myOptionIds ?? poll.myOptionIds ?? message.poll?.myOptionIds;
+  return { ...message, poll: mine === undefined ? { ...poll } : { ...poll, myOptionIds: mine } };
 }
 
 function mapHeldMessage(
@@ -295,6 +309,14 @@ interface ChatState {
    */
   returnToPresent: (channelId: string) => Promise<boolean>;
   sendMessage: (channelId: string, content: string, attachmentIds?: string[]) => Promise<void>;
+  /**
+   * Sends a poll to a space channel (docs/systems/polls.md). No optimistic
+   * row: the message arrives over the WebSocket like any other. Throws the
+   * server's refusal for the caller to show.
+   */
+  sendPoll: (channelId: string, poll: CreatePollRequest) => Promise<void>;
+  /** A poll's new counts; `myOptionIds` when the reader's own choices changed. */
+  setMessagePoll: (channelId: string, messageId: string, poll: Poll, myOptionIds?: string[]) => void;
   editMessage: (messageId: string, content: string, channelId: string) => Promise<void>;
   deleteMessage: (messageId: string, channelId: string) => Promise<void>;
   addMessage: (channelId: string, message: MessageWithUser) => void;
@@ -990,6 +1012,25 @@ export const useChatStore = create<ChatState>((set, get) => ({
         channelKey,
         current.map(m => m.id === normalizedMessage.id ? withHeldPin(normalizedMessage, m) : m),
       );
+      return { messages: newMessages, detachedChannels };
+    });
+  },
+
+  sendPoll: async (channelId: string, poll: CreatePollRequest) => {
+    const client = getApiForOrigin(getChannelOrigin(channelId));
+    void get().returnToPresent(channelId);
+    await client.channels.sendMessage(channelId, { content: '', poll });
+  },
+
+  setMessagePoll: (channelId: string, messageId: string, poll: Poll, myOptionIds?: string[]) => {
+    set((state) => {
+      const detachedChannels = mapHeldMessage(state.detachedChannels, messageId, (m) => (m.poll ? withPoll(m, poll, myOptionIds) : m));
+      const current = state.messages.get(channelId);
+      if (!current || !current.some((m) => m.id === messageId)) {
+        return detachedChannels === state.detachedChannels ? state : { detachedChannels };
+      }
+      const newMessages = new Map(state.messages);
+      newMessages.set(channelId, current.map((m) => (m.id === messageId ? withPoll(m, poll, myOptionIds) : m)));
       return { messages: newMessages, detachedChannels };
     });
   },

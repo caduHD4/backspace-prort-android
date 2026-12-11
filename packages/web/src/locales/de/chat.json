@@ -119,7 +119,9 @@
       "document": "Dokument",
       "documentHint": "Jede Datei, genau so gesendet, wie sie ist",
       "compressDefault": "Fotos und Videos komprimieren",
-      "compressDefaultHint": "Kleinere Uploads. Ausschalten, um Originale zu behalten."
+      "compressDefaultHint": "Kleinere Uploads. Ausschalten, um Originale zu behalten.",
+      "poll": "Umfrage",
+      "pollHint": "Stelle eine Frage mit Antworten zur Abstimmung"
     },
     "preparing": {
       "image": "Foto wird komprimiert…",
@@ -449,5 +451,35 @@
         "description": "Originaler MSN-Wink"
       }
     }
+  },
+  "poll": {
+    "label": "Umfrage",
+    "chooseOne": "Wähle eine Antwort",
+    "chooseMany": "Wähle eine oder mehrere Antworten",
+    "optionResult_one": "{{count}} Stimme · {{percent}}",
+    "optionResult_other": "{{count}} Stimmen · {{percent}}",
+    "voters_one": "{{count}} Person hat abgestimmt",
+    "voters_other": "{{count}} Personen haben abgestimmt",
+    "endsIn": "Endet {{when}}",
+    "ended": "Umfrage beendet",
+    "endedEarly": "Vorzeitig beendet",
+    "removeVote": "Stimme zurückziehen",
+    "end": "Umfrage beenden",
+    "create": {
+      "title": "Umfrage erstellen",
+      "question": "Frage",
+      "questionPlaceholder": "Was möchtest du fragen?",
+      "options": "Antworten",
+      "optionPlaceholder": "Antwort {{number}}",
+      "removeOption": "Antwort {{number}} entfernen",
+      "addOption": "Antwort hinzufügen",
+      "duplicate": "Zwei Antworten sind gleich.",
+      "allowMultiple": "Mehrere Antworten erlauben",
+      "allowMultipleHint": "Man kann mehr als eine Antwort wählen",
+      "duration": "Offen für",
+      "send": "Umfrage senden"
+    },
+    "votersNone": "Noch keine Stimmen",
+    "optionResultNone": "Keine Stimmen"
   }
 }

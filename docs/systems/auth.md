@@ -487,6 +487,8 @@ Document (`ACCOUNT_EXPORT_FORMAT` = `backspace-account-export`, `ACCOUNT_EXPORT_
 | `blocks` | Blocked identities (home user id + home instance) |
 | `bookmarks` | Saved messages, as stored (bookmarks.md) |
 | `personalStickers` | Name and asset URL |
+| `polls` | Polls the account created: question, options, multiple choice, end times (polls.md) |
+| `pollVotes` | The account's poll choices: poll, message, question, option text |
 | `messages` | Every space-channel message the account wrote (`type = 'user'`), with channel and space id and name, reply target, edit time, attachments (name, type, size, URL) |
 | `directMessages` | Every DM the account wrote, with the conversation id, group name and the other participants (id, username, display name) |
 | `reactions` | Reactions the account left, `kind` `channel` or `dm` |

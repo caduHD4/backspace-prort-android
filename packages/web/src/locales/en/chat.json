@@ -119,7 +119,9 @@
       "document": "Document",
       "documentHint": "Any file, sent exactly as it is",
       "compressDefault": "Compress photos and videos",
-      "compressDefaultHint": "Smaller uploads. Turn off to keep originals."
+      "compressDefaultHint": "Smaller uploads. Turn off to keep originals.",
+      "poll": "Poll",
+      "pollHint": "Ask a question with options to vote on"
     },
     "preparing": {
       "image": "Compressing photo…",
@@ -449,5 +451,35 @@
         "description": "Original MSN wink"
       }
     }
+  },
+  "poll": {
+    "label": "Poll",
+    "chooseOne": "Choose one",
+    "chooseMany": "Choose one or more",
+    "optionResult_one": "{{count}} vote · {{percent}}",
+    "optionResult_other": "{{count}} votes · {{percent}}",
+    "voters_one": "{{count}} person voted",
+    "voters_other": "{{count}} people voted",
+    "endsIn": "Ends {{when}}",
+    "ended": "Poll ended",
+    "endedEarly": "Ended early",
+    "removeVote": "Remove vote",
+    "end": "End poll",
+    "create": {
+      "title": "Create a poll",
+      "question": "Question",
+      "questionPlaceholder": "What do you want to ask?",
+      "options": "Options",
+      "optionPlaceholder": "Option {{number}}",
+      "removeOption": "Remove option {{number}}",
+      "addOption": "Add option",
+      "duplicate": "Two options say the same thing.",
+      "allowMultiple": "Allow several answers",
+      "allowMultipleHint": "People can choose more than one option",
+      "duration": "Open for",
+      "send": "Send poll"
+    },
+    "votersNone": "No votes yet",
+    "optionResultNone": "No votes"
   }
 }

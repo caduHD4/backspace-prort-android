@@ -110,6 +110,7 @@ All four also need the actor to outrank the target (permissions.md, "Role hierar
 | `reaction_removed` | messageId, userId, emoji | channel (VIEW_CHANNEL) |
 | `embeds_resolved` | messageId, channelId, embeds[] | channel (VIEW_CHANNEL) |
 | `channel_poke` | message: MessageWithUser (`type: 'system'`) | channel (VIEW_CHANNEL); see "Channel pokes" |
+| `poll_update` | channelId, messageId, poll, voterId?, voterOptionIds? | channel (VIEW_CHANNEL); after a vote change (with the voter's row id and their new choices) or an early end (without). `poll` has no `myOptionIds`. See polls.md |
 | `channel_pins_update` | channelId, messageId, pinned, pinnedBy, pinnedAt, message?, systemMessage? | channel (VIEW_CHANNEL); sent after a pin or unpin changed something, from the REST route only. A pin carries the hydrated `message` and the stored notice row as `systemMessage`; an unpin carries neither. See pins.md |
 
 In a space channel every event above is emitted with

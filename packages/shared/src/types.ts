@@ -666,6 +666,62 @@ export interface Message {
    * unchanged (docs/systems/pins.md).
    */
   pinnedAt?: number | null;
+  /**
+   * Space channel messages only: the poll the message carries
+   * (docs/systems/polls.md), or null. Absent from instances before polls.
+   */
+  poll?: Poll | null;
+}
+
+// ─── Polls ──────────────────────────────────────────────────────────────────
+
+/** Fewest and most options a poll may have. */
+export const POLL_MIN_OPTIONS = 2;
+export const POLL_MAX_OPTIONS = 10;
+export const POLL_MAX_QUESTION_LENGTH = 300;
+export const POLL_MAX_OPTION_LENGTH = 100;
+/** How long a poll may stay open, in hours; the composer offers exactly these. */
+export const POLL_DURATIONS_HOURS = [1, 4, 8, 24, 72, 168] as const;
+export type PollDurationHours = typeof POLL_DURATIONS_HOURS[number];
+
+export interface PollOption {
+  id: string;
+  text: string;
+  /** How many people chose this option. */
+  votes: number;
+}
+
+/** A poll as a message carries it (docs/systems/polls.md). */
+export interface Poll {
+  id: string;
+  question: string;
+  options: PollOption[];
+  allowMultiple: boolean;
+  /** When voting ends on its own (ms). */
+  expiresAt: number;
+  /** When the author or a moderator ended it early (ms), or null. */
+  closedAt: number | null;
+  /** People who voted at all; with several choices each, not the sum of `votes`. */
+  voterCount: number;
+  /**
+   * The options the reader chose. Present on reads made for one reader
+   * (history, search, pins, the vote's own response); absent from broadcasts,
+   * which go to many readers: a client keeps what it had.
+   */
+  myOptionIds?: string[];
+}
+
+/** The `poll` field of a create-message body. */
+export interface CreatePollRequest {
+  question: string;
+  options: string[];
+  allowMultiple?: boolean;
+  durationHours: PollDurationHours;
+}
+
+/** A poll is over once it was ended early or its time ran out. */
+export function isPollClosed(poll: Pick<Poll, 'closedAt' | 'expiresAt'>, now: number = Date.now()): boolean {
+  return poll.closedAt !== null || poll.expiresAt <= now;
 }
 
 /** Most messages one space channel may have pinned at once. */
@@ -940,6 +996,13 @@ export type ServerEvent =
   | { type: 'dm_nudge'; dmChannelId: string; userId: string; username: string; avatar?: string | null; displayName?: string | null; effect?: NudgeEffect }
   | { type: 'channel_poke'; message: MessageWithUser }
   | { type: 'ready'; user: User; spaces: SpaceWithChannelsAndMembers[]; dmChannels: DmChannel[]; folders?: SpaceFolder[]; spaceLayout?: SpaceLayoutItem[] | null; layoutUpdatedAt?: number; voiceStates?: Record<string, string[]>; voiceChannelElapsedSeconds?: Record<string, number>; voiceUserStates?: Record<string, { isMuted: boolean; isDeafened: boolean; isCameraOn: boolean; isScreenSharing: boolean }>; supportsPoke?: boolean; unreadCounts?: Record<string, number>; readStates?: ReadState[]; activeCalls?: ActiveCallInfo[]; spaceVoiceStates?: Record<string, { spaceMuted: boolean; spaceDeafened: boolean }>; userActivities?: Record<string, Activity[]>; userActivityIdentities?: Record<string, PresenceIdentity>; rejectedPeerOrigins?: string[]; awaitingApprovalPeerOrigins?: string[]; activePeerOrigins?: string[]; pendingApprovalCount?: number }
+  /**
+   * A poll's counts changed, or it ended (docs/systems/polls.md). `poll` has
+   * no `myOptionIds`; `voterId` and `voterOptionIds` name whose choice changed
+   * (the voter's id on the instance hosting the space), so that person's
+   * clients update their own marks. Absent when the poll was closed.
+   */
+  | { type: 'poll_update'; channelId: string; messageId: string; poll: Poll; voterId?: string; voterOptionIds?: string[] }
   | { type: 'channel_pins_update'; channelId: string; messageId: string; pinned: boolean; pinnedBy: string | null; pinnedAt: number | null; message?: MessageWithUser; systemMessage?: MessageWithUser }
   | { type: 'channel_unread_count'; counts: Record<string, number> }
   | { type: 'message_created'; message: MessageWithUser }
@@ -1204,6 +1267,8 @@ export interface CreateMessageRequest {
   /** Ids from `attachments` to mark as spoilers; images and videos only. */
   spoilerAttachments?: string[];
   replyToId?: string;
+  /** A poll for the message to carry; space channels only, no attachments. */
+  poll?: CreatePollRequest;
 }
 
 export interface UpdateMessageRequest {

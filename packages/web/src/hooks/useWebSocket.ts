@@ -728,6 +728,15 @@ function handleEvent(origin: string, event: ServerEvent, readyAlreadyDelivered =
       usePinsStore.getState().onMessageUpdated(event.message);
       break;
 
+    case 'poll_update': {
+      // Counts for everyone; the voter's own clients also take their choices
+      // (the voter id is the row the space's instance knows them by).
+      const myId = isHome ? useAuthStore.getState().user?.id : getMyUserIdForOrigin(origin);
+      const mine = event.voterId !== undefined && event.voterId === myId ? event.voterOptionIds : undefined;
+      useChatStore.getState().setMessagePoll(event.channelId, event.messageId, event.poll, mine);
+      break;
+    }
+
     case 'message_deleted':
       removeMessage(event.messageId, event.channelId);
       usePinsStore.getState().onMessageDeleted(event.channelId, event.messageId);

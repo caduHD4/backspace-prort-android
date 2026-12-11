@@ -103,6 +103,26 @@ describe('GET /api/users/@me/export', () => {
     expect(res.body).not.toContain('mensagem da bia');
   });
 
+  it('includes the polls the account created and the choices it made', async () => {
+    testDb.insert(schema.polls).values([
+      { id: 'p1', messageId: 'm1', question: 'oi?', allowMultiple: false, expiresAt: NOW + 10, createdAt: NOW },
+      { id: 'p2', messageId: 'm2', question: 'da bia?', allowMultiple: true, expiresAt: NOW + 10, createdAt: NOW },
+    ]).run();
+    testDb.insert(schema.pollOptions).values([
+      { id: 'o1', pollId: 'p1', position: 0, text: 'sim' },
+      { id: 'o2', pollId: 'p1', position: 1, text: 'não' },
+      { id: 'o3', pollId: 'p2', position: 0, text: 'a' },
+      { id: 'o4', pollId: 'p2', position: 1, text: 'b' },
+    ]).run();
+    testDb.insert(schema.pollVotes).values([
+      { id: 'v1', pollId: 'p2', optionId: 'o4', userId: 'ana', createdAt: NOW },
+      { id: 'v2', pollId: 'p2', optionId: 'o3', userId: 'bia', createdAt: NOW },
+    ]).run();
+    const doc = JSON.parse((await app.inject({ method: 'GET', url: '/api/users/@me/export' })).body);
+    expect(doc.polls).toEqual([expect.objectContaining({ id: 'p1', messageId: 'm1', channelId: 'c1', question: 'oi?', options: ['sim', 'não'] })]);
+    expect(doc.pollVotes).toEqual([{ pollId: 'p2', messageId: 'm2', question: 'da bia?', option: 'b', createdAt: NOW }]);
+  });
+
   it('writes every message when the history spans several pages', async () => {
     const { EXPORT_PAGE_SIZE } = await import('../utils/accountExport.js');
     const total = EXPORT_PAGE_SIZE * 2 + 7;

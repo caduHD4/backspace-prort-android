@@ -263,7 +263,7 @@ export function buildMessageMenuItems(params: MessageMenuParams): ContextMenuIte
   items.push({ key: 'unread-sep', type: 'separator' });
 
   // ── Edit Message (author only; a sticker's content is a token, not text) ──
-  if (isAuthor && !isStickerMessage(message.content)) {
+  if (isAuthor && !isStickerMessage(message.content) && !message.poll) {
     items.push({
       key: 'edit',
       type: 'action',

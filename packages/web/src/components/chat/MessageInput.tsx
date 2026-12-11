@@ -19,6 +19,7 @@ import { InputPopover, type InputPopoverTab } from './InputPopover';
 import { StagedTransferTiles } from './StagedTransferTiles';
 import { PreparingFileTiles, type PreparingFile } from './PreparingFileTiles';
 import { AttachMenu } from './AttachMenu';
+import { CreatePollDialog } from './CreatePollDialog';
 import { useMediaUploadPreferences } from '../../stores/mediaUploadPreferences';
 import { compressionKind, prepareForUpload, shouldTryCompression } from '../../utils/mediaCompression';
 import { VoiceRecorderBar } from './VoiceRecorderBar';
@@ -112,6 +113,7 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
   const [preparing, setPreparing] = useState<PreparingFile[]>([]);
   const preparingControls = useRef<Map<string, { controller: AbortController; action: 'original' | 'cancel' | null }>>(new Map());
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const [pollDialogOpen, setPollDialogOpen] = useState(false);
   const documentInputRef = useRef<HTMLInputElement>(null);
 
   const sendMessage = useChatStore((s) => s.sendMessage);
@@ -137,6 +139,8 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
   const isDm = useIsDmChannel(channelId);
   const canSendMessages = isDm === true || hasPermissionBit(channelPerms, PermissionBits.SEND_MESSAGES);
   const canAttachFiles = isDm === true || hasPermissionBit(channelPerms, PermissionBits.ATTACH_FILES);
+  // Polls are space channel messages only (docs/systems/polls.md).
+  const canCreatePoll = isDm === false && canSendMessages;
   const slowmode = useSlowmode(channelId);
   // The viewer's timeout in this channel's space: while it lasts the server
   // takes SEND_MESSAGES away, and the composer says why and until when.
@@ -1028,7 +1032,7 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
         ) : (
         <div className="flex items-center gap-1 desktop:gap-0 pl-2 desktop:pl-[10px] pr-2 desktop:pr-1">
           {/* File attach button: opens the Photo or video / Document menu */}
-          {canAttachFiles && (
+          {(canAttachFiles || canCreatePoll) && (
             <Tooltip content={t('chat:composer.attachFile')} position="top"><button data-icon-motion="attach"
               onClick={() => setAttachMenuOpen((open) => !open)}
               className="w-10 h-10 desktop:w-[34px] desktop:h-[34px] flex items-center justify-center rounded-[6px] text-txt-tertiary hover:text-txt-secondary transition-colors flex-shrink-0"
@@ -1042,14 +1046,19 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
               </svg>
             </button></Tooltip>
           )}
-          {attachMenuOpen && canAttachFiles && (
+          {attachMenuOpen && (canAttachFiles || canCreatePoll) && (
             <AttachMenu
+              canAttachFiles={canAttachFiles}
+              onCreatePoll={canCreatePoll ? () => setPollDialogOpen(true) : undefined}
               compressMedia={compressMedia}
               onCompressMediaChange={setCompressMedia}
               onPickMedia={() => fileInputRef.current?.click()}
               onPickDocument={() => documentInputRef.current?.click()}
               onClose={() => setAttachMenuOpen(false)}
             />
+          )}
+          {pollDialogOpen && (
+            <CreatePollDialog channelId={channelId} onClose={() => setPollDialogOpen(false)} />
           )}
           <input
             ref={fileInputRef}

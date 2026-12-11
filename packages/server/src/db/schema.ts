@@ -397,6 +397,39 @@ export const userBlocks = sqliteTable('user_blocks', {
  * behind a JWT's `jti`. A token whose session is revoked, missing or past
  * `expires_at` is refused. Local to this instance; never relayed.
  */
+// A poll carried by a space channel message (docs/systems/polls.md).
+export const polls = sqliteTable('polls', {
+  id: text('id').primaryKey(),
+  messageId: text('message_id').notNull().references(() => messages.id, { onDelete: 'cascade' }),
+  question: text('question').notNull(),
+  allowMultiple: integer('allow_multiple', { mode: 'boolean' }).notNull().default(false),
+  expiresAt: integer('expires_at').notNull(),
+  closedAt: integer('closed_at'),
+  createdAt: integer('created_at').notNull(),
+}, (table) => ({
+  messageIdx: uniqueIndex('idx_polls_message').on(table.messageId),
+}));
+
+export const pollOptions = sqliteTable('poll_options', {
+  id: text('id').primaryKey(),
+  pollId: text('poll_id').notNull().references(() => polls.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  text: text('text').notNull(),
+}, (table) => ({
+  pollIdx: index('idx_poll_options_poll').on(table.pollId, table.position),
+}));
+
+export const pollVotes = sqliteTable('poll_votes', {
+  id: text('id').primaryKey(),
+  pollId: text('poll_id').notNull().references(() => polls.id, { onDelete: 'cascade' }),
+  optionId: text('option_id').notNull().references(() => pollOptions.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: integer('created_at').notNull(),
+}, (table) => ({
+  optionUserIdx: uniqueIndex('idx_poll_votes_option_user').on(table.optionId, table.userId),
+  pollUserIdx: index('idx_poll_votes_poll_user').on(table.pollId, table.userId),
+}));
+
 export const userSessions = sqliteTable('user_sessions', {
   id: text('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

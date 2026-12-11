@@ -10,6 +10,7 @@ import type { VoiceRoom, DmRoomMeta, SpaceRoomMeta, FederatedCallEntry } from '.
 import { isMember, getChannelSpaceId, isDmMember, isDeadOneOnOne, hasPermission, computePermissions, PermissionBits } from '../utils/permissions.js';
 import { broadcastDmMessage, getDmMessageWithUser, reopenForClosedMembers } from '../routes/dm.js';
 import { fetchPinnedAtForMessages } from '../utils/pins.js';
+import { fetchPollsForMessages } from '../utils/polls.js';
 import { fetchReplyToMessages, isReplyTargetInChannel, storedMassMentionFields } from '../routes/messages.js';
 import { MAX_MESSAGE_LENGTH, isChosenUserStatus, type MessageWithUser, type Attachment, type DmMessageWithUser, type Embed, type ServerEvent, type DmCallUndeliverableFailure, type DmCallUndeliverableReason } from '@backspace/shared';
 import type { CallRelayResult, CallFanoutFailure } from '../utils/federationOutbox.js';
@@ -148,6 +149,8 @@ function getMessageWithUser(messageId: string): MessageWithUser | null {
     createdAt: message.createdAt,
     ...storedMassMentionFields(message),
     pinnedAt: fetchPinnedAtForMessages([messageId]).get(messageId) ?? null,
+    // Broadcast to the channel: no reader's own choices (polls.md).
+    poll: fetchPollsForMessages([messageId]).get(messageId) ?? null,
     user: sanitizeUser(user),
     attachments,
     embeds: embedRows.map(e => embedRowToEmbed(e)),
@@ -390,6 +393,10 @@ function handleMessageEdit(event: Record<string, unknown>, userId: string): void
   }
   if (message.userId !== userId) {
     connectionManager.sendToUser(userId, { type: 'error', message: 'You can only edit your own messages' });
+    return;
+  }
+  if (fetchPollsForMessages([messageId]).has(messageId)) {
+    connectionManager.sendToUser(userId, { type: 'error', message: errorText('poll_not_editable'), code: 'poll_not_editable' });
     return;
   }
 

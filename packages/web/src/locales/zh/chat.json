@@ -116,7 +116,9 @@
       "document": "文档",
       "documentHint": "任何文件，按原样发送",
       "compressDefault": "压缩照片和视频",
-      "compressDefaultHint": "上传更小。关闭后保留原件。"
+      "compressDefaultHint": "上传更小。关闭后保留原件。",
+      "poll": "投票",
+      "pollHint": "提出一个问题并给出选项供大家投票"
     },
     "preparing": {
       "image": "正在压缩照片…",
@@ -441,5 +443,33 @@
         "description": "MSN 原版传情动漫"
       }
     }
+  },
+  "poll": {
+    "label": "投票",
+    "chooseOne": "选择一项",
+    "chooseMany": "选择一项或多项",
+    "optionResult_other": "{{count}} 票 · {{percent}}",
+    "voters_other": "{{count}} 人已投票",
+    "endsIn": "{{when}}结束",
+    "ended": "投票已结束",
+    "endedEarly": "已提前结束",
+    "removeVote": "撤回投票",
+    "end": "结束投票",
+    "create": {
+      "title": "创建投票",
+      "question": "问题",
+      "questionPlaceholder": "你想问什么？",
+      "options": "选项",
+      "optionPlaceholder": "选项 {{number}}",
+      "removeOption": "删除选项 {{number}}",
+      "addOption": "添加选项",
+      "duplicate": "有两个选项相同。",
+      "allowMultiple": "允许多选",
+      "allowMultipleHint": "每人可以选择多个选项",
+      "duration": "持续时间",
+      "send": "发送投票"
+    },
+    "votersNone": "还没有人投票",
+    "optionResultNone": "无人投票"
   }
 }
