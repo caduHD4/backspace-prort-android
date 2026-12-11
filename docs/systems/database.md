@@ -42,8 +42,8 @@ IDs: Snowflake text, permissions: bigint decimal strings
 | detachedHomeUserId | text | | The account's id on its former home, moved from `home_user_id` with `detachedHomeInstance`. Same readers. |
 | email | text | | Optional recovery address, trimmed and lowercased. Unique index `idx_users_email` (NULLs distinct). Owner-only: never in the public projection or any federation payload. Nulled by `tombstoneUser`. `auth.md` §5a |
 | emailVerifiedAt | integer | | When the current `email` was confirmed; null while unconfirmed. Reset whenever the address changes |
-| dmPolicy | text NOT NULL | `'everyone'` | Who may open a 1-on-1 DM with the account: `everyone` / `friends_and_space_members` / `friends` (`DM_POLICIES` in `@backspace/shared`). Owner-only (self projection), never relayed; enforced by `dmRefusal` (`utils/userBlocks.ts`). Migration `0050_user_blocks`. social.md "Blocking & privacy" |
-| friendRequestPolicy | text NOT NULL | `'everyone'` | Who may send the account a friend request: `everyone` / `mutual_spaces` / `nobody`. Owner-only, never relayed; enforced by `friendRequestRefusal`. Migration `0050_user_blocks` |
+| dmPolicy | text NOT NULL | `'everyone'` | Who may open a 1-on-1 DM with the account: `everyone` / `friends_and_space_members` / `friends` (`DM_POLICIES` in `@backspace/shared`). Owner-only (self projection), never relayed; enforced by `dmRefusal` (`utils/userBlocks.ts`). Migration `0053_user_blocks`. social.md "Blocking & privacy" |
+| friendRequestPolicy | text NOT NULL | `'everyone'` | Who may send the account a friend request: `everyone` / `mutual_spaces` / `nobody`. Owner-only, never relayed; enforced by `friendRequestRefusal`. Migration `0053_user_blocks` |
 | lastActiveDay | text | | UTC day (`YYYY-MM-DD`) of the last authenticated WebSocket activity; written at most once per day. Used by telemetry to count active accounts. |
 | lastClient | text | | `'web'`, `'desktop'` or `'mobile'`, taken from the client's WebSocket auth message. |
 | createdAt | integer NOT NULL | | Epoch ms |
@@ -370,7 +370,7 @@ PK: (userId, friendId)
 | createdAt | integer NOT NULL | | |
 
 ### user_blocks
-A person a local account blocked (social.md, "Blocking & privacy"). Migration `0050_user_blocks`.
+A person a local account blocked (social.md, "Blocking & privacy"). Migration `0053_user_blocks`.
 | Column | Type | Notes |
 |--------|------|-------|
 | id | text PK | Snowflake |
