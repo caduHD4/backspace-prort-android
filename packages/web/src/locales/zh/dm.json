@@ -38,6 +38,10 @@
   "deletedNotice": {
     "accountDeleted": "该用户的账号已被注销"
   },
+  "blockedNotice": {
+    "text": "你已屏蔽该用户。解除屏蔽后才能发送消息。",
+    "unblock": "解除屏蔽"
+  },
   "memberRow": {
     "viewProfile": "查看个人资料",
     "transferOwnership": "转让群主",

@@ -20,6 +20,7 @@ import type { RelayDelivery } from './dispatch.js';
 import { buildDmMessagePayload, dmChannelMembers, isRelayTarget, isUrlFromPeer, mayRelayInto, memberWithIdentity, nonMemberRefusal, resolveLocalDmMessage, resolveRelayedReplyTarget } from '../dmChannels.js';
 import { attributionRefusal, extractDomain, relayActorOfUser, resolveOrCreateReplicatedUser, resolveRelayActor, sameRelayActor } from '../identity.js';
 import { hydrateReplicatedUserProfile } from '../profile.js';
+import { dmRefusal, findOneOnOneId } from '../../../utils/userBlocks.js';
 
 export async function processCreateEvent(
   event: FederationRelayEvent,
@@ -161,6 +162,14 @@ export async function processCreateEvent(
     if (!mayRelayInto(pair, authorUser.id, sourceInstance)) {
       console.warn(`[federation] Refused 1-on-1 create: the author is not one of the pair, or ${extractDomain(sourceInstance)} is not a peer of the conversation`);
       rejected.push({ messageId: event.messageId, reason: 'invalid_target' });
+      return;
+    }
+    // The recipient's block of the author, or their DM policy (social.md,
+    // "Blocking & privacy"), before any copy of the conversation is made.
+    const recipient = pair[0]!.id === authorUser.id ? pair[1]! : pair[0]!;
+    if (dmRefusal(db, authorUser, recipient, findOneOnOneId(db, pair[0]!, pair[1]!)) !== null) {
+      console.log('[federation] Refused 1-on-1 create %s: the recipient does not accept messages from the author', event.messageId);
+      rejected.push({ messageId: event.messageId, reason: 'dm_not_allowed' });
       return;
     }
     // Both members open: the message that creates a copy here is delivered

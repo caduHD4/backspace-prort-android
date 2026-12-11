@@ -39,6 +39,10 @@
   "deletedNotice": {
     "accountDeleted": "This user’s account was deleted"
   },
+  "blockedNotice": {
+    "text": "You blocked this user. Unblock them to send a message.",
+    "unblock": "Unblock"
+  },
   "memberRow": {
     "viewProfile": "View Profile",
     "transferOwnership": "Transfer Ownership",

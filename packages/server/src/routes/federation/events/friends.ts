@@ -9,6 +9,7 @@ import { and, eq, or } from 'drizzle-orm';
 import type { FederationRelayEvent } from '@backspace/shared';
 import { extractDomain, isOwnDomain, resolveOrCreateReplicatedUser, resolveRelayActor, attributionRefusal, type RelayActor } from '../identity.js';
 import { hydrateReplicatedUserProfile } from '../profile.js';
+import { friendRequestRefusal } from '../../../utils/userBlocks.js';
 
 /**
  * Whether a friendship side names a user homed on this instance. Compared by
@@ -81,6 +82,17 @@ export async function processFriendRequestCreateEvent(
   const toUser = recipient.kind === 'found' ? recipient.user : undefined;
   if (!toUser) {
     rejected.push({ messageId: event.messageId, reason: 'recipient_not_found' });
+    return;
+  }
+
+  // The recipient's block of the sender, or their friend-request policy
+  // (social.md, "Blocking & privacy"). Refused before the pair's clock moves,
+  // so the refusal changes nothing here; the sender's home rolls its pending
+  // row back and tells the sender `friend_request_not_allowed`.
+  const recipientRefusal = friendRequestRefusal(db, fromUser, toUser);
+  if (recipientRefusal) {
+    console.log('[federation] Refused friend_request_create %s: the recipient does not accept it', event.messageId);
+    rejected.push({ messageId: event.messageId, reason: 'friend_request_not_allowed' });
     return;
   }
 

@@ -556,6 +556,36 @@
         "label": "Hide browser players",
         "description": "Tabs playing in Chrome, Firefox, Edge and other browsers (a YouTube video, a web player) are not shown as listening or watching."
       }
+    },
+    "messages": {
+      "sectionTitle": "Direct Messages",
+      "label": "Who can message you",
+      "description": "Applies until you reply: a conversation you have written in stays open.",
+      "options": {
+        "everyone": "Everyone",
+        "friends_and_space_members": "Friends and people in your spaces",
+        "friends": "Friends only"
+      }
+    },
+    "friendRequests": {
+      "sectionTitle": "Friend Requests",
+      "label": "Who can send you friend requests",
+      "description": "Only spaces on your home instance count as shared.",
+      "options": {
+        "everyone": "Everyone",
+        "mutual_spaces": "People in your spaces",
+        "nobody": "Nobody"
+      }
+    },
+    "blocked": {
+      "sectionTitle": "Blocked Users",
+      "description": "Blocked users can't message you or send you friend requests, and their messages in spaces are collapsed.",
+      "empty": "You haven't blocked anyone.",
+      "unblock": "Unblock",
+      "unblockName": "Unblock {{name}}",
+      "unknownUser": "Unknown user",
+      "loadFailed": "Couldn't load your blocked users.",
+      "retry": "Retry"
     }
   },
   "connections": {

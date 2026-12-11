@@ -92,15 +92,21 @@ export function rollbackFriendRequestCreate(messageId: string, receiverReason: s
   db.delete(schema.friendRequests).where(eq(schema.friendRequests.id, row.id)).run();
 
   // Reason mapping: receiver-side reason → client-facing reason.
-  //   'recipient_not_found' → 'user_not_found' (the looked-up identity vanished)
-  //   anything else         → 'peer_rejected' (catch-all)
-  const reason: 'user_not_found' | 'peer_rejected' =
-    receiverReason === 'recipient_not_found' ? 'user_not_found' : 'peer_rejected';
+  //   'recipient_not_found'        → 'user_not_found' (the looked-up identity vanished)
+  //   'friend_request_not_allowed' → the same neutral code (the recipient's block
+  //                                  or policy; social.md, "Blocking & privacy")
+  //   anything else                → 'peer_rejected' (catch-all)
+  const reason: 'user_not_found' | 'peer_rejected' | 'friend_request_not_allowed' =
+    receiverReason === 'recipient_not_found'
+      ? 'user_not_found'
+      : receiverReason === 'friend_request_not_allowed' ? 'friend_request_not_allowed' : 'peer_rejected';
 
   const message =
     reason === 'user_not_found'
       ? `User ${targetHandle} no longer exists on the remote instance.`
-      : `Friend request to ${targetHandle} was rejected by the remote instance.`;
+      : reason === 'friend_request_not_allowed'
+        ? `${targetHandle} is not accepting friend requests from you.`
+        : `Friend request to ${targetHandle} was rejected by the remote instance.`;
 
   connectionManager.sendToUser(row.fromId, {
     type: 'friend_request_relay_failed',

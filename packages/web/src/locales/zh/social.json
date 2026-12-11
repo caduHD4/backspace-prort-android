@@ -88,6 +88,15 @@
     "addFriend": "添加好友",
     "playingNow": "正在玩"
   },
+  "block": {
+    "block": "屏蔽",
+    "unblock": "解除屏蔽",
+    "confirmTitle": "屏蔽 {{name}}？",
+    "confirmBody": "对方将无法给你发私信或好友请求，你们的好友关系也会解除。对方在空间中的消息将被折叠。对方不会收到通知。",
+    "confirm": "屏蔽",
+    "blocked": "已屏蔽 {{name}}。",
+    "unblocked": "已解除对 {{name}} 的屏蔽。"
+  },
   "activity": {
     "watchStream": "加入并观看 {{name}} 的直播",
     "openSpace": "打开服务器",

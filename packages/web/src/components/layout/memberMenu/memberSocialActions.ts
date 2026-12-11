@@ -4,7 +4,8 @@ import type { MouseEvent } from 'react';
 import { useContextMenuStore } from '../../../stores/contextMenuStore';
 import i18n from '../../../i18n';
 import { openDirectMessage } from '../../../utils/openDirectMessage';
-import { selfIdentityOf } from '../../../utils/identity';
+import { homeIdentityOf, isMine, selfIdentityOf } from '../../../utils/identity';
+import { isBlockedRow, useBlockStore } from '../../../stores/blockStore';
 import type { User } from '@backspace/shared';
 import type { TFunction } from 'i18next';
 import { useAuthStore } from '../../../stores/authStore';
@@ -84,17 +85,44 @@ export function friendshipMenuItems(user: Pick<User, 'id' | 'username' | 'homeIn
       action('decline-friend', t('common:actions.decline'), () => social.updateFriendRequest(friendship.request.id, friendship.request._instanceOrigin, 'declined', friendship.request.user ?? undefined)),
     ];
     case 'none': {
+      // A person the viewer blocked is unblocked first (the server refuses with `user_blocked`).
+      if (isBlockedRow(useBlockStore.getState().keys, user, origin)) return [];
       // The home identity is authoritative; a replica's username may only be a label.
       return [action('add-friend', t('social:profile.addFriend'), () => social.sendFriendRequest(friendRequestTarget(user, origin)))];
     }
   }
 }
 
-export function userSocialMenuItems(user: Pick<User, 'id' | 'username' | 'homeInstance' | 'homeUserId' | 'isDeleted'>, origin: string): ContextMenuItem[] {
-  return [...friendshipMenuItems(user, origin), ...attentionMuteMenuItems(user, origin)];
+/** The fields a social menu reads from a person's row. */
+export type SocialMenuUser = Pick<User, 'id' | 'username' | 'homeInstance' | 'homeUserId' | 'isDeleted'> & { displayName?: string | null };
+
+/**
+ * "Block" (through the confirmation dialog, `BlockUserDialog`) or "Unblock"
+ * for a person who is not the viewer (social.md, "Blocking & privacy").
+ * Nothing for a deleted account or a row that names no identity.
+ */
+export function blockMenuItems(user: SocialMenuUser, origin: string, t: TFunction<readonly ['spaces', 'social', 'common']> = i18n.getFixedT(null, ['spaces', 'social', 'common'])): ContextMenuAction[] {
+  const auth = useAuthStore.getState();
+  if (!auth.user || user.isDeleted || homeIdentityOf(user, origin) === null) return [];
+  if (isMine(user, origin, selfIdentityOf(auth.user, auth.myRowIds))) return [];
+  const blocks = useBlockStore.getState();
+  if (isBlockedRow(blocks.keys, user, origin)) {
+    return [{
+      type: 'action', key: 'unblock', label: t('social:block.unblock'),
+      onClick: () => { void runMemberAction(() => useBlockStore.getState().unblock(user, origin)); },
+    }];
+  }
+  return [{
+    type: 'action', key: 'block', label: t('social:block.block'), danger: true,
+    onClick: () => useBlockStore.getState().requestBlock(user, origin),
+  }];
 }
 
-export function openUserFriendshipMenu(event: MouseEvent, user: Pick<User, 'id' | 'username' | 'homeInstance' | 'homeUserId' | 'isDeleted'>, origin: string): void {
+export function userSocialMenuItems(user: SocialMenuUser, origin: string): ContextMenuItem[] {
+  return [...friendshipMenuItems(user, origin), ...attentionMuteMenuItems(user, origin), ...blockMenuItems(user, origin)];
+}
+
+export function openUserFriendshipMenu(event: MouseEvent, user: SocialMenuUser, origin: string): void {
   const items = userSocialMenuItems(user, origin);
   if (!items.length) return;
   event.preventDefault(); event.stopPropagation();

@@ -15,6 +15,7 @@ import { useExploreStore } from './exploreStore';
 import { useDirectoryStore } from './directoryStore';
 import { useNotificationSettingsStore } from './notificationSettingsStore';
 import { useBookmarkStore } from './bookmarkStore';
+import { useBlockStore } from './blockStore';
 import { useComposerStore } from './composerStore';
 import { deleteAccountOnRemotes } from '../utils/federationOps';
 import { homeHostOf, homeIdentityOf, isMine, ownRowAt, selfIdentityOf, type IdentityFields, type SelfIdentity } from '../utils/identity';
@@ -90,6 +91,7 @@ function resetUserStores() {
   useDirectoryStore.getState().reset();
   useNotificationSettingsStore.getState().reset();
   useBookmarkStore.getState().reset();
+  useBlockStore.getState().reset();
   useSettingsStore.getState().resetUpdateState();
   useComposerStore.getState().reset();
 }

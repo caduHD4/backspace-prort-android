@@ -29,6 +29,11 @@
       "byMany": "{{names}} 做出了反应"
     }
   },
+  "blockedMessage": {
+    "label": "已屏蔽的消息",
+    "show": "显示",
+    "hide": "隐藏"
+  },
   "list": {
     "noHistoryPermission": "您没有权限查看此频道的历史消息",
     "loading": "正在加载消息",

@@ -92,7 +92,12 @@ type CheckInviteResponse =
 GET    /users/@me                                        → { user }
 PATCH  /users/@me             { displayName?, avatar?, banner?, avatarCrop?, bannerCrop?, accentColor?, avatarColor?, avatarFrame?,
                                 bio?, customStatus?, status?, replicatedInstances?, homeUserId?,
-                                profileUpdatedAt?, discoverable?, showActivity? } → { user }
+                                profileUpdatedAt?, discoverable?, showActivity?, dmPolicy?, friendRequestPolicy? } → { user }
+                              dmPolicy: 'everyone' | 'friends_and_space_members' | 'friends';
+                              friendRequestPolicy: 'everyone' | 'mutual_spaces' | 'nobody'. Any other
+                              value is 400 validation_failed (details: field, allowed). Both are returned
+                              in the self view only and enforced on this instance (social.md, "Blocking
+                              & privacy").
                               avatarCrop / bannerCrop: { x, y, width, height } in the pixels of one frame.
                               With avatar / banner naming the caller's own unattached GIF upload, the
                               server crops every frame (sharp), scales the result to fit 256x256
@@ -117,6 +122,22 @@ POST   /users/@me/federation-credential { origin, markProvisioned? } → { origi
 GET    /users/:id                                        → { user }
 GET    /users/:id/mutuals     ?homeUserId=               → { mutualFriends[], mutualSpaces[] }
 ```
+
+### Blocks (`routes/blocks.ts`) — auth required
+
+```
+GET    /users/@me/blocks                                  → UserBlock[] (newest first)
+PUT    /users/@me/blocks/:userId  ?homeUserId=&homeInstance= → 201 UserBlock (new) | 200 UserBlock (already blocked)
+DELETE /users/@me/blocks/:userId  ?homeUserId=&homeInstance= → { success } (idempotent)
+```
+
+`UserBlock` (shared): `{ homeUserId, homeInstance, createdAt, user: User | null }`. `homeInstance` is the blocked person's home as a bare lowercased hostname (this instance's own users carry its origin's hostname); `user` is the sanitized row this instance shows them by (their native row, else a replicated row), or null when it holds none.
+
+**Naming the person.** `:userId` is a row id on this instance (native or replicated), resolved server-side to its federated identity. With `homeUserId` + `homeInstance` in the query (both or neither, else 400 `validation_failed`), that identity is used and `:userId` is not looked up, so a remote id equal to a local row id cannot name the local user; the web client sends this form for any row it holds from another instance, and to unblock a person the list returns with `user: null`.
+
+**PUT** refuses: 404 `user_not_found` (no such row), 400 `block_target_invalid` (a deleted row, or a legacy stub without a `homeUserId`), 400 `cannot_block_self` (the caller's row or identity). On success the block is stored, `user_block_added` goes to the caller's sockets (only when new), and everything between the caller and every local row of the person ends through the social routes' own paths: the friendship (`friend_removed`, `friend_remove` relay), the caller's outgoing requests (cancelled: `friend_request_cancelled`, `friend_request_cancel` relay) and the incoming ones (declined: `friend_request_declined`, `friend_request_update` relay). Rate limited 30/min.
+
+**DELETE** removes the block and sends `user_block_removed` when there was one; 404 `user_not_found` when neither a row nor a query identity names anyone. Rate limited 30/min. Neither route relays anything: a block is private to the instance that holds the account.
 
 **Status:** `status` is the user's chosen status: `online`, `idle` or `dnd`; anything else, including `offline`, is 400 `status_invalid`. It is stored in `users.chosen_status` and published as live presence (local `presence_update` and S2S relay) while the user is connected; see activity-presence.md "DB Persistence". A body with only `status` is a valid update.
 
@@ -268,7 +289,7 @@ Newest first, keyset on the entry id (`before` = the oldest id already shown), `
 ## DMs (`routes/dm.ts`) — auth required
 ```
 GET    /dm                                                          → DmChannel[] (open DMs, same shape as the ready payload, newest activity first)
-POST   /dm                     { userId } | { homeUserId, homeInstance } → DmChannel (200 existing 1-on-1, 201 new)
+POST   /dm                     { userId } | { homeUserId, homeInstance } → DmChannel (200 existing 1-on-1, 201 new) [403 dm_not_allowed: the target blocked the caller or their DM policy refuses them]
 POST   /dm/group               { users: [{ id, homeUserId?, homeInstance? }], fromDmChannelId? } → 201 DmChannel [2-9 users + caller; each a friend, or a member of the 1-on-1 `fromDmChannelId`]
 PATCH  /dm/:id                 { name?, icon? }                     → { id, name, icon, metadataUpdatedAt } [owner; group only]
 DELETE /dm/:id                                                      → { success } [member] (soft-close)
@@ -278,7 +299,7 @@ DELETE /dm/:id/members/:targetUserId  ?homeInstance=                → { succes
 POST   /dm/:id/transfer        { newOwnerId? | (homeUserId+homeInstance) } → { success } [owner; group only; resolved member must be in channel; not self]
 POST   /dm/space-invite        { target: { userId } | { homeUserId, homeInstance }, spaceId, spaceInstanceOrigin, inviteCode } → SpaceInviteResponse { dmChannelId, messageId, message } [target must be a friend; 400 invite_invalid when the snapshot would not make a well-formed invite (dm-system.md, "System messages"); a space of any visibility, `request` included (refused up to 1.9.0 with 403 space_requires_approval)]
 GET    /dm/:id/messages        ?before=|after=&limit=50 (1-100)     → DmMessageWithUser[] [member]
-POST   /dm/:id/messages        { content?, attachments?, spoilerAttachments?, replyToId? } → 201 DmMessageWithUser [member; content or attachments required]
+POST   /dm/:id/messages        { content?, attachments?, spoilerAttachments?, replyToId? } → 201 DmMessageWithUser [member; content or attachments required; in a 1-on-1, 403 user_blocked when the caller blocked the partner, 403 dm_not_allowed when the partner blocked the caller or their DM policy refuses them]
 PATCH  /dm/messages/:id        { content }                          → DmMessageWithUser [member and author; 403 not_dm_member after leaving the group; 403 system_message_immutable for a system message]
 DELETE /dm/messages/:id                                             → { success } [member and author; 403 not_dm_member after leaving the group]
 ```
@@ -321,6 +342,8 @@ Clients that send an identity send `username` alongside: a server that predates 
 | 400 | `username_required` | No identity, and a missing/empty/non-string username |
 | 400 | `validation_failed` | Only one of `homeUserId` / `homeInstance`, or either is empty or not a string (`homeUserId` at most 128 characters) |
 | 400 | `cannot_friend_self` | Looked-up identity matches sender |
+| 403 | `user_blocked` | The sender blocked the target (local and federated targets) |
+| 403 | `friend_request_not_allowed` | A local target blocked the sender, or their `friendRequestPolicy` refuses them. A federated target's home applies its own rules on receipt; its refusal reaches the sender as `friend_request_relay_failed` with this reason |
 | 400 | `invalid_target_domain` | Scheme resolution failed (e.g., non-localhost HTTP target when our scheme is HTTPS) |
 | 403 | `peer_rejected` | Remote instance has rejected federation; admin must intervene |
 | 403 | `not_authoritative_for_sender` | Caller is a federated (replicated) user; should not have reached here |

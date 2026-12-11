@@ -124,6 +124,9 @@ export function tombstoneUser(uid: string, options?: TombstoneOptions): string[]
     tx.delete(schema.memberRoles).where(eq(schema.memberRoles.userId, uid)).run();
     tx.delete(schema.friends).where(or(eq(schema.friends.userId, uid), eq(schema.friends.friendId, uid))).run();
     tx.delete(schema.friendRequests).where(or(eq(schema.friendRequests.fromId, uid), eq(schema.friendRequests.toId, uid))).run();
+    // The account's blocks are its own settings and go with it. Blocks others
+    // hold of this person stay: they name an identity, not this row.
+    tx.delete(schema.userBlocks).where(eq(schema.userBlocks.blockerId, uid)).run();
     // DM membership: keep the row for 1-on-1 DMs (ownerId NULL) so the thread
     // survives as a readable "Deleted User" thread; drop it for group DMs.
     const userDmChannelIds = tx.select({ dmChannelId: schema.dmMembers.dmChannelId })

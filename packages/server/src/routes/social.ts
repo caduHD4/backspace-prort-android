@@ -23,6 +23,7 @@ import type {
 import { sanitizeUser } from '../utils/sanitize.js';
 import { relayHandleOf } from './federation/stubName.js';
 import { sendError } from '../utils/httpErrors.js';
+import { friendRequestRefusal } from '../utils/userBlocks.js';
 
 export function buildProfileSnapshot(user: typeof schema.users.$inferSelect): FederationRelayProfileSnapshot {
   if (user.isDeleted) {
@@ -87,6 +88,13 @@ async function handleLocalFriendRequest(
 
   if (targetUser.id === request.userId) {
     return sendError(reply, 400, 'cannot_friend_self');
+  }
+
+  // A block either way, or the target's friend-request policy
+  // (social.md, "Blocking & privacy").
+  const refusal = friendRequestRefusal(db, sender, targetUser);
+  if (refusal) {
+    return sendError(reply, 403, refusal);
   }
 
   // Check if already friends
@@ -329,6 +337,13 @@ async function handleFederatedFriendRequest(
   }
   const stubHydrated = await hydrateReplicatedUserProfile(stub, lookup.profile, db);
 
+  // A block either way (social.md, "Blocking & privacy"). The target's
+  // own policy is theirs to apply: their home refuses the relayed request.
+  const refusal = friendRequestRefusal(db, sender, stubHydrated);
+  if (refusal) {
+    return sendError(reply, 403, refusal);
+  }
+
   // 5a. Direction-aware idempotency
   const existingRequest = db.select().from(schema.friendRequests).where(and(
     or(
@@ -478,6 +493,271 @@ function handleForIdentity(target: { homeUserId: string; homeInstance: string; u
     return typed.slice(0, atIndex);
   }
   return target.homeUserId;
+}
+
+// ─── Shared friendship mutations ─────────────────────────────────────────────
+//
+// The routes below and blocking (routes/blocks.ts) end friendships and
+// requests through these, so each change sends the same WebSocket events and
+// queues the same federation relay whoever triggers it.
+
+type FriendRequestRow = typeof schema.friendRequests.$inferSelect;
+
+/**
+ * Answer the pending request `friendRequest` as its recipient `answererId`:
+ * accept (friendship row, `friend_request_accepted` to the sender, presence
+ * exchange) or decline (`friend_request_declined`), then relay
+ * `friend_request_update` (and `friend_add` on accept) when either side is
+ * homed on another instance.
+ */
+export function answerFriendRequest(
+  db: ReturnType<typeof getDb>,
+  friendRequest: FriendRequestRow,
+  status: 'accepted' | 'declined',
+  answererId: string,
+): void {
+  if (status === 'accepted') {
+    // Insert friend and update request status atomically
+    const now = Date.now();
+    db.transaction((tx) => {
+      tx.insert(schema.friends).values({
+        userId: friendRequest.fromId,
+        friendId: friendRequest.toId,
+        createdAt: now,
+      }).run();
+
+      tx.update(schema.friendRequests)
+        .set({ status })
+        .where(eq(schema.friendRequests.id, friendRequest.id))
+        .run();
+    });
+
+    // WS broadcast AFTER transaction commits
+    const acceptingUser = db.select().from(schema.users).where(eq(schema.users.id, answererId)).get();
+    if (acceptingUser) {
+      const friend: Friend = {
+        ...sanitizeUser(acceptingUser),
+        addedAt: now,
+      };
+      connectionManager.sendToUser(friendRequest.fromId, {
+        type: 'friend_request_accepted',
+        friend,
+        requestId: friendRequest.id,
+      });
+    }
+    // Each side sees the other's current status and activity now, not at
+    // their next change (#340).
+    exchangeFriendPresence(friendRequest.fromId, friendRequest.toId);
+  } else {
+    // For declined, just update the status (single write, no transaction needed)
+    db.update(schema.friendRequests)
+      .set({ status })
+      .where(eq(schema.friendRequests.id, friendRequest.id))
+      .run();
+
+    // Broadcast to the original sender so their UI updates in real-time
+    connectionManager.sendToUser(friendRequest.fromId, {
+      type: 'friend_request_declined',
+      requestId: friendRequest.id,
+      userId: answererId,
+    });
+  }
+
+  // Federation relay: notify the other user's home instance
+  const domainOrigin = getOurOrigin();
+
+  const fromUser = db.select().from(schema.users).where(eq(schema.users.id, friendRequest.fromId)).get();
+  const toUser = db.select().from(schema.users).where(eq(schema.users.id, friendRequest.toId)).get();
+
+  if (fromUser && toUser) {
+    const fromIdentity = {
+      homeUserId: fromUser.homeUserId || fromUser.id,
+      homeInstance: fromUser.homeInstance || domainOrigin,
+    };
+    const toIdentity = {
+      homeUserId: toUser.homeUserId || toUser.id,
+      homeInstance: toUser.homeInstance || domainOrigin,
+    };
+
+    const targets = getFriendEventTargets(fromIdentity.homeInstance, toIdentity.homeInstance);
+    if (targets.length > 0) {
+      const contextId = buildFriendContextId(fromIdentity.homeUserId, toIdentity.homeUserId);
+      const now2 = Date.now();
+      // The pair's clock (federation.md "Subject clocks") moves to this
+      // answer; its friend_request_update and friend_add share the timestamp.
+      recordLocalFriendPairChange(fromIdentity, toIdentity, now2, db);
+
+      // Relay request status update
+      const updateEntityId = `friend_req:${[fromIdentity.homeUserId, toIdentity.homeUserId].sort().join(':')}:${now2}`;
+      const updatePayload: FederationRelayEvent = {
+        eventType: 'friend_request_update',
+        contextType: 'friend',
+        messageId: updateEntityId,
+        encryptionVersion: 0,
+        timestamp: now2,
+        friendship: {
+          from: fromIdentity,
+          to: toIdentity,
+          fromProfile: buildProfileSnapshot(fromUser),
+          toProfile: buildProfileSnapshot(toUser),
+          status,
+          createdAt: friendRequest.createdAt,
+        },
+      };
+      const updateStr = JSON.stringify(updatePayload);
+      appendMutationLog(updateEntityId, contextId, 'friend_request_update', updateStr, 'friend');
+      queueOutboxEvent(updateEntityId, contextId, 'friend_request_update', updateStr, targets, 'friend');
+
+      // If accepted, also relay friend_add
+      if (status === 'accepted') {
+        const addEntityId = `friend:${[fromIdentity.homeUserId, toIdentity.homeUserId].sort().join(':')}:${now2}`;
+        const addPayload: FederationRelayEvent = {
+          eventType: 'friend_add',
+          contextType: 'friend',
+          messageId: addEntityId,
+          encryptionVersion: 0,
+          timestamp: now2,
+          friendship: {
+            from: fromIdentity,
+            to: toIdentity,
+            fromProfile: buildProfileSnapshot(fromUser),
+            toProfile: buildProfileSnapshot(toUser),
+            createdAt: now2,
+          },
+        };
+        const addStr = JSON.stringify(addPayload);
+        appendMutationLog(addEntityId, contextId, 'friend_add', addStr, 'friend');
+        queueOutboxEvent(addEntityId, contextId, 'friend_add', addStr, targets, 'friend');
+      }
+    }
+  }
+}
+
+/**
+ * Withdraw the pending request `friendRequest` as its sender: delete the row,
+ * send `friend_request_cancelled` to the recipient and relay
+ * `friend_request_cancel` when either side is homed on another instance.
+ */
+export function cancelFriendRequest(db: ReturnType<typeof getDb>, friendRequest: FriendRequestRow): void {
+  db.delete(schema.friendRequests)
+    .where(eq(schema.friendRequests.id, friendRequest.id))
+    .run();
+
+  // Broadcast to the recipient so their UI updates in real-time
+  connectionManager.sendToUser(friendRequest.toId, {
+    type: 'friend_request_cancelled',
+    requestId: friendRequest.id,
+    userId: friendRequest.fromId,
+  });
+
+  // Federation relay: notify the recipient's home instance
+  const domainOrigin = getOurOrigin();
+  const callerUser = db.select().from(schema.users).where(eq(schema.users.id, friendRequest.fromId)).get();
+  const recipientUser = db.select().from(schema.users).where(eq(schema.users.id, friendRequest.toId)).get();
+
+  if (callerUser && recipientUser) {
+    const fromIdentity = {
+      homeUserId: callerUser.homeUserId || callerUser.id,
+      homeInstance: callerUser.homeInstance || domainOrigin,
+    };
+    const toIdentity = {
+      homeUserId: recipientUser.homeUserId || recipientUser.id,
+      homeInstance: recipientUser.homeInstance || domainOrigin,
+    };
+
+    const targets = getFriendEventTargets(fromIdentity.homeInstance, toIdentity.homeInstance);
+    if (targets.length > 0) {
+      const contextId = buildFriendContextId(fromIdentity.homeUserId, toIdentity.homeUserId);
+      const now = Date.now();
+      const entityId = `friend_req:${[fromIdentity.homeUserId, toIdentity.homeUserId].sort().join(':')}:${now}`;
+
+      const payload: FederationRelayEvent = {
+        eventType: 'friend_request_cancel',
+        contextType: 'friend',
+        messageId: entityId,
+        encryptionVersion: 0,
+        timestamp: now,
+        friendship: {
+          from: fromIdentity,
+          to: toIdentity,
+          createdAt: friendRequest.createdAt,
+        },
+      };
+      const payloadStr = JSON.stringify(payload);
+      // The pair's clock (federation.md "Subject clocks") moves to this change.
+      recordLocalFriendPairChange(fromIdentity, toIdentity, now, db);
+      appendMutationLog(entityId, contextId, 'friend_request_cancel', payloadStr, 'friend');
+      queueOutboxEvent(entityId, contextId, 'friend_request_cancel', payloadStr, targets, 'friend');
+    }
+  }
+}
+
+/**
+ * End the friendship between `callerId` and `otherId` (both directions), send
+ * `friend_removed` to the other side and relay `friend_remove` when either is
+ * homed on another instance. False when they were not friends.
+ */
+export function removeFriendship(db: ReturnType<typeof getDb>, callerId: string, otherId: string): boolean {
+  // Check friendship exists before deleting
+  const existing = db.select().from(schema.friends).where(or(
+    and(eq(schema.friends.userId, callerId), eq(schema.friends.friendId, otherId)),
+    and(eq(schema.friends.userId, otherId), eq(schema.friends.friendId, callerId))
+  )).get();
+
+  if (!existing) return false;
+
+  db.delete(schema.friends).where(or(
+    and(eq(schema.friends.userId, callerId), eq(schema.friends.friendId, otherId)),
+    and(eq(schema.friends.userId, otherId), eq(schema.friends.friendId, callerId))
+  )).run();
+
+  // Broadcast friend_removed to the other user so their friends list updates
+  connectionManager.sendToUser(otherId, {
+    type: 'friend_removed',
+    userId: callerId,
+  });
+
+  // Federation relay: notify the other user's home instance
+  const domainOrigin = getOurOrigin();
+  const callerUser = db.select().from(schema.users).where(eq(schema.users.id, callerId)).get();
+  const otherUser = db.select().from(schema.users).where(eq(schema.users.id, otherId)).get();
+
+  if (callerUser && otherUser) {
+    const callerIdentity = {
+      homeUserId: callerUser.homeUserId || callerUser.id,
+      homeInstance: callerUser.homeInstance || domainOrigin,
+    };
+    const otherIdentity = {
+      homeUserId: otherUser.homeUserId || otherUser.id,
+      homeInstance: otherUser.homeInstance || domainOrigin,
+    };
+
+    const targets = getFriendEventTargets(callerIdentity.homeInstance, otherIdentity.homeInstance);
+    if (targets.length > 0) {
+      const contextId = buildFriendContextId(callerIdentity.homeUserId, otherIdentity.homeUserId);
+      const now = Date.now();
+      const entityId = `friend:${[callerIdentity.homeUserId, otherIdentity.homeUserId].sort().join(':')}:${now}`;
+
+      const payload: FederationRelayEvent = {
+        eventType: 'friend_remove',
+        contextType: 'friend',
+        messageId: entityId,
+        encryptionVersion: 0,
+        timestamp: now,
+        friendship: {
+          from: callerIdentity,
+          to: otherIdentity,
+          createdAt: now,
+        },
+      };
+      const payloadStr = JSON.stringify(payload);
+      // The pair's clock (federation.md "Subject clocks") moves to this change.
+      recordLocalFriendPairChange(callerIdentity, otherIdentity, now, db);
+      appendMutationLog(entityId, contextId, 'friend_remove', payloadStr, 'friend');
+      queueOutboxEvent(entityId, contextId, 'friend_remove', payloadStr, targets, 'friend');
+    }
+  }
+  return true;
 }
 
 // ─── Route registration ───────────────────────────────────────────────────────
@@ -645,121 +925,7 @@ export async function socialRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 403, 'friend_request_not_recipient');
     }
 
-    if (status === 'accepted') {
-      // Insert friend and update request status atomically
-      const now = Date.now();
-      db.transaction((tx) => {
-        tx.insert(schema.friends).values({
-          userId: friendRequest.fromId,
-          friendId: friendRequest.toId,
-          createdAt: now,
-        }).run();
-
-        tx.update(schema.friendRequests)
-          .set({ status })
-          .where(eq(schema.friendRequests.id, id))
-          .run();
-      });
-
-      // WS broadcast AFTER transaction commits
-      const acceptingUser = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
-      if (acceptingUser) {
-        const friend: Friend = {
-          ...sanitizeUser(acceptingUser),
-          addedAt: now,
-        };
-        connectionManager.sendToUser(friendRequest.fromId, {
-          type: 'friend_request_accepted',
-          friend,
-          requestId: id,
-        });
-      }
-      // Each side sees the other's current status and activity now, not at
-      // their next change (#340).
-      exchangeFriendPresence(friendRequest.fromId, friendRequest.toId);
-    } else {
-      // For declined, just update the status (single write, no transaction needed)
-      db.update(schema.friendRequests)
-        .set({ status })
-        .where(eq(schema.friendRequests.id, id))
-        .run();
-
-      // Broadcast to the original sender so their UI updates in real-time
-      connectionManager.sendToUser(friendRequest.fromId, {
-        type: 'friend_request_declined',
-        requestId: id,
-        userId: request.userId,
-      });
-    }
-
-    // Federation relay: notify the other user's home instance
-    const domainOrigin = getOurOrigin();
-
-    const fromUser = db.select().from(schema.users).where(eq(schema.users.id, friendRequest.fromId)).get();
-    const toUser = db.select().from(schema.users).where(eq(schema.users.id, friendRequest.toId)).get();
-
-    if (fromUser && toUser) {
-      const fromIdentity = {
-        homeUserId: fromUser.homeUserId || fromUser.id,
-        homeInstance: fromUser.homeInstance || domainOrigin,
-      };
-      const toIdentity = {
-        homeUserId: toUser.homeUserId || toUser.id,
-        homeInstance: toUser.homeInstance || domainOrigin,
-      };
-
-      const targets = getFriendEventTargets(fromIdentity.homeInstance, toIdentity.homeInstance);
-      if (targets.length > 0) {
-        const contextId = buildFriendContextId(fromIdentity.homeUserId, toIdentity.homeUserId);
-        const now2 = Date.now();
-        // The pair's clock (federation.md "Subject clocks") moves to this
-        // answer; its friend_request_update and friend_add share the timestamp.
-        recordLocalFriendPairChange(fromIdentity, toIdentity, now2, db);
-
-        // Relay request status update
-        const updateEntityId = `friend_req:${[fromIdentity.homeUserId, toIdentity.homeUserId].sort().join(':')}:${now2}`;
-        const updatePayload: FederationRelayEvent = {
-          eventType: 'friend_request_update',
-          contextType: 'friend',
-          messageId: updateEntityId,
-          encryptionVersion: 0,
-          timestamp: now2,
-          friendship: {
-            from: fromIdentity,
-            to: toIdentity,
-            fromProfile: buildProfileSnapshot(fromUser),
-            toProfile: buildProfileSnapshot(toUser),
-            status: status as 'accepted' | 'declined',
-            createdAt: friendRequest.createdAt,
-          },
-        };
-        const updateStr = JSON.stringify(updatePayload);
-        appendMutationLog(updateEntityId, contextId, 'friend_request_update', updateStr, 'friend');
-        queueOutboxEvent(updateEntityId, contextId, 'friend_request_update', updateStr, targets, 'friend');
-
-        // If accepted, also relay friend_add
-        if (status === 'accepted') {
-          const addEntityId = `friend:${[fromIdentity.homeUserId, toIdentity.homeUserId].sort().join(':')}:${now2}`;
-          const addPayload: FederationRelayEvent = {
-            eventType: 'friend_add',
-            contextType: 'friend',
-            messageId: addEntityId,
-            encryptionVersion: 0,
-            timestamp: now2,
-            friendship: {
-              from: fromIdentity,
-              to: toIdentity,
-              fromProfile: buildProfileSnapshot(fromUser),
-              toProfile: buildProfileSnapshot(toUser),
-              createdAt: now2,
-            },
-          };
-          const addStr = JSON.stringify(addPayload);
-          appendMutationLog(addEntityId, contextId, 'friend_add', addStr, 'friend');
-          queueOutboxEvent(addEntityId, contextId, 'friend_add', addStr, targets, 'friend');
-        }
-      }
-    }
+    answerFriendRequest(db, friendRequest, status, request.userId);
 
     return reply.code(200).send({ success: true });
   });
@@ -785,57 +951,7 @@ export async function socialRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 400, 'friend_request_not_pending');
     }
 
-    db.delete(schema.friendRequests)
-      .where(eq(schema.friendRequests.id, id))
-      .run();
-
-    // Broadcast to the recipient so their UI updates in real-time
-    connectionManager.sendToUser(friendRequest.toId, {
-      type: 'friend_request_cancelled',
-      requestId: id,
-      userId: request.userId,
-    });
-
-    // Federation relay: notify the recipient's home instance
-    const domainOrigin = getOurOrigin();
-    const callerUser = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
-    const recipientUser = db.select().from(schema.users).where(eq(schema.users.id, friendRequest.toId)).get();
-
-    if (callerUser && recipientUser) {
-      const fromIdentity = {
-        homeUserId: callerUser.homeUserId || callerUser.id,
-        homeInstance: callerUser.homeInstance || domainOrigin,
-      };
-      const toIdentity = {
-        homeUserId: recipientUser.homeUserId || recipientUser.id,
-        homeInstance: recipientUser.homeInstance || domainOrigin,
-      };
-
-      const targets = getFriendEventTargets(fromIdentity.homeInstance, toIdentity.homeInstance);
-      if (targets.length > 0) {
-        const contextId = buildFriendContextId(fromIdentity.homeUserId, toIdentity.homeUserId);
-        const now = Date.now();
-        const entityId = `friend_req:${[fromIdentity.homeUserId, toIdentity.homeUserId].sort().join(':')}:${now}`;
-
-        const payload: FederationRelayEvent = {
-          eventType: 'friend_request_cancel',
-          contextType: 'friend',
-          messageId: entityId,
-          encryptionVersion: 0,
-          timestamp: now,
-          friendship: {
-            from: fromIdentity,
-            to: toIdentity,
-            createdAt: friendRequest.createdAt,
-          },
-        };
-        const payloadStr = JSON.stringify(payload);
-        // The pair's clock (federation.md "Subject clocks") moves to this change.
-        recordLocalFriendPairChange(fromIdentity, toIdentity, now, db);
-        appendMutationLog(entityId, contextId, 'friend_request_cancel', payloadStr, 'friend');
-        queueOutboxEvent(entityId, contextId, 'friend_request_cancel', payloadStr, targets, 'friend');
-      }
-    }
+    cancelFriendRequest(db, friendRequest);
 
     return reply.code(200).send({ success: true });
   });
@@ -847,66 +963,8 @@ export async function socialRoutes(app: FastifyInstance): Promise<void> {
     const { id } = request.params;
     const db = getDb();
 
-    // Check friendship exists before deleting
-    const existing = db.select().from(schema.friends).where(or(
-      and(eq(schema.friends.userId, request.userId), eq(schema.friends.friendId, id)),
-      and(eq(schema.friends.userId, id), eq(schema.friends.friendId, request.userId))
-    )).get();
-
-    if (!existing) {
+    if (!removeFriendship(db, request.userId, id)) {
       return sendError(reply, 404, 'not_friends');
-    }
-
-    db.delete(schema.friends).where(or(
-      and(eq(schema.friends.userId, request.userId), eq(schema.friends.friendId, id)),
-      and(eq(schema.friends.userId, id), eq(schema.friends.friendId, request.userId))
-    )).run();
-
-    // Broadcast friend_removed to the other user so their friends list updates
-    connectionManager.sendToUser(id, {
-      type: 'friend_removed',
-      userId: request.userId,
-    });
-
-    // Federation relay: notify the other user's home instance
-    const domainOrigin = getOurOrigin();
-    const callerUser = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
-    const otherUser = db.select().from(schema.users).where(eq(schema.users.id, id)).get();
-
-    if (callerUser && otherUser) {
-      const callerIdentity = {
-        homeUserId: callerUser.homeUserId || callerUser.id,
-        homeInstance: callerUser.homeInstance || domainOrigin,
-      };
-      const otherIdentity = {
-        homeUserId: otherUser.homeUserId || otherUser.id,
-        homeInstance: otherUser.homeInstance || domainOrigin,
-      };
-
-      const targets = getFriendEventTargets(callerIdentity.homeInstance, otherIdentity.homeInstance);
-      if (targets.length > 0) {
-        const contextId = buildFriendContextId(callerIdentity.homeUserId, otherIdentity.homeUserId);
-        const now = Date.now();
-        const entityId = `friend:${[callerIdentity.homeUserId, otherIdentity.homeUserId].sort().join(':')}:${now}`;
-
-        const payload: FederationRelayEvent = {
-          eventType: 'friend_remove',
-          contextType: 'friend',
-          messageId: entityId,
-          encryptionVersion: 0,
-          timestamp: now,
-          friendship: {
-            from: callerIdentity,
-            to: otherIdentity,
-            createdAt: now,
-          },
-        };
-        const payloadStr = JSON.stringify(payload);
-        // The pair's clock (federation.md "Subject clocks") moves to this change.
-        recordLocalFriendPairChange(callerIdentity, otherIdentity, now, db);
-        appendMutationLog(entityId, contextId, 'friend_remove', payloadStr, 'friend');
-        queueOutboxEvent(entityId, contextId, 'friend_remove', payloadStr, targets, 'friend');
-      }
     }
 
     return reply.code(200).send({ success: true });

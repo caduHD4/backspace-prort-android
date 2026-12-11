@@ -1,5 +1,5 @@
 import { attentionMuteMenuItems } from '../../utils/attentionMuteMenu';
-import { userSocialMenuItems } from './memberMenu/memberSocialActions';
+import { blockMenuItems, userSocialMenuItems } from './memberMenu/memberSocialActions';
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { User } from '@backspace/shared';
@@ -104,7 +104,7 @@ export function DmMemberRow({
   const showGlobe = isFederationGlobeApplicable(canonical);
 
   const buildMenuItems = (): ContextMenuItem[] => {
-    const items: ContextMenuItem[] = isSelf ? [] : isFriend ? attentionMuteMenuItems(canonical, origin) : userSocialMenuItems(canonical, origin);
+    const items: ContextMenuItem[] = isSelf ? [] : isFriend ? [...attentionMuteMenuItems(canonical, origin), ...blockMenuItems(canonical, origin)] : userSocialMenuItems(canonical, origin);
 
     items.push({
       key: 'profile',

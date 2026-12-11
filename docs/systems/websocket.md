@@ -429,6 +429,9 @@ reason: `'displaced'` (new tab) | `'session_closed'`
 | `friend_request_declined` | requestId, userId | user (requester) |
 | `friend_request_cancelled` | requestId, userId | user (target) |
 | `friend_removed` | userId | user |
+| `friend_request_relay_failed` | requestId, reason (`user_not_found` / `peer_rejected` / `friend_request_not_allowed`), message, targetHandle | user (sender). The recipient's home refused a federated `friend_request_create` for good and the pending row was rolled back. `friend_request_not_allowed` is the recipient's block or friend-request policy (social.md, "Blocking & privacy"); the web client shows the error code's words for it |
+| `user_block_added` | block (`UserBlock`) | user (the blocker, all sockets). Sent by `PUT /api/users/@me/blocks/:userId` when the block is new |
+| `user_block_removed` | homeUserId, homeInstance | user (the blocker, all sockets). Sent by `DELETE /api/users/@me/blocks/:userId` when a block was removed |
 
 ### Discovery
 | type | fields | scope |

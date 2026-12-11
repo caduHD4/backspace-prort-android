@@ -45,6 +45,8 @@ import { useTransferStore } from '../../stores/transferStore';
 import { useMessageJump } from './messageJumpContext';
 import { ReactionPill } from './ReactionPill';
 import { memberNameColor } from '../../utils/memberGroups';
+import { useIsBlocked } from '../../stores/blockStore';
+import { BlockedMessageRow } from './BlockedMessageRow';
 
 interface MessageProps {
   message: MessageWithUser | PendingMessageView;
@@ -225,6 +227,13 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
   const messageOrigin = useSpaceStore((s) => s.channelOriginMap.get(channelKey) ?? '');
   const self = useSelfIdentity();
   const isAuthor = isMine(message.user, messageOrigin, self);
+  // A space message from someone the user blocked is folded into a
+  // "Blocked message" row until they choose to read it (social.md, "Blocking &
+  // privacy"). DMs are not folded: a 1-on-1 with a blocked person shows the
+  // composer notice instead.
+  const isSpaceMessage = !isPendingMessage(message) && !!message.channelId;
+  const authorBlocked = useIsBlocked(isSpaceMessage && !isAuthor ? message.user : null, messageOrigin);
+  const [blockedRevealed, setBlockedRevealed] = useState(false);
   // A system message (a join, a leave) is not a message the user wrote; the
   // server refuses to bookmark it.
   // The instance's origin is '' for the page's own instance, so only a channel
@@ -960,6 +969,19 @@ export function Message({ message, isCompact, isFirstInGroup, previousMessageId 
       )}
     </div>
   );
+
+  if (authorBlocked) {
+    return (
+      <div>
+        <BlockedMessageRow revealed={blockedRevealed} onToggle={() => setBlockedRevealed((shown) => !shown)} />
+        {blockedRevealed && (
+          <div data-context-menu onContextMenu={handleContextMenu}>
+            {content}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div data-context-menu onContextMenu={handleContextMenu}>

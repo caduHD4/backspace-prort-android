@@ -41,6 +41,7 @@ import { WhisperIntroModal } from '../voice/WhisperIntroModal';
 import { WhatsNewModal } from '../projectHub/WhatsNewModal';
 import { NotificationController } from '../NotificationController';
 import { UserProfilePopoutLayer } from '../ui/UserProfilePopoutLayer';
+import { BlockUserDialog } from '../modals/BlockUserDialog';
 import { ToastContainer } from '../ui/ToastContainer';
 import { UpdateToast } from '../ui/UpdateToast';
 import { InstanceUpdateToast } from '../ui/InstanceUpdateToast';
@@ -470,6 +471,7 @@ export function AppLayout() {
         <UpdateToast />
         <InstanceUpdateToast />
         <MediaSetupHint />
+        <BlockUserDialog />
         <ToastContainer />
         <ContextMenuRenderer />
       </>
@@ -531,6 +533,7 @@ export function AppLayout() {
           update toast. */}
       <InstanceUpdateToast />
       <MediaSetupHint />
+      <BlockUserDialog />
       <ToastContainer />
       <ContextMenuRenderer />
     </div>

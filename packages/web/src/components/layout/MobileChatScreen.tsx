@@ -14,6 +14,8 @@ import { TransferIndicator } from './TransferIndicator';
 import { isMine, userDisplayName } from '../../utils/identity';
 import { formatDmHeaderName, formatDmInputLabel, isDeletedPartnerDm } from '../../utils/dmFormatters';
 import { DmDeletedNotice } from '../chat/DmDeletedNotice';
+import { DmBlockedNotice } from '../chat/DmBlockedNotice';
+import { useIsBlocked } from '../../stores/blockStore';
 import { useCanonicalUserView } from '../../utils/userViewLookup';
 import { canStartDmCall, startDmCall, cancelOutgoingDmCall, isDmCallRunning, joinDmCall } from '../../utils/voiceActions';
 import { useDmViewer } from '../../hooks/useDmViewer';
@@ -64,6 +66,7 @@ export function MobileChatScreen({ params }: MobileChatScreenProps) {
   const rawMainOther = !isGroup ? otherMembers[0] : undefined;
   const canonicalMainOther = useCanonicalUserView((rawMainOther as unknown as User) ?? FALLBACK_USER, viewer.origin);
   const dmPartnerDeleted = dm ? isDeletedPartnerDm(dm, viewer) : false;
+  const dmPartnerBlocked = useIsBlocked(dm && !isGroup ? rawMainOther ?? null : null, viewer.origin);
   // The header call button has five states, in this order of precedence:
   // in a call with this DM (opens the call screen), ringing this DM (cancels),
   // busy (disabled: `canStartDmCall` refuses while any DM call rings or runs,
@@ -207,7 +210,9 @@ export function MobileChatScreen({ params }: MobileChatScreenProps) {
         {channelId && <MessageList channelId={channelId} jumpToMessageId={jumpToMessageId} onJumpHandled={clearJumpRequest} />}
         {channelId && (dmPartnerDeleted
           ? <DmDeletedNotice />
-          : <MessageInput channelId={channelId} channelName={channelName} placeholder={inputPlaceholder} />)}
+          : dmPartnerBlocked && rawMainOther
+            ? <DmBlockedNotice user={rawMainOther} origin={viewer.origin} />
+            : <MessageInput channelId={channelId} channelName={channelName} placeholder={inputPlaceholder} />)}
       </div>
     </div>
   );

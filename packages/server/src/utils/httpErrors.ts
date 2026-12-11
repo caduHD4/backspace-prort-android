@@ -49,6 +49,11 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   user_email_unverified: 'This user has no confirmed email address',
 
   cannot_friend_self: 'You cannot add yourself as a friend',
+  cannot_block_self: 'You cannot block yourself',
+  block_target_invalid: 'This user cannot be blocked',
+  user_blocked: 'You blocked this user. Unblock them first',
+  dm_not_allowed: 'This user is not accepting direct messages from you',
+  friend_request_not_allowed: 'This user is not accepting friend requests from you',
   user_not_found: 'User not found',
   already_friends: 'You are already friends with this user',
   incoming_request_exists: 'This user has already sent you a friend request',

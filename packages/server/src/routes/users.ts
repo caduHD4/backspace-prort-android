@@ -6,7 +6,7 @@ import { getDb, schema } from '../db/index.js';
 import { authenticate, verifyPassword, hashPassword, signJwt } from '../utils/auth.js';
 import { connectionManager } from '../ws/handler.js';
 import type { UpdateUserRequest, VerifyPasswordRequest, VerifyPasswordResponse, ChangePasswordRequest, ChangePasswordResponse, DeleteAccountRequest, FederationCredentialRequest, FederationCredentialResponse, ReplicatedInstance, SpaceLayoutItem, SpaceFolder, FederationIdentityDeleteRequest, FederationIdentityDeleteResponse, FederationIdentityDeleteResult, FederationProfileUpdatePayload } from '@backspace/shared';
-import { AVATAR_COLORS, isAvatarFrame, isChosenUserStatus, type ChosenUserStatus } from '@backspace/shared';
+import { AVATAR_COLORS, DM_POLICIES, FRIEND_REQUEST_POLICIES, isAvatarFrame, isChosenUserStatus, isDmPolicy, isFriendRequestPolicy, type ChosenUserStatus } from '@backspace/shared';
 import { CUSTOM_STATUS_MAX_EXPIRY_MS, PASSWORD_MIN_LENGTH, isValidCustomStatusExpiry } from '@backspace/shared/src/constants.js';
 import { sanitizeUser } from '../utils/sanitize.js';
 import { broadcastUserUpdated } from '../utils/profileBroadcast.js';
@@ -331,7 +331,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.patch<{ Body: UpdateUserRequest }>('/api/users/@me', { preHandler: authenticate }, async (request, reply) => {
-    const { displayName, avatarCrop, bannerCrop, accentColor, avatarColor, avatarFrame, bio, customStatus, customStatusExpiresAt, status, replicatedInstances, homeUserId, profileUpdatedAt, discoverable, showActivity } = request.body;
+    const { displayName, avatarCrop, bannerCrop, accentColor, avatarColor, avatarFrame, bio, customStatus, customStatusExpiresAt, status, replicatedInstances, homeUserId, profileUpdatedAt, discoverable, showActivity, dmPolicy, friendRequestPolicy } = request.body;
     // Either may be replaced below by the cropped copy of an animated upload.
     let { avatar, banner } = request.body;
     const db = getDb();
@@ -626,6 +626,22 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
         return sendError(reply, 400, 'validation_failed', { field: 'showActivity', reason: 'must be a boolean' });
       }
       (updateData as Record<string, unknown>).showActivity = showActivity ? 1 : 0;
+    }
+
+    // Privacy settings (social.md, "Blocking & privacy"): the account's own,
+    // applied on this instance and never relayed or broadcast to others.
+    if (dmPolicy !== undefined) {
+      if (!isDmPolicy(dmPolicy)) {
+        return sendError(reply, 400, 'validation_failed', { field: 'dmPolicy', allowed: DM_POLICIES.join(', ') });
+      }
+      (updateData as Record<string, unknown>).dmPolicy = dmPolicy;
+    }
+
+    if (friendRequestPolicy !== undefined) {
+      if (!isFriendRequestPolicy(friendRequestPolicy)) {
+        return sendError(reply, 400, 'validation_failed', { field: 'friendRequestPolicy', allowed: FRIEND_REQUEST_POLICIES.join(', ') });
+      }
+      (updateData as Record<string, unknown>).friendRequestPolicy = friendRequestPolicy;
     }
 
     if (Object.keys(updateData).length === 0 && chosenStatus === undefined) {

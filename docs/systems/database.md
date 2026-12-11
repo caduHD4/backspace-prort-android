@@ -42,6 +42,8 @@ IDs: Snowflake text, permissions: bigint decimal strings
 | detachedHomeUserId | text | | The account's id on its former home, moved from `home_user_id` with `detachedHomeInstance`. Same readers. |
 | email | text | | Optional recovery address, trimmed and lowercased. Unique index `idx_users_email` (NULLs distinct). Owner-only: never in the public projection or any federation payload. Nulled by `tombstoneUser`. `auth.md` §5a |
 | emailVerifiedAt | integer | | When the current `email` was confirmed; null while unconfirmed. Reset whenever the address changes |
+| dmPolicy | text NOT NULL | `'everyone'` | Who may open a 1-on-1 DM with the account: `everyone` / `friends_and_space_members` / `friends` (`DM_POLICIES` in `@backspace/shared`). Owner-only (self projection), never relayed; enforced by `dmRefusal` (`utils/userBlocks.ts`). Migration `0050_user_blocks`. social.md "Blocking & privacy" |
+| friendRequestPolicy | text NOT NULL | `'everyone'` | Who may send the account a friend request: `everyone` / `mutual_spaces` / `nobody`. Owner-only, never relayed; enforced by `friendRequestRefusal`. Migration `0050_user_blocks` |
 | lastActiveDay | text | | UTC day (`YYYY-MM-DD`) of the last authenticated WebSocket activity; written at most once per day. Used by telemetry to count active accounts. |
 | lastClient | text | | `'web'`, `'desktop'` or `'mobile'`, taken from the client's WebSocket auth message. |
 | createdAt | integer NOT NULL | | Epoch ms |
@@ -366,6 +368,20 @@ PK: (userId, friendId)
 | toId | text NOT NULL | | FK → users.id CASCADE |
 | status | text | `'pending'` | pending/accepted/declined |
 | createdAt | integer NOT NULL | | |
+
+### user_blocks
+A person a local account blocked (social.md, "Blocking & privacy"). Migration `0050_user_blocks`.
+| Column | Type | Notes |
+|--------|------|-------|
+| id | text PK | Snowflake |
+| blockerId | text NOT NULL | FK → users.id CASCADE. The account that blocks: a row of this instance with a session here |
+| blockedHomeUserId | text NOT NULL | The blocked person's id on their home instance (`relayActorOfUser`: a native row's own id, else its `homeUserId`) |
+| blockedHomeInstance | text NOT NULL | Their home's bare lowercased hostname, no scheme or port (`identityHostOf`); this instance's own names (origin host, `DOMAIN`) are written as its origin's host |
+| createdAt | integer NOT NULL | Epoch ms |
+
+**Indexes:** `idx_user_blocks_blocker_identity` UNIQUE on `(blocker_id, blocked_home_user_id, blocked_home_instance)` (one block per person); `idx_user_blocks_blocked_identity` on `(blocked_home_user_id, blocked_home_instance)` (the "who blocked this person" side of every check).
+
+No FK to the blocked side on purpose: the block names an identity, so it holds for every row of the person here (several replicated rows, a stub deleted and minted again) and for a person with no row here at all. `tombstoneUser` deletes the account's own rows; blocks others hold of a deleted person stay. Never relayed.
 
 ---
 

@@ -13,8 +13,11 @@ Source files:
 - `packages/server/src/routes/federation.ts` -- Inbound friend relay event processors (5 functions)
 - `packages/server/src/utils/federationOutbox.ts` -- `buildFriendContextId()`, `getFriendEventTargets()`
 - `packages/server/src/utils/federationWorker.ts` -- Initial sync friend backfill for new peers
+- `packages/server/src/utils/userBlocks.ts` -- Blocks and privacy settings: identity keying and every refusal rule (section 15)
+- `packages/server/src/routes/blocks.ts` -- `GET/PUT/DELETE /api/users/@me/blocks`
+- `packages/web/src/stores/blockStore.ts` -- Client block list, keyed by person
 
-DB tables: `friends`, `friend_requests`, `users` (discoverable, homeInstance, homeUserId fields).
+DB tables: `friends`, `friend_requests`, `user_blocks`, `users` (discoverable, homeInstance, homeUserId, dm_policy, friend_request_policy fields).
 See `docs/systems/database.md` for full schemas.
 
 ---
@@ -798,3 +801,61 @@ interface DiscoverUser {
   requestId?: string;
 }
 ```
+
+---
+
+## 15. Blocking & privacy
+
+Two controls an account has over who reaches it: **blocks** (one person) and two **privacy settings** (everyone at once). Every rule is in `utils/userBlocks.ts`; the routes and the inbound relay handlers only ask it.
+
+### Model
+
+- `user_blocks` (`database.md`): one row per person a local account blocked, `(blocker_id, blocked_home_user_id, blocked_home_instance)` unique. Written by `PUT/DELETE /api/users/@me/blocks/:userId` (`routes/blocks.ts`, `api.md` "Blocks").
+- `users.dm_policy`: `everyone` (default) / `friends_and_space_members` / `friends`.
+- `users.friend_request_policy`: `everyone` (default) / `mutual_spaces` / `nobody`.
+
+The settings are set by `PATCH /api/users/@me` and appear only in the self projection (`sanitizeUser(row, true)`); the public projection, the ready payload of other users and every federation payload leave them out. Blocks are never relayed and never sent to anyone but the blocker (`user_block_added` / `user_block_removed` to their own sockets).
+
+**Where they live.** On the instance that holds the account: its home, where its friendships live, its DMs are opened and friend requests to it arrive (`getFriendsHomeOrigin` on the client). The web client sends every block request and the privacy settings there (`blockStore.accountHome()`), whichever instance's row the person was clicked on.
+
+### Federated keying
+
+A block names a **person**, not a row (CLAUDE.md, "Never assume a single global user ID"). The blocked side is the identity `relayActorOfUser` gives the row: a native row's own id with this instance's origin, else the row's `homeUserId` + `homeInstance`. The instance is stored as its bare lowercased hostname (`identityHostOf`: `extractDomain`, no scheme, no port, the way `sameRelayActor` compares identities), and any of this instance's own names (`isOwnDomain`: the origin's host or `DOMAIN`) is written as the origin's host. Every check recomputes the identity of the row in front of it (`blockIdentityOf`), so:
+
+- two rows of the same person on one instance (a replicated row with `homeInstance` stored bare and another with a full URL, a stub deleted and minted again) are both blocked;
+- a person with no row on the blocker's instance can be blocked by identity (`?homeUserId=&homeInstance=`), which the client uses for a row it holds from another instance;
+- a person native to one instance and one native to another with the same id are never confused.
+
+A legacy stub without a `homeUserId` names no identity and cannot be blocked (`block_target_invalid`). The client keys its list the same way: `blockKeyOf` gives `<home host>:<home user id>`, which is `userKey(row, origin)` of any instance's row of the person.
+
+### What blocking does
+
+On `PUT`, besides storing the row, everything between the blocker and every local row of the person ends through the social routes' own helpers (`removeFriendship`, `cancelFriendRequest`, `answerFriendRequest` in `routes/social.ts`), so the same WebSocket events and federation relays go out as for an unfriend, a cancel and a decline: the friendship is removed, the blocker's outgoing requests are cancelled, incoming ones declined. Unblocking restores nothing.
+
+### Effects
+
+Enforced on the instance holding the account whose rule it is (the blocker's, the recipient's); requests arriving over the relay go through the same functions on receipt.
+
+| Action | Blocker → blocked | Blocked → blocker | Policy refuses | Where |
+|---|---|---|---|---|
+| Open a 1-on-1 (`POST /api/dm`) | allowed (sends are refused) | 403 `dm_not_allowed` | 403 `dm_not_allowed` | `dm.ts` |
+| Send in a 1-on-1 (REST, WS `dm_message_create`, nudge) | 403 `user_blocked` | 403 `dm_not_allowed` | 403 `dm_not_allowed` | `checkDmMessageCreate` |
+| Relayed 1-on-1 `create` | refused `dm_not_allowed` | refused `dm_not_allowed` | refused `dm_not_allowed` | `events/dmMessages.ts` |
+| Send a friend request, local target | 403 `user_blocked` | 403 `friend_request_not_allowed` | 403 `friend_request_not_allowed` | `social.ts` |
+| Send a friend request, federated target | 403 `user_blocked` | the target's home refuses on receipt | the target's home refuses on receipt | `social.ts`, then `events/friends.ts` |
+| Relayed `friend_request_create` | | refused `friend_request_not_allowed` | refused `friend_request_not_allowed` | `events/friends.ts` |
+
+**DM policy rule.** `dmRefusal` applies the policy while the recipient has not written in the conversation (this instance's copy): a stranger cannot keep writing into a friends-only inbox, and a conversation the recipient answered stays open when they change the policy later. `friends` admits a friend; `friends_and_space_members` also admits anyone sharing a space with the recipient **on the instance that checks** (its `space_members`). A space hosted elsewhere is not seen there; the settings description says so for friend requests.
+
+**Friend-request policy.** `nobody` refuses all; `mutual_spaces` admits anyone sharing a space on the checking instance. Accepting or answering existing requests is never affected.
+
+**Relayed refusals.** The inbound handlers refuse with terminal reasons (`federation.md` "Rejection reasons"). A refused `friend_request_create` is rolled back on the sender's home and the sender gets `friend_request_relay_failed` with `friend_request_not_allowed`. A refused DM `create` has no rollback: the author's instance keeps the message as sent, and the recipient never sees it.
+
+**Neutral codes.** The person being refused only ever meets `dm_not_allowed` or `friend_request_not_allowed`, the same for a block as for a policy, so neither the routes nor the relay tell them they were blocked. Only the blocker meets `user_blocked`, which tells them how to undo it ("Unblock them first").
+
+### What is hidden, what is not
+
+- **Space channels:** messages from a blocked author are still delivered (the server does not filter space traffic). The web client folds each into a "Blocked message · Show" row (`BlockedMessageRow` in `Message.tsx`, by `useIsBlocked`), which the viewer can open and close again.
+- **The 1-on-1 with a blocked person** stays in the DM list with its history. The composer is replaced by `DmBlockedNotice` ("You blocked this user. Unblock them to send a message." with Unblock), in `MainContent.tsx` and `MobileChatScreen.tsx`.
+- **Menus and profile:** every person menu built with `userSocialMenuItems` (member list, message author, voice, DM list and member rows, Friends page) offers Block (through the confirmation `BlockUserDialog`, mounted once per layout) or Unblock, and hides Add Friend for a blocked person. The profile modal has the same button. Settings → Privacy lists the blocks with Unblock (`BlockedUsersSection`) and the two policy selects (`ContactPolicySection`).
+- **Not enforced:** group DMs (a blocked person in a shared group can still post there, and both can be added to the same group by a third member; creating a group or adding a member already requires friendship, which a block ends), DM calls (`dm_call_*` do not consult blocks), space mentions and notifications, reactions, presence and profile visibility, and space invites beyond the friendship they already require. A blocked person can still see the blocker in shared spaces.

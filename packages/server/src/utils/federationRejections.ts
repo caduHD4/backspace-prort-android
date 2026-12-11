@@ -41,6 +41,10 @@ const REFUSED_REASONS = new Set<string>([
   'invalid_system_message',   // relayed system message that is not a well-formed relayable event
   'invalid_target',       // edit/delete/reaction target malformed or from a non-peer; 1-on-1 create or reaction by a non-member; group op on a 1-on-1; unacceptable bootstrap; friend_add answering no pending request
   'source_peer_mismatch', // the batch's claimed source is not the peer that signed it
+  // The recipient's block or privacy setting refuses it (social.md, "Blocking &
+  // privacy"). Final: a later unblock does not revive an old request or message.
+  'friend_request_not_allowed',
+  'dm_not_allowed',
   // The payload itself is malformed; sending it again sends the same payload.
   'invalid_payload',
   'invalid_status',

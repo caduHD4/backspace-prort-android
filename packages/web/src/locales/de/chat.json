@@ -30,6 +30,11 @@
       "byMany": "{{names}} haben reagiert"
     }
   },
+  "blockedMessage": {
+    "label": "Blockierte Nachricht",
+    "show": "Anzeigen",
+    "hide": "Ausblenden"
+  },
   "list": {
     "noHistoryPermission": "Du hast keine Berechtigung, den Nachrichtenverlauf dieses Kanals zu sehen",
     "loading": "Nachrichten werden geladen",
