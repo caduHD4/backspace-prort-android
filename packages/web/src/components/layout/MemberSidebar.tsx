@@ -8,6 +8,7 @@ import { useFormatters } from '../../i18n/formatters';
 import { useSpaceStore } from '../../stores/spaceStore';
 import { useUIStore } from '../../stores/uiStore';
 import { useActivityStore, activitiesFor } from '../../stores/activityStore';
+import { MemberTimeoutBadge } from '../ui/MemberTimeoutBadge';
 import { Avatar } from '../ui/Avatar';
 import { ActivityCard, hasRichActivity, getActivityAccentClass } from '../ui/ActivityCard';
 import { getPrimaryActivity } from '@backspace/shared/src/activities.js';
@@ -83,12 +84,15 @@ function MemberSidebarRow({
         user={canonical}
       />
       <div className="flex-1 min-w-0">
-        <span
-          className={`text-ui-label leading-[1.2] font-medium truncate ${colorStyle ? (isOffline ? 'opacity-60' : '') : (isOffline ? 'text-txt-tertiary' : 'text-txt-primary')}`}
-          style={colorStyle}
-        >
-          {displayName}
-        </span>
+        <div className="flex items-center gap-1 min-w-0">
+          <span
+            className={`text-ui-label leading-[1.2] font-medium truncate ${colorStyle ? (isOffline ? 'opacity-60' : '') : (isOffline ? 'text-txt-tertiary' : 'text-txt-primary')}`}
+            style={colorStyle}
+          >
+            {displayName}
+          </span>
+          <MemberTimeoutBadge until={member.timedOutUntil} />
+        </div>
         {!isOffline && isFederationGlobeApplicable(canonical) && (
           <div className="text-ui-micro leading-[1.3] text-txt-tertiary truncate opacity-60">@{parseFederatedUsername(canonical.username).domain}</div>
         )}

@@ -33,6 +33,7 @@ export const PERMISSION_GROUPS: { id: PermissionGroupId; perms: PermDef[] }[] = 
       { bit: PermissionBits.CREATE_INVITE, key: 'CREATE_INVITE' },
       { bit: PermissionBits.KICK_MEMBERS, key: 'KICK_MEMBERS' },
       { bit: PermissionBits.BAN_MEMBERS, key: 'BAN_MEMBERS' },
+      { bit: PermissionBits.MODERATE_MEMBERS, key: 'MODERATE_MEMBERS' },
     ],
   },
   {

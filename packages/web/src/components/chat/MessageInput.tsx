@@ -40,6 +40,7 @@ import { findLastOwnEditableMessage } from './messageEditing';
 import { describeError } from '../../i18n/errors';
 import { RateLimitError } from '../../api/client';
 import { useSlowmode, useSlowmodeCooldownStore } from '../../hooks/useSlowmode';
+import { useOwnTimeoutInChannel } from '../../hooks/useMemberTimeout';
 import { NudgeButton } from './NudgeButton';
 
 interface MessageInputProps {
@@ -65,7 +66,7 @@ function makeFileHandleKey(): string {
 
 export function MessageInput({ channelId, channelName, placeholder }: MessageInputProps) {
   const { t } = useTranslation(['chat', 'common']);
-  const { formatSpan, formatDuration } = useFormatters();
+  const { formatSpan, formatDuration, formatDateTime } = useFormatters();
   // Composer state lives in composerStore (per-channel, persisted)
   const composerState = useComposerStore((s) => s.states.get(channelId)) ?? {
     draftText: '',
@@ -137,6 +138,9 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
   const canSendMessages = isDm === true || hasPermissionBit(channelPerms, PermissionBits.SEND_MESSAGES);
   const canAttachFiles = isDm === true || hasPermissionBit(channelPerms, PermissionBits.ATTACH_FILES);
   const slowmode = useSlowmode(channelId);
+  // The viewer's timeout in this channel's space: while it lasts the server
+  // takes SEND_MESSAGES away, and the composer says why and until when.
+  const timedOutUntil = useOwnTimeoutInChannel(channelId);
   const startSlowmodeCooldown = useSlowmodeCooldownStore((s) => s.start);
   const clearSlowmodeCooldown = useSlowmodeCooldownStore((s) => s.clear);
 
@@ -906,6 +910,23 @@ export function MessageInput({ channelId, channelName, placeholder }: MessageInp
       textareaRef.current?.focus();
     },
   });
+
+  if (timedOutUntil !== null && isDm !== true) {
+    return (
+      <div ref={setComposerRef} data-pip-obstacle="bottom" className={composerClass} style={composerStyle}>
+        <div className="flex items-center justify-center gap-2 py-[14px] px-4" role="status" data-testid="composer-timed-out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round" className="text-accent-amber flex-shrink-0" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span className="text-txt-secondary text-ui-body">
+            {t('chat:composer.timedOut', { time: formatDateTime(timedOutUntil) })}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   if (!canSendMessages) {
     return (

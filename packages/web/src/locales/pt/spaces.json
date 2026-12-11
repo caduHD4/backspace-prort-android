@@ -480,7 +480,8 @@
       "moveMembers": "Mover membros",
       "stream": "Transmitir",
       "disconnectMembers": "Desconectar membros",
-      "mentionEveryone": "Mencionar @everyone, @here e cargos"
+      "mentionEveryone": "Mencionar @everyone, @here e cargos",
+      "moderateMembers": "Castigar membros"
     },
     "tristate": {
       "deny": "Negar",
@@ -511,7 +512,10 @@
     "removeUnheldShort": "Somente quem tem estas permissões pode removê-la",
     "aboveYouRole": "Este cargo tem hierarquia igual ou superior ao seu cargo mais alto. Você pode ver a substituição dele, mas não alterá-la nem removê-la.",
     "aboveYouMember": "Este membro tem hierarquia igual ou superior à sua. Você pode ver a substituição dele, mas não alterá-la nem removê-la.",
-    "aboveYouShort": "Hierarquia igual ou superior ao seu cargo mais alto"
+    "aboveYouShort": "Hierarquia igual ou superior ao seu cargo mais alto",
+    "descriptions": {
+      "moderateMembers": "Impede por um tempo que membros abaixo de você enviem mensagens, reajam, falem e transmitam."
+    }
   },
   "markRead": {
     "space": "Marcar como lido",
@@ -654,7 +658,17 @@
     "menu": {
       "profile": "Ver perfil",
       "nickname": "Alterar apelido no espaço…",
-      "roles": "Cargos"
+      "roles": "Cargos",
+      "timeout": "Castigar",
+      "removeTimeout": "Remover castigo",
+      "timeoutPresets": {
+        "minute1": "60 segundos",
+        "minutes5": "5 minutos",
+        "minutes10": "10 minutos",
+        "hour1": "1 hora",
+        "day1": "1 dia",
+        "week1": "1 semana"
+      }
     },
     "nickname": {
       "title": "Alterar apelido no espaço",
@@ -663,7 +677,8 @@
       "descriptionOther": "Vale apenas neste espaço. O nome da conta de {{name}} não muda. Deixe em branco para mostrar o nome da conta.",
       "reset": "Restaurar nome da conta",
       "shownAs": "Apelido neste espaço: {{nickname}}"
-    }
+    },
+    "timedOutUntil": "De castigo até {{time}}"
   },
   "mobile": {
     "addSheet": {

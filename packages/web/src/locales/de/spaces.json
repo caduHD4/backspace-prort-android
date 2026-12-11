@@ -477,7 +477,8 @@
       "moveMembers": "Mitglieder verschieben",
       "stream": "Streamen",
       "disconnectMembers": "Mitglieder trennen",
-      "mentionEveryone": "@everyone, @here und Rollen erwähnen"
+      "mentionEveryone": "@everyone, @here und Rollen erwähnen",
+      "moderateMembers": "Mitgliedern Timeout geben"
     },
     "tristate": {
       "deny": "Verbieten",
@@ -506,7 +507,10 @@
     "removeUnheldShort": "Nur wer diese Berechtigungen hat, kann diese Überschreibung entfernen",
     "aboveYouRole": "Diese Rolle steht auf oder über deiner höchsten Rolle. Du kannst ihre Überschreibung ansehen, aber nicht ändern oder entfernen.",
     "aboveYouMember": "Dieses Mitglied steht auf deiner Stufe oder darüber. Du kannst die Überschreibung ansehen, aber nicht ändern oder entfernen.",
-    "aboveYouShort": "Steht auf oder über deiner höchsten Rolle"
+    "aboveYouShort": "Steht auf oder über deiner höchsten Rolle",
+    "descriptions": {
+      "moderateMembers": "Mitglieder unter deinem Rang für eine Weile am Schreiben, Reagieren, Sprechen und Streamen hindern."
+    }
   },
   "markRead": {
     "space": "Als gelesen markieren",
@@ -644,7 +648,17 @@
     "menu": {
       "profile": "Profil anzeigen",
       "nickname": "Space-Spitznamen ändern…",
-      "roles": "Rollen"
+      "roles": "Rollen",
+      "timeout": "Timeout geben",
+      "removeTimeout": "Timeout aufheben",
+      "timeoutPresets": {
+        "minute1": "60 Sekunden",
+        "minutes5": "5 Minuten",
+        "minutes10": "10 Minuten",
+        "hour1": "1 Stunde",
+        "day1": "1 Tag",
+        "week1": "1 Woche"
+      }
     },
     "nickname": {
       "title": "Space-Spitznamen ändern",
@@ -653,7 +667,8 @@
       "descriptionOther": "Gilt nur in diesem Space. Der Kontoname von {{name}} bleibt gleich. Leer lassen, um den Kontonamen zu zeigen.",
       "reset": "Auf Kontonamen zurücksetzen",
       "shownAs": "Spitzname in diesem Space: {{nickname}}"
-    }
+    },
+    "timedOutUntil": "Timeout bis {{time}}"
   },
   "mobile": {
     "addSheet": {

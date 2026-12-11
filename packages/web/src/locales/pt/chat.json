@@ -140,7 +140,8 @@
     "slowmode": {
       "tooltip": "Modo lento ativo: uma mensagem a cada {{span}}",
       "wait": "Modo lento: você pode enviar de novo em {{span}}"
-    }
+    },
+    "timedOut": "Você está de castigo até {{time}}"
   },
   "menu": {
     "saveImage": "Salvar imagem",

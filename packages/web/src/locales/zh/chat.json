@@ -134,7 +134,8 @@
     "slowmode": {
       "tooltip": "慢速模式已开启：每 {{span}} 可发送一条消息",
       "wait": "慢速模式：{{span}}后可再次发送"
-    }
+    },
+    "timedOut": "你已被禁言，直至 {{time}}"
   },
   "menu": {
     "saveImage": "保存图片",
