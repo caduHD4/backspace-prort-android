@@ -500,6 +500,13 @@
       "sentToast": "我们已向 {{email}} 发送确认链接。",
       "savedToast": "电子邮件已保存。",
       "removedToast": "电子邮件已移除。"
+    },
+    "data": {
+      "sectionTitle": "你的数据",
+      "description": "下载此实例为你的账号保存的全部内容的副本：个人资料、设置、消息、私信、表情回应、好友和已保存的消息，格式为 JSON 文件。你使用的每个实例各自保存数据，请分别从每个实例下载。",
+      "download": "下载我的数据",
+      "preparing": "正在准备...",
+      "ready": "你的数据已开始下载"
     }
   },
   "privacy": {

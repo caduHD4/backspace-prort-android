@@ -251,3 +251,11 @@ export function isValidCustomStatusExpiry(expiresAt: unknown, now: number): expi
     && expiresAt > now
     && expiresAt <= now + CUSTOM_STATUS_MAX_EXPIRY_MS;
 }
+
+/**
+ * The account data export (`GET /api/users/@me/export`, auth.md "Data
+ * export"): the `format` and `version` fields at the top of the document, so
+ * a reader can tell what it holds and how to read it.
+ */
+export const ACCOUNT_EXPORT_FORMAT = 'backspace-account-export';
+export const ACCOUNT_EXPORT_VERSION = 1;

@@ -502,6 +502,13 @@
       "sentToast": "Wir haben einen Bestätigungslink an {{email}} gesendet.",
       "savedToast": "E-Mail-Adresse gespeichert.",
       "removedToast": "E-Mail-Adresse entfernt."
+    },
+    "data": {
+      "sectionTitle": "Deine Daten",
+      "description": "Lade eine Kopie von allem herunter, was diese Instanz zu deinem Konto speichert: Profil, Einstellungen, Nachrichten, Direktnachrichten, Reaktionen, Freunde und gespeicherte Nachrichten, als JSON-Datei. Jede Instanz, die du nutzt, speichert ihre eigenen Daten; lade sie von jeder herunter.",
+      "download": "Meine Daten herunterladen",
+      "preparing": "Wird vorbereitet...",
+      "ready": "Der Download deiner Daten hat begonnen"
     }
   },
   "privacy": {

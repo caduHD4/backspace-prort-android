@@ -502,6 +502,13 @@
       "sentToast": "We sent a confirmation link to {{email}}.",
       "savedToast": "Email saved.",
       "removedToast": "Email removed."
+    },
+    "data": {
+      "sectionTitle": "Your data",
+      "description": "Download a copy of everything this instance holds for your account: profile, settings, messages, direct messages, reactions, friends and saved messages, as a JSON file. Each instance you use keeps its own data; download it from each one.",
+      "download": "Download my data",
+      "preparing": "Preparing...",
+      "ready": "Your data download has started"
     }
   },
   "privacy": {

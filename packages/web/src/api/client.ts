@@ -289,6 +289,8 @@ export class BackspaceApiClient {
     changePassword: (data: ChangePasswordRequest) => Promise<ChangePasswordResponse>;
     updateEmail: (data: UpdateEmailRequest) => Promise<User>;
     resendEmailVerification: (language: string) => Promise<{ ok: true }>;
+    /** The account's data on this instance as a JSON file (auth.md, "Data export"). */
+    exportData: () => Promise<{ blob: Blob; fileName: string }>;
     federationCredential: (data: FederationCredentialRequest) => Promise<FederationCredentialResponse>;
     deleteAccount: (data: DeleteAccountRequest) => Promise<{ success: boolean }>;
     getMutuals: (id: string, homeUserId?: string) => Promise<{ mutualFriends: User[]; mutualSpaces: { id: string; name: string; icon: string | null; avatarColor: string | null }[] }>;
@@ -801,6 +803,12 @@ export class BackspaceApiClient {
         request<ChangePasswordResponse>('POST', '/users/@me/change-password', data),
       updateEmail: (data: UpdateEmailRequest) =>
         request<User>('PUT', '/users/@me/email', data),
+      exportData: async () => {
+        const response = await send('GET', '/users/@me/export');
+        const disposition = response.headers.get('content-disposition') ?? '';
+        const match = /filename="([^"]+)"/.exec(disposition);
+        return { blob: await response.blob(), fileName: match?.[1] ?? 'backspace-export.json' };
+      },
       resendEmailVerification: (language: string) =>
         request<{ ok: true }>('POST', '/users/@me/email/resend-verification', { language }),
       federationCredential: (data: FederationCredentialRequest) =>

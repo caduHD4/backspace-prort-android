@@ -114,6 +114,7 @@ POST   /users/@me/verify-password  { password }          → { valid }
 POST   /users/@me/change-password  { currentPassword?, newPassword } → { token }   (also voids outstanding reset links)
 PUT    /users/@me/email       { email | null, currentPassword, language? } → User (self)   (auth.md §5a)
 POST   /users/@me/email/resend-verification  { language? } → { ok: true }
+GET    /users/@me/export      → JSON file (attachment), the account's data on this instance (auth.md §5c); 3/hour
 DELETE /users/@me             { password, username }      → { success }
 PUT    /users/@me/space-layout { items, folders, updatedAt? } → { items, folders, updatedAt }
 GET    /users/@me/federation-registry                    → { registry: FederationRegistryEntry[], updatedAt: number }

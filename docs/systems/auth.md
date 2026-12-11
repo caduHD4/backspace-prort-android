@@ -11,6 +11,8 @@ Source files:
 - `packages/server/src/utils/mailTemplates.ts` -- Reset and confirmation email text in en/pt/de/ru/zh
 - `packages/web/src/components/auth/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, `VerifyEmailPage.tsx`, `AuthCard.tsx` -- Recovery pages
 - `packages/web/src/components/modals/settingsPanels/AccountEmailSection.tsx` -- Recovery address in Account settings
+- `packages/server/src/routes/accountExport.ts`, `utils/accountExport.ts` -- Account data export (§5c)
+- `packages/web/src/components/modals/settingsPanels/AccountDataSection.tsx` -- "Your data" in Account settings
 - `packages/server/src/utils/auth.ts` -- Password hashing, JWT sign/verify, `authenticate` preHandler, `requireAdmin`
 - `packages/server/src/utils/userDeletion.ts` -- `tombstoneUser()` transactional account erasure
 - `packages/server/src/utils/sanitize.ts` -- `sanitizeUser()` strips internal fields, anonymizes deleted users
@@ -449,6 +451,33 @@ Mail text lives in `mailTemplates.ts`, one catalog per shipped language. The ser
 **Residual exposure this does not undo.** Every instance a user federated with before this change still holds `bcrypt(home password)` for their account, and `/api/auth/login`'s federated self-heal path (§4) still forwards a submitted password to the home instance, so a remote operator who captured the old hash — or who is typed into directly — retains a credential that is meaningful on the home. Migrating the schema does not scrub other operators' databases. **A user who connected to an instance they do not trust should change their home password**; after the change no remote is given the new one.
 
 **Changing the home password no longer touches remotes.** `authStore.changePassword()` calls the home endpoint and updates the local token, and stops there. The remote-propagation machinery (`changePasswordOnRemotes`, `scheduleBackgroundRetry`, `clearPasswordSyncTimers`, the `pendingPasswordSync` / `pendingSyncOrigins` flags and their AccountPanel indicator) is removed: with per-remote secrets there is nothing to propagate.
+
+---
+
+## 5c. Data Export
+
+`GET /api/users/@me/export` (JWT; 3 per hour per address) answers one JSON file, `Content-Disposition: attachment; filename="backspace-export-<host>-<yyyy-mm-dd>.json"`, `Cache-Control: no-store`. It is the account's data **on this instance**: a user of several instances downloads from each (the Account settings section says so). The client button is "Your data" → "Download my data" (`AccountDataSection`, `api.users.exportData`), which saves the blob under the server's file name.
+
+Document (`ACCOUNT_EXPORT_FORMAT` = `backspace-account-export`, `ACCOUNT_EXPORT_VERSION` = 1, in `@backspace/shared/src/constants`):
+
+| Field | Content |
+|---|---|
+| `format`, `version`, `exportedAt`, `instance` | What the file is, when and where it was made |
+| `account` | The self projection (`sanitizeUser(row, true)`: recovery address, privacy settings, status) and `createdAt` |
+| `settings` | Notification settings, space folders, space layout |
+| `connections` | The federation registry entries (origin, label, username, status): no credentials |
+| `spaces` | Memberships with space name, nickname, join time |
+| `friends` | Each friend's id, username and display name, and since when |
+| `blocks` | Blocked identities (home user id + home instance) |
+| `bookmarks` | Saved messages, as stored (bookmarks.md) |
+| `personalStickers` | Name and asset URL |
+| `messages` | Every space-channel message the account wrote (`type = 'user'`), with channel and space id and name, reply target, edit time, attachments (name, type, size, URL) |
+| `directMessages` | Every DM the account wrote, with the conversation id, group name and the other participants (id, username, display name) |
+| `reactions` | Reactions the account left, `kind` `channel` or `dm` |
+
+**Never in it:** the password hash, JWTs and sessions, federation credentials, email tokens, other people's private fields (their email, settings), and other people's messages, including replies to the account's own.
+
+**Streaming.** The small sections are built at once; `messages`, `directMessages` and `reactions` are read by id in pages of `EXPORT_PAGE_SIZE` (500) and written as they are read (`Readable.from` over a generator), so a long history is never held in memory.
 
 ---
 

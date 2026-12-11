@@ -504,6 +504,13 @@
       "sentToast": "Enviamos um link de confirmação para {{email}}.",
       "savedToast": "E-mail salvo.",
       "removedToast": "E-mail removido."
+    },
+    "data": {
+      "sectionTitle": "Seus dados",
+      "description": "Baixe uma cópia de tudo o que esta instância guarda da sua conta: perfil, configurações, mensagens, mensagens diretas, reações, amigos e mensagens salvas, em um arquivo JSON. Cada instância que você usa guarda os próprios dados; baixe de cada uma.",
+      "download": "Baixar meus dados",
+      "preparing": "Preparando...",
+      "ready": "O download dos seus dados começou"
     }
   },
   "privacy": {
