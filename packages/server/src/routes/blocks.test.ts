@@ -235,6 +235,19 @@ describe('block API', () => {
     expect(hasBlocked(testDb, 'ana', dave2)).toBe(false);
   });
 
+  it('blocks by identity from the query, which wins over a row with the same id', async () => {
+    // A remote person whose home id equals a local row id ('bob').
+    const res = await app.inject({ method: 'PUT', url: '/api/users/@me/blocks/bob?homeUserId=bob&homeInstance=https://orbit.test' });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ homeUserId: 'bob', homeInstance: 'orbit.test', user: null });
+    const { hasBlocked } = await import('../utils/userBlocks.js');
+    const localBob = testDb.select().from(schema.users).where(eq(schema.users.id, 'bob')).get()!;
+    expect(hasBlocked(testDb, 'ana', localBob)).toBe(false);
+
+    expect((await app.inject({ method: 'PUT', url: '/api/users/@me/blocks/x?homeUserId=bob' })).json()).toMatchObject({ code: 'validation_failed' });
+    expect((await app.inject({ method: 'PUT', url: '/api/users/@me/blocks/ana?homeUserId=ana&homeInstance=home.test' })).json()).toMatchObject({ code: 'cannot_block_self' });
+  });
+
   it('unblocks by identity when this instance no longer holds the row', async () => {
     seedReplica('dave-1', 'remote-dave', 'orbit.test');
     await block('dave-1');

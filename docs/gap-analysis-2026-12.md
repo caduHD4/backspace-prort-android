@@ -32,7 +32,7 @@ federation.
 | 9 | Session/device list with revoke (needs a sessions table and a `jti` claim) | Security | M-L | Not started |
 | 10 | TOTP two-factor authentication with recovery codes | Security | L | Not started |
 | 11 | Member timeouts (new permission bit, enforcement on send/react) | Moderation | M | Not started |
-| 12 | User blocking and "who can DM me / send friend requests" | Privacy | M | Not started |
+| 12 | User blocking and "who can DM me / send friend requests" | Privacy | M | Implemented |
 | 13 | Message and user reports with a moderation queue | Moderation | L | Not started |
 | 14 | Space invites with expiry, max uses and multiple codes (the instance invite model already exists) | Spaces | M | Not started |
 | 15 | Incoming webhooks per channel, later a bot token API and slash commands | Integrations | M / L | Not started |

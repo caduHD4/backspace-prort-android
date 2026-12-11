@@ -556,6 +556,36 @@
         "label": "Browser-Player ausblenden",
         "description": "Tabs, die in Chrome, Firefox, Edge und anderen Browsern laufen (ein YouTube-Video, ein Web-Player), werden nicht als Hören oder Ansehen angezeigt."
       }
+    },
+    "messages": {
+      "sectionTitle": "Direktnachrichten",
+      "label": "Wer dir schreiben darf",
+      "description": "Gilt, bis du antwortest: Ein Gespräch, in dem du geschrieben hast, bleibt offen.",
+      "options": {
+        "everyone": "Alle",
+        "friends_and_space_members": "Freunde und Personen aus deinen Spaces",
+        "friends": "Nur Freunde"
+      }
+    },
+    "friendRequests": {
+      "sectionTitle": "Freundschaftsanfragen",
+      "label": "Wer dir Freundschaftsanfragen senden darf",
+      "description": "Als gemeinsam zählen nur Spaces auf deiner Heiminstanz.",
+      "options": {
+        "everyone": "Alle",
+        "mutual_spaces": "Personen aus deinen Spaces",
+        "nobody": "Niemand"
+      }
+    },
+    "blocked": {
+      "sectionTitle": "Blockierte Personen",
+      "description": "Blockierte Personen können dir keine Nachrichten und keine Freundschaftsanfragen senden, und ihre Nachrichten in Spaces werden eingeklappt.",
+      "empty": "Du hast niemanden blockiert.",
+      "unblock": "Blockierung aufheben",
+      "unblockName": "Blockierung von {{name}} aufheben",
+      "unknownUser": "Unbekannte Person",
+      "loadFailed": "Deine blockierten Personen konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
     }
   },
   "connections": {

@@ -90,6 +90,15 @@
     "addFriend": "Freund hinzufügen",
     "playingNow": "Spielt gerade"
   },
+  "block": {
+    "block": "Blockieren",
+    "unblock": "Blockierung aufheben",
+    "confirmTitle": "{{name}} blockieren?",
+    "confirmBody": "Diese Person kann dir keine Nachrichten und keine Freundschaftsanfragen mehr senden, und ihr seid keine Freunde mehr. Ihre Nachrichten in Spaces werden eingeklappt. Sie wird nicht benachrichtigt.",
+    "confirm": "Blockieren",
+    "blocked": "{{name}} ist blockiert.",
+    "unblocked": "Blockierung von {{name}} aufgehoben."
+  },
   "activity": {
     "watchStream": "Beitreten, um die Übertragung von {{name}} anzusehen",
     "openSpace": "Zum Server",

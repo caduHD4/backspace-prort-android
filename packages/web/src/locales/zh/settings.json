@@ -554,6 +554,36 @@
         "label": "隐藏浏览器播放器",
         "description": "在 Chrome、Firefox、Edge 等浏览器中播放的标签页（如 YouTube 视频、网页播放器）不会显示为正在收听或观看。"
       }
+    },
+    "messages": {
+      "sectionTitle": "私信",
+      "label": "谁可以给你发私信",
+      "description": "在你回复之前有效：你发过消息的对话会保持开放。",
+      "options": {
+        "everyone": "所有人",
+        "friends_and_space_members": "好友和你所在空间的成员",
+        "friends": "仅好友"
+      }
+    },
+    "friendRequests": {
+      "sectionTitle": "好友请求",
+      "label": "谁可以向你发送好友请求",
+      "description": "只有你主实例上的空间才算作共同空间。",
+      "options": {
+        "everyone": "所有人",
+        "mutual_spaces": "你所在空间的成员",
+        "nobody": "任何人都不可以"
+      }
+    },
+    "blocked": {
+      "sectionTitle": "已屏蔽的用户",
+      "description": "被屏蔽的用户无法给你发私信或好友请求，他们在空间中的消息会被折叠。",
+      "empty": "你还没有屏蔽任何人。",
+      "unblock": "解除屏蔽",
+      "unblockName": "解除对 {{name}} 的屏蔽",
+      "unknownUser": "未知用户",
+      "loadFailed": "无法加载已屏蔽的用户。",
+      "retry": "重试"
     }
   },
   "connections": {

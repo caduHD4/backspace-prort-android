@@ -16,7 +16,8 @@ import { api } from '../../api/client';
 import { useSocialStore } from '../../stores/socialStore';
 import { useSelfIdentity } from '../../stores/authStore';
 import { getAvatarGradient, getSpaceGradient, adjustColor, mutedGradient } from '../../utils/gradients';
-import { parseFederatedUsername } from '../../utils/identity';
+import { homeIdentityOf, parseFederatedUsername } from '../../utils/identity';
+import { useBlockStore, useIsBlocked } from '../../stores/blockStore';
 import { openDirectMessage } from '../../utils/openDirectMessage';
 import { normalizeUserAssets } from '../../utils/assetUrls';
 import { loadFederatedMutuals, type TaggedMutualFriend, type MutualSpace } from '../../utils/mutuals';
@@ -85,6 +86,22 @@ export function UserProfileModal() {
     : { state: 'none' };
 
   const isYou = friendship.state === 'self';
+  const isBlocked = useIsBlocked(user, userOrigin);
+  const canBlock = !!user && !user.isDeleted && homeIdentityOf(user, userOrigin) !== null;
+  const [blockLoading, setBlockLoading] = useState(false);
+
+  const handleUnblock = async () => {
+    if (!user) return;
+    setBlockLoading(true);
+    try {
+      await useBlockStore.getState().unblock(user, userOrigin);
+      addToast(t('social:block.unblocked', { name: user.displayName ?? user.username }), 'success');
+    } catch (err) {
+      addToast(describeError(err), 'warning');
+    } finally {
+      setBlockLoading(false);
+    }
+  };
   const activities = useActivityStore((s) =>
     user
       ? isYou && s.myActivities
@@ -485,7 +502,7 @@ export function UserProfileModal() {
               {t('social:profile.sendMessage')}
             </button>
 
-            {friendship.state === 'none' && (
+            {friendship.state === 'none' && !isBlocked && (
               <button data-icon-motion="pulse" onClick={handleAddFriend} disabled={friendActionLoading}
                 className="flex-1 py-2 rounded-lg text-ui-label font-medium text-txt-primary border border-wash/[0.08] bg-wash/[0.06] hover:bg-wash/[0.10] transition-colors disabled:opacity-50">
                 {friendActionLoading ? '...' : t('social:profile.addFriend')}
@@ -518,6 +535,18 @@ export function UserProfileModal() {
                 {friendActionLoading ? '...' : t('social:friend.remove')}
               </button>
             )}
+
+            {canBlock && user && (isBlocked ? (
+              <button data-icon-motion="press" onClick={() => { void handleUnblock(); }} disabled={blockLoading}
+                className="py-2 px-3 rounded-lg text-ui-label font-medium text-txt-secondary border border-wash/[0.08] hover:bg-wash/[0.06] transition-colors disabled:opacity-50">
+                {blockLoading ? '...' : t('social:block.unblock')}
+              </button>
+            ) : (
+              <button data-icon-motion="press" onClick={() => useBlockStore.getState().requestBlock(user, userOrigin)}
+                className="py-2 px-3 rounded-lg text-ui-label font-medium text-txt-danger border border-txt-danger/30 hover:bg-txt-danger/10 transition-colors">
+                {t('social:block.block')}
+              </button>
+            ))}
           </div>
         )}
       </div>

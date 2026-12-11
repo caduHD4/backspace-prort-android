@@ -85,6 +85,8 @@ The format difference (32-char hex vs 36-char UUID with dashes) allows detecting
 
 Looking up by key first returns a relay-created row whose member rows differ instead of inserting the key a second time (which the unique index answered with a 500 before).
 
+**Blocks and DM policy:** before anything is opened, `403 dm_not_allowed` when the target blocked the caller or the target's `dm_policy` does not admit them (`dmRefusal` in `utils/userBlocks.ts`; the policy is skipped when the target already wrote in the conversation). A caller who blocked the target may still open it: their sends are refused with `user_blocked`. See social.md "Blocking & privacy".
+
 **Caller side:** an existing conversation the caller had closed is reopened for them and a `dm_reopen` is relayed. `POST /api/dm` and `ensureOneOnOneDmChannel` (space invites) share this as `openOneOnOne`.
 
 **Target side (#360):** nothing is sent to the target. A new conversation holds their membership closed, and an existing one they closed stays closed. It reaches their list with the next message sent in it, or the first call started in it: `reopenForClosedMembers` reopens closed members and sends them `dm_channel_created`, with the message as `lastMessage` (see "Automatic Reopen"), before the message or the ring. A local target and a target on another instance (who learns of the conversation from its first relayed message) therefore see it at the same moment. The opener keeps an empty conversation in their own list.
@@ -480,6 +482,7 @@ Users tombstoned **before** this fix already had their 1-on-1 `dm_members` row d
 **Validation** (`checkDmMessageCreate` in `utils/dmMessageRules.ts`, in this order; the WS `dm_message_create` event runs the same check and answers each refusal with an `error` event carrying the code):
 - Caller must be a member (`isDmMember`)
 - Rejected with `403 recipient_deleted` if `isDeadOneOnOne(id, caller)` — read-only Deleted-User thread (see "DM Tombstone Semantics")
+- In a 1-on-1 (`oneOnOnePartner`): `403 user_blocked` when the caller blocked the partner, `403 dm_not_allowed` when the partner blocked the caller or the partner's `dm_policy` does not admit them and the partner has not written in the conversation (`dmRefusal`, `utils/userBlocks.ts`; social.md "Blocking & privacy"). Groups are not checked. The WS nudge goes through the same check
 - `content` a string, `attachments` a list of ids, `replyToId` a string, where present (`400 validation_failed`)
 - Must have content or attachments (not both empty; `400 content_required`)
 - Content max length: 4000 chars (`MAX_MESSAGE_LENGTH`; `400 content_too_long` with `details: { max }`)
@@ -624,6 +627,8 @@ Nothing is written when either fails. The reason depends on the conversation (`n
 - **1-on-1:** `invalid_target` (terminal). The pair never changes, so a retry cannot succeed. This includes a `federatedId` that names a 1-on-1 here, which senders never send for one.
 
 The check reads no new wire field, so events from older senders are judged the same way; every sender version retries `unauthorized_source`.
+
+**The recipient's rules (1-on-1 only).** After the pair check and before `findOrCreateOneOnOne`, the pair member who is not the author is the recipient: when they blocked the author's identity, or their `dm_policy` does not admit the author (and they have not written in this instance's copy of the conversation), the create is refused `dm_not_allowed` (terminal) and no copy is made. The author's instance keeps the message as sent. See social.md "Blocking & privacy".
 
 **`findOrCreateOneOnOne(db, a, b, { open: 'both' })`** (see "1-on-1 DM Creation" for the lookup order):
 - The row holding the key, with its members made the pair (missing ones added open, a same-identity row under another local id re-pointed)

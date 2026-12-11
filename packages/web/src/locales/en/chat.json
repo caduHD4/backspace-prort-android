@@ -30,6 +30,11 @@
       "byMany": "{{names}} reacted"
     }
   },
+  "blockedMessage": {
+    "label": "Blocked message",
+    "show": "Show",
+    "hide": "Hide"
+  },
   "list": {
     "noHistoryPermission": "You do not have permission to view message history in this channel",
     "loading": "Loading messages",

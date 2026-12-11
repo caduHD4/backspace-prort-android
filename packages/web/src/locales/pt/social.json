@@ -92,6 +92,15 @@
     "addFriend": "Adicionar amigo",
     "playingNow": "Jogando agora"
   },
+  "block": {
+    "block": "Bloquear",
+    "unblock": "Desbloquear",
+    "confirmTitle": "Bloquear {{name}}?",
+    "confirmBody": "Essa pessoa não poderá enviar mensagens nem pedidos de amizade para você, e vocês deixarão de ser amigos. As mensagens dela nos espaços ficarão recolhidas. Ela não será avisada.",
+    "confirm": "Bloquear",
+    "blocked": "{{name}} foi bloqueado.",
+    "unblocked": "{{name}} foi desbloqueado."
+  },
   "activity": {
     "watchStream": "Entrar para assistir à transmissão de {{name}}",
     "openSpace": "Ir para o servidor",

@@ -107,7 +107,7 @@ import type {
   TelemetryStatus,
 } from '@backspace/shared';
 import type { Bookmark, BookmarkKind, BookmarkPage } from '@backspace/shared/src/bookmarks';
-import { MESSAGE_PAGING_AFTER, MESSAGE_PAGING_HEADER } from '@backspace/shared';
+import { MESSAGE_PAGING_AFTER, MESSAGE_PAGING_HEADER, type UserBlock } from '@backspace/shared';
 
 export type { FederationPeer, FederationOrphanedAccount, FederationResetEvent, FederationResetEventsResponse, ApprovalRequest, PeeringSubscription, PeeringNotification };
 
@@ -179,6 +179,19 @@ export interface RoleUpdateBody {
 }
 
 /** The `?version=` of an override delete, or nothing when there is no version to send. */
+/**
+ * How a block request names the person: a row id of the instance it goes to,
+ * or a federated identity (the id on their home and that home's host), which
+ * the server takes over any row id (api.md, "Blocks").
+ */
+export type BlockTarget = { userId: string } | { homeUserId: string; homeInstance: string };
+
+function blockPath(target: BlockTarget): string {
+  if ('userId' in target) return `/users/@me/blocks/${encodeURIComponent(target.userId)}`;
+  const query = new URLSearchParams({ homeUserId: target.homeUserId, homeInstance: target.homeInstance });
+  return `/users/@me/blocks/${encodeURIComponent(target.homeUserId)}?${query.toString()}`;
+}
+
 function versionQuery(version: string | undefined): string {
   return version === undefined ? '' : `?${new URLSearchParams({ version }).toString()}`;
 }
@@ -271,6 +284,12 @@ export class BackspaceApiClient {
     putFederationRegistry: (data: { registry: FederationRegistryEntry[]; updatedAt: number }) => Promise<{ ok: boolean; updatedAt: number }>;
     deleteFederationIdentity: (data: FederationIdentityDeleteRequest) => Promise<FederationIdentityDeleteResponse>;
     reattach: (data: ReattachRequest) => Promise<ReattachResponse>;
+    /** The account's blocks on this instance (social.md, "Blocking & privacy"). */
+    blocks: () => Promise<UserBlock[]>;
+    /** Block the person a row of this instance is (`{ userId }`), or the identity named (`{ homeUserId, homeInstance }`). */
+    block: (target: BlockTarget) => Promise<UserBlock>;
+    /** Lift a block, the person named as for `block`. */
+    unblock: (target: BlockTarget) => Promise<{ success: boolean }>;
   };
 
   readonly spaceLayout: {
@@ -793,6 +812,9 @@ export class BackspaceApiClient {
         ),
       reattach: (data: ReattachRequest) =>
         request<ReattachResponse>('POST', '/users/@me/reattach', data),
+      blocks: () => request<UserBlock[]>('GET', '/users/@me/blocks'),
+      block: (target: BlockTarget) => request<UserBlock>('PUT', blockPath(target)),
+      unblock: (target: BlockTarget) => request<{ success: boolean }>('DELETE', blockPath(target)),
     };
 
     this.spaceLayout = {

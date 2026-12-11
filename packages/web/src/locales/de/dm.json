@@ -39,6 +39,10 @@
   "deletedNotice": {
     "accountDeleted": "Das Konto dieser Person wurde gelöscht"
   },
+  "blockedNotice": {
+    "text": "Du hast diese Person blockiert. Hebe die Blockierung auf, um eine Nachricht zu senden.",
+    "unblock": "Blockierung aufheben"
+  },
   "memberRow": {
     "viewProfile": "Profil anzeigen",
     "transferOwnership": "Besitz übertragen",

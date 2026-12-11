@@ -77,18 +77,40 @@ function endRelationships(db: Db, callerId: string, identity: BlockIdentity): vo
   }
 }
 
+interface IdentityQuery {
+  homeUserId?: string;
+  homeInstance?: string;
+}
+
+type BlockTarget =
+  | { kind: 'found'; identity: BlockIdentity; rowId: string | null }
+  | { kind: 'invalid' }
+  | { kind: 'not_found' }
+  | { kind: 'deleted' }
+  | { kind: 'no_identity' };
+
 /**
- * The identity a DELETE names when its row is gone: `homeUserId` and
- * `homeInstance` from the query string, or null when they are absent or
- * malformed.
+ * The person a block request names. An identity in the query string
+ * (`homeUserId` + `homeInstance`, both or neither) wins: `:userId` is then
+ * only a path segment, never looked up, so a remote id that happens to equal
+ * a row id here cannot name that row's user. Without one, `:userId` is a row
+ * of this instance and the person is its identity.
  */
-function identityFromQuery(query: { homeUserId?: unknown; homeInstance?: unknown }): BlockIdentity | null {
-  const homeUserId = typeof query.homeUserId === 'string' ? query.homeUserId.trim() : '';
-  const rawInstance = typeof query.homeInstance === 'string' ? query.homeInstance.trim() : '';
-  if (!homeUserId || homeUserId.length > MAX_HOME_USER_ID_LENGTH || !rawInstance) return null;
-  const homeInstance = identityHostOf(rawInstance);
-  if (!homeInstance) return null;
-  return { homeUserId, homeInstance };
+function resolveTarget(db: Db, userId: string, query: IdentityQuery): BlockTarget {
+  const hasHomeUserId = typeof query.homeUserId === 'string' && query.homeUserId.length > 0;
+  const hasHomeInstance = typeof query.homeInstance === 'string' && query.homeInstance.length > 0;
+  if (hasHomeUserId || hasHomeInstance) {
+    const homeUserId = query.homeUserId?.trim() ?? '';
+    const homeInstance = identityHostOf(query.homeInstance?.trim() ?? '');
+    if (!homeUserId || homeUserId.length > MAX_HOME_USER_ID_LENGTH || !homeInstance) return { kind: 'invalid' };
+    return { kind: 'found', identity: { homeUserId, homeInstance }, rowId: null };
+  }
+  const row = db.select().from(schema.users).where(eq(schema.users.id, userId)).get();
+  if (!row) return { kind: 'not_found' };
+  if (row.isDeleted === 1) return { kind: 'deleted' };
+  const identity = blockIdentityOf(row);
+  if (!identity) return { kind: 'no_identity' };
+  return { kind: 'found', identity, rowId: row.id };
 }
 
 export async function blockRoutes(app: FastifyInstance): Promise<void> {
@@ -103,8 +125,11 @@ export async function blockRoutes(app: FastifyInstance): Promise<void> {
     return reply.code(200).send(rows.map((row) => toWire(db, row)));
   });
 
-  // PUT /api/users/@me/blocks/:userId — block the person row `:userId` is
-  app.put<{ Params: { userId: string } }>('/api/users/@me/blocks/:userId', {
+  // PUT /api/users/@me/blocks/:userId — block the person row `:userId` is,
+  // or, with `homeUserId` + `homeInstance` in the query, the person that
+  // identity names (a person the client knows from another instance's row,
+  // whom this instance may hold no row of).
+  app.put<{ Params: { userId: string }; Querystring: IdentityQuery }>('/api/users/@me/blocks/:userId', {
     preHandler: authenticate,
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
   }, async (request, reply) => {
@@ -112,15 +137,14 @@ export async function blockRoutes(app: FastifyInstance): Promise<void> {
     const caller = db.select().from(schema.users).where(eq(schema.users.id, request.userId)).get();
     if (!caller) return sendError(reply, 401, 'unauthorized');
 
-    const target = db.select().from(schema.users).where(eq(schema.users.id, request.params.userId)).get();
-    if (!target) return sendError(reply, 404, 'user_not_found');
-    if (target.isDeleted === 1) return sendError(reply, 400, 'block_target_invalid');
-
-    const identity = blockIdentityOf(target);
-    if (!identity) return sendError(reply, 400, 'block_target_invalid');
+    const target = resolveTarget(db, request.params.userId, request.query);
+    if (target.kind === 'invalid') return sendError(reply, 400, 'validation_failed', { field: 'homeInstance' });
+    if (target.kind === 'not_found') return sendError(reply, 404, 'user_not_found');
+    if (target.kind === 'deleted' || target.kind === 'no_identity') return sendError(reply, 400, 'block_target_invalid');
+    const { identity } = target;
 
     const callerIdentity = blockIdentityOf(caller);
-    if (target.id === caller.id || (callerIdentity && sameBlockIdentity(identity, callerIdentity))) {
+    if (target.rowId === caller.id || (callerIdentity && sameBlockIdentity(identity, callerIdentity))) {
       return sendError(reply, 400, 'cannot_block_self');
     }
 
@@ -152,16 +176,18 @@ export async function blockRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // DELETE /api/users/@me/blocks/:userId — lift the block of the person row
-  // `:userId` is. When this instance no longer holds that row, the query's
-  // `homeUserId` + `homeInstance` (as the block list gave them) name the person.
-  app.delete<{ Params: { userId: string }; Querystring: { homeUserId?: string; homeInstance?: string } }>('/api/users/@me/blocks/:userId', {
+  // `:userId` is, or of the identity the query names (as the block list gave
+  // it), which is how a person this instance no longer holds a row of is
+  // unblocked.
+  app.delete<{ Params: { userId: string }; Querystring: IdentityQuery }>('/api/users/@me/blocks/:userId', {
     preHandler: authenticate,
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
   }, async (request, reply) => {
     const db = getDb();
-    const target = db.select().from(schema.users).where(eq(schema.users.id, request.params.userId)).get();
-    const identity = (target ? blockIdentityOf(target) : null) ?? identityFromQuery(request.query);
-    if (!identity) return sendError(reply, 404, 'user_not_found');
+    const target = resolveTarget(db, request.params.userId, request.query);
+    if (target.kind === 'invalid') return sendError(reply, 400, 'validation_failed', { field: 'homeInstance' });
+    if (target.kind !== 'found') return sendError(reply, 404, 'user_not_found');
+    const { identity } = target;
 
     const removed = db.delete(schema.userBlocks)
       .where(and(

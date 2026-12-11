@@ -32,6 +32,7 @@ import { useFederationStore } from '../stores/federationStore';
 import { notePendingOriginReady } from '../stores/pendingMessageRehydrate';
 import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
 import { useBookmarkStore } from '../stores/bookmarkStore';
+import { useBlockStore } from '../stores/blockStore';
 import { detectClientKind } from '../platform/clientKind';
 import { fetchCurrentActivities } from '../platform/activityBridge';
 import { ConnectionState as LiveKitConnectionState } from 'livekit-client';
@@ -640,6 +641,10 @@ function handleEvent(origin: string, event: ServerEvent, readyAlreadyDelivered =
         loadRequests();
       }
 
+      // The account's blocks live on its home (blockStore.ts): reload them
+      // when that instance is (re)connected.
+      useBlockStore.getState().loadOnReady(origin);
+
       // Populate rejected peer origins for DM member indicators
       if (isHome) {
         rejectedPeerOrigins.clear();
@@ -1117,10 +1122,25 @@ function handleEvent(origin: string, event: ServerEvent, readyAlreadyDelivered =
       const { removeRequestById } = useSocialStore.getState();
       removeRequestById(event.requestId, origin);
       const { addToast } = useUIStore.getState();
+      if (event.reason === 'friend_request_not_allowed') {
+        // The recipient's block or privacy setting: the neutral code's words.
+        addToast(describeErrorCode(event.reason, event.message), 'warning');
+        break;
+      }
       addToast(
         `Friend request to ${event.targetHandle} could not be delivered: ${event.message}`,
         'warning',
       );
+      break;
+    }
+
+    case 'user_block_added': {
+      useBlockStore.getState().applyAdded(event.block, origin);
+      break;
+    }
+
+    case 'user_block_removed': {
+      useBlockStore.getState().applyRemoved(event.homeUserId, event.homeInstance);
       break;
     }
 

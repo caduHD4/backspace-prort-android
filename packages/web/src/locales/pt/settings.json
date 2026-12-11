@@ -558,6 +558,36 @@
         "label": "Ocultar players de navegador",
         "description": "Abas tocando no Chrome, Firefox, Edge e outros navegadores (um vídeo do YouTube, um player web) não aparecem como ouvindo ou assistindo."
       }
+    },
+    "messages": {
+      "sectionTitle": "Mensagens diretas",
+      "label": "Quem pode enviar mensagens para você",
+      "description": "Vale até você responder: uma conversa em que você já escreveu continua aberta.",
+      "options": {
+        "everyone": "Todos",
+        "friends_and_space_members": "Amigos e pessoas dos seus espaços",
+        "friends": "Somente amigos"
+      }
+    },
+    "friendRequests": {
+      "sectionTitle": "Pedidos de amizade",
+      "label": "Quem pode enviar pedidos de amizade",
+      "description": "Só contam como em comum os espaços da sua instância de origem.",
+      "options": {
+        "everyone": "Todos",
+        "mutual_spaces": "Pessoas dos seus espaços",
+        "nobody": "Ninguém"
+      }
+    },
+    "blocked": {
+      "sectionTitle": "Usuários bloqueados",
+      "description": "Usuários bloqueados não podem enviar mensagens nem pedidos de amizade para você, e as mensagens deles nos espaços ficam recolhidas.",
+      "empty": "Você não bloqueou ninguém.",
+      "unblock": "Desbloquear",
+      "unblockName": "Desbloquear {{name}}",
+      "unknownUser": "Usuário desconhecido",
+      "loadFailed": "Não foi possível carregar seus usuários bloqueados.",
+      "retry": "Tentar novamente"
     }
   },
   "connections": {

@@ -28,6 +28,8 @@ import { isMine, isFederationGlobeApplicable, userDisplayName } from '../../util
 import { useDmViewer } from '../../hooks/useDmViewer';
 import { formatDmHeaderName, formatDmInputLabel, isDeletedPartnerDm } from '../../utils/dmFormatters';
 import { DmDeletedNotice } from '../chat/DmDeletedNotice';
+import { DmBlockedNotice } from '../chat/DmBlockedNotice';
+import { useIsBlocked } from '../../stores/blockStore';
 import { useCanonicalUserView } from '../../utils/userViewLookup';
 import type { User } from '@backspace/shared';
 import { Tooltip } from '../ui/Tooltip';
@@ -125,6 +127,8 @@ export function MainContent() {
   const _rawFirstOther = _dmChannel?.members.filter(m => !isMine(m, dmViewer.origin, dmViewer.self))[0] ?? null;
   const _FALLBACK_USER = { id: '', username: '', createdAt: 0, isAdmin: false, replicatedInstances: [] } as unknown as User;
   const _canonicalFirstOther = useCanonicalUserView(_rawFirstOther ?? _FALLBACK_USER, dmViewer.origin);
+  // A 1-on-1 with someone the user blocked: the composer says why it is closed.
+  const _dmPartnerBlocked = useIsBlocked(_dmChannel && !_dmChannel.ownerId ? _rawFirstOther : null, dmViewer.origin);
 
   // Reset search when channel changes
   useEffect(() => {
@@ -464,7 +468,9 @@ export function MainContent() {
         <MessageList channelId={currentChannelId} jumpToMessageId={jumpToMessageId} onJumpHandled={clearJumpRequest} />
         {dmPartnerDeleted
           ? <DmDeletedNotice />
-          : <MessageInput channelId={currentChannelId} channelName={`@${dmName}`} placeholder={dmInputPlaceholder} />}
+          : _dmPartnerBlocked && _rawFirstOther
+            ? <DmBlockedNotice user={_rawFirstOther} origin={dmViewer.origin} />
+            : <MessageInput channelId={currentChannelId} channelName={`@${dmName}`} placeholder={dmInputPlaceholder} />}
         <SearchPopover
           open={searchOpen}
           onClose={() => setSearchOpen(false)}

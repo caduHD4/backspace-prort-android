@@ -40,6 +40,10 @@
   "deletedNotice": {
     "accountDeleted": "A conta deste usuário foi excluída"
   },
+  "blockedNotice": {
+    "text": "Você bloqueou este usuário. Desbloqueie-o para enviar uma mensagem.",
+    "unblock": "Desbloquear"
+  },
   "memberRow": {
     "viewProfile": "Ver perfil",
     "transferOwnership": "Transferir propriedade",
