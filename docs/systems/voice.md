@@ -705,7 +705,7 @@ Unmounting `VoiceGrid` only detaches the tile elements; it does not publish or s
 
 | Feature | Default | User Control | Notes |
 |---------|---------|-------------|-------|
-| Echo Cancellation | on | yes | Stays on during screen share (Chrome AEC handles it) |
+| Echo Cancellation | on | yes | Stays on during screen share. On Chromium the app's mix plays through the echo reference loopback (below) |
 | Noise Suppression | overridden | — | Managed by RNNoise state |
 | Auto Gain Control | on | yes | |
 | RNNoise (ML) | on | yes | When enabled: browser NS forced off |
@@ -718,6 +718,8 @@ Unmounting `VoiceGrid` only detaches the tile elements; it does not publish or s
   autoGainControl: userSetting,
 }
 ```
+
+**Echo reference loopback** (`audio/echoReferenceOutput.ts`). Chromium's echo canceller only takes WebRTC remote tracks played by a media element as its reference; output of `ctx.destination` is invisible to it, so the others heard themselves through the microphone. Measured on Linux with Electron 43 and a virtual echo path: residual about -27 dB with the Web Audio output (the same as with cancellation off), below -90 dB with the loopback. `echoCancellation: 'all'` is not available there. While a capture is live with echo cancellation on, `AudioManager` moves `masterCompressor` from `ctx.destination` to a `MediaStreamAudioDestinationNode` that is sent through two local `RTCPeerConnection`s and played on a detached `<audio>` element (Opus stereo, 510 kbps, no DTX; the output device is set on the element). It needs `userAgentData` to report a non-mobile Chromium; phones, other engines, a disabled echo cancellation, or a loopback that fails to connect in 5 s keep the direct output. A connection that fails, or stays disconnected for 3 s, also goes back to the direct output, as does releasing the capture. The loopback adds a few tens of milliseconds to playback.
 
 **Screen share audio (when enabled):**
 ```typescript
@@ -757,7 +759,7 @@ The microphone is not sent all the time: a gate between the input gain and the p
 
 - **Graph.** `inputGain → gateGain → inputDestination` (the track LiveKit publishes, via `getFreshTrack()`); a second analyser (`gateAnalyser`, `fftSize` 1024) reads the signal *before* the gate. Nothing else reads the destination, so voice messages and the speech-to-text input are not gated.
 - **Decision** (`audio/voiceGate.ts`, pure and tested). `AudioManager` polls the level every 20 ms (RMS in dB relative to full scale) and gives it to `VoiceGate.update`. The gate opens above the threshold, stays open down to 3 dB under it, and closes 300 ms after the level last passed that line. The gain ramps with a 4 ms time constant opening and 50 ms closing. There is no look-ahead, so the very first few milliseconds of a word after silence can be soft.
-- **Two modes.** *Automatic* (default, `inputSensitivityAuto`): the gate tracks the noise floor of the room (falls fast, rises slowly, more slowly while open, so speech does not raise it) and opens 10 dB above it, clamped to -60..-32 dB. *Manual*: `inputSensitivity`, 0..100, maps to a fixed threshold from -10 dB (0, least sensitive) to -70 dB (100, most sensitive). Changing the microphone resets what the automatic mode learned.
+- **Two modes.** *Automatic* (default, `inputSensitivityAuto`): the gate tracks the noise floor of the room (falls fast, rises slowly, more slowly while open, so speech does not raise it) and opens 10 dB above it, clamped to -60..-32 dB. While the speaker output (an analyser on `masterCompressor`) is above -45 dB, and 250 ms after, it needs 8 dB more to open (4 dB more to stay open) and the noise floor does not rise, so leftover echo is neither sent nor learned as room noise. *Manual*: `inputSensitivity`, 0..100, maps to a fixed threshold from -10 dB (0, least sensitive) to -70 dB (100, most sensitive). Changing the microphone resets what the automatic mode learned.
 - **State.** `voiceStore.inputSensitivityAuto` and `inputSensitivity` are persisted; the setters call `AudioManager.setVoiceGate`, and `useLiveKit`'s mic sync applies the stored values when the audio context is created. Both defaults are client-side only: nothing is sent to the server.
 - **UI.** `AudioInputSection` (Settings → Voice → Input): a switch for automatic, a slider that is disabled while automatic is on, and the level meter read from `AudioManager.getVoiceGateState()` with a mark at the current threshold (it moves by itself in automatic mode). Bars are green while the gate is open and amber while it is closed.
 - **Speaking indicator.** The local indicator (`SpeakingDetector`) shows the user as speaking only while the gate is open, so it matches what the others hear.

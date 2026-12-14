@@ -269,13 +269,11 @@ jobs:
         # Runs before the signature check below, mirroring afterPack's own
         # order (fuses are flipped, then the bundle is sealed).
         #
-        # `npx --no` is deliberate: it runs the @electron/fuses already pinned
-        # in this package's devDependencies and hard-fails instead of reaching
-        # the registry. A bare `npx` would verify the shipped binaries with
-        # whatever version the registry happens to serve, which is exactly the
-        # coupling this check must not have: the CLI's "<Fuse> is <State>"
-        # lines are parsed below, and afterPack.js flips the fuses using the
-        # pinned copy of the same package.
+        # The CLI is run with `node` from this package's node_modules: it is the
+        # pinned devDependency that afterPack.js flips the fuses with, it never
+        # reaches the registry, and it does not go through the `npx` shim, which
+        # on Windows has looked for the module outside the package and failed
+        # the check. The "<Fuse> is <State>" lines are parsed below.
         run: |
           set -euo pipefail
 
@@ -337,7 +335,7 @@ jobs:
             # GITHUB_ACTIONS as a colour-capable terminal), and the escape
             # codes wrap the very words matched below. FORCE_COLOR=0 turns
             # that off; the sed strips any that survive anyway.
-            if ! fuses="$(FORCE_COLOR=0 npx --no @electron/fuses read --app "$artifact" 2>&1 \
+            if ! fuses="$(FORCE_COLOR=0 node node_modules/@electron/fuses/dist/bin.js read --app "$artifact" 2>&1 \
                 | sed -e "s/${esc}\[[0-9;]*m//g")"; then
               echo "$fuses"
               echo "::error::${artifact}: could not read the Electron fuse wire (output above)"

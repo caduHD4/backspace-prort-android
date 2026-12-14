@@ -14,6 +14,7 @@ export function cancelDictation() {
     if (job.recorder?.state === 'recording') job.recorder.stop();
     job.stream?.getTracks().forEach((track) => track.stop());
     speechRecognition.release();
+    AudioManager.getInstance().setMicHeld(false);
   }
   useDictationStore.setState({ recording: false });
 }
@@ -28,6 +29,8 @@ export async function pressDictation(auto = true): Promise<void> {
   if (!asr.installed.includes(asr.model)) { useDictationStore.setState({ error: 'model-not-installed' }); return; }
   const job: Recording = { auto, released: false, cancelled: false, chunks: [], room: getActiveRoom(), channel: state.currentVoiceChannelId, dm: state.activeDmCall, unsubscribe: () => {} };
   current = job; useDictationStore.setState({ recording: true, error: '' });
+  // What is dictated is turned into text, not sent to the call as spoken.
+  AudioManager.getInstance().setMicHeld(true);
   job.unsubscribe = useVoiceStore.subscribe(() => { if (!live(job)) cancelDictation(); });
   try {
     // Resume speaker output on the original user gesture, including keyboard holds.
@@ -49,6 +52,7 @@ export async function pressDictation(auto = true): Promise<void> {
 export function releaseDictation() {
   const job = current; if (!job || job.released) return;
   job.released = true; clearTimeout(job.timer);
+  AudioManager.getInstance().setMicHeld(false);
   useDictationStore.setState({ recording: false });
   if (job.recorder?.state === 'recording') { useDictationStore.setState({ phase: 'transcribing' }); job.recorder.stop(); }
   else if (!job.recorder) cancelDictation(); // Release before permission resolves: discard late stream.

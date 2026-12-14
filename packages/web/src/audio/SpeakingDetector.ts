@@ -190,7 +190,7 @@ export class SpeakingDetector {
         this.holdCounters.delete(this.localIdentity);
       } else {
         const audio = AudioManager.getInstance();
-        if (!audio.isVoiceGateOpen()) {
+        if (!audio.isVoiceGateOpen() && !store.textVoiceBusy) {
           // The voice gate is not sending the microphone, so nobody hears
           // this speaker: the indicator must not claim otherwise.
           this.holdCounters.delete(this.localIdentity);

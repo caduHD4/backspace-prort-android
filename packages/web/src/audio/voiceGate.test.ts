@@ -118,3 +118,50 @@ describe('automatic gate', () => {
     expect(gate.thresholdDb).toBe(-50);
   });
 });
+
+describe('automatic gate while the speakers play', () => {
+  const PLAYOUT_DB = -20;
+  function feedOverPlayout(gate: VoiceGate, levelDb: number, from: number, ms: number): number {
+    let now = from;
+    for (; now < from + ms; now += 20) gate.update(levelDb, now, PLAYOUT_DB);
+    return now;
+  }
+
+  it('does not open for echo that would open it in silence', () => {
+    const silent = new VoiceGate();
+    expect(feed(silent, -45, 0, 100).open).toBe(true);
+    const playing = new VoiceGate();
+    feedOverPlayout(playing, -45, 0, 100);
+    expect(playing.isOpen).toBe(false);
+  });
+
+  it('still opens for the user talking over the others', () => {
+    const gate = new VoiceGate();
+    const now = feedOverPlayout(gate, -70, 0, 1000);
+    feedOverPlayout(gate, -25, now, 100);
+    expect(gate.isOpen).toBe(true);
+  });
+
+  it('keeps guarding for a moment after the output stops, then lets go', () => {
+    const gate = new VoiceGate();
+    let now = feedOverPlayout(gate, -70, 0, 1000);
+    ({ now } = feed(gate, -70, now, 100));
+    expect(gate.thresholdDb).toBeCloseTo(-52);
+    feed(gate, -70, now, 500);
+    expect(gate.thresholdDb).toBeCloseTo(-60);
+  });
+
+  it('does not learn echo as the noise of the room', () => {
+    const gate = new VoiceGate();
+    const now = feedOverPlayout(gate, -45, 0, 60_000);
+    feed(gate, -70, now, 1000);
+    expect(gate.thresholdDb).toBeCloseTo(-60);
+  });
+
+  it('leaves a manual threshold where the user put it', () => {
+    const gate = new VoiceGate();
+    gate.configure({ auto: false, sensitivity: 50 });
+    feedOverPlayout(gate, -70, 0, 100);
+    expect(gate.thresholdDb).toBe(-40);
+  });
+});

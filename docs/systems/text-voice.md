@@ -58,8 +58,15 @@ are never embedded in the application bundle or in the server image.
 
 ## Call behavior
 
-Text mode releases actual hardware capture, rejects queued acquisitions, stops
-late permission results and skips microphone pre-arming on subsequent joins.
+By default, text mode releases actual hardware capture, rejects queued
+acquisitions, stops late permission results and skips microphone pre-arming on
+subsequent joins. With **Keep the microphone on** (`textVoiceKeepMic`, persisted)
+the microphone is captured, processed and gated as in a normal call, and the
+synthetic speech is mixed into the same published track. A denied microphone
+still leaves text voice working. While dictating, the gate is held closed
+(`AudioManager.setMicHeld`), so what is dictated is not also heard live. The
+composer is headed by a card with the button that turns the mode off.
+
 Synthetic samples enter the existing Web Audio microphone destination directly,
 bypassing microphone gain, echo cancellation and noise suppression. LiveKit
 publishes the user's normal microphone track, so listeners need no TTS support.

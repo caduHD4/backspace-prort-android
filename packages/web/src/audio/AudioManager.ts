@@ -3,6 +3,7 @@ import rnnoiseWorkletPath from '@sapphi-red/web-noise-suppressor/rnnoiseWorklet.
 import rnnoiseWasmPath from '@sapphi-red/web-noise-suppressor/rnnoise.wasm?url';
 import rnnoiseWasmSimdPath from '@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url';
 import { VoiceGate, rmsToDb, type VoiceGateSettings } from './voiceGate';
+import { EchoReferenceOutput, needsEchoReferenceLoopback, type UserAgentData } from './echoReferenceOutput';
 
 /** How often the voice gate reads the microphone level. */
 const GATE_POLL_MS = 20;
@@ -27,6 +28,14 @@ export class AudioManager {
   private gateTimer: ReturnType<typeof setInterval> | null = null;
   private readonly voiceGate = new VoiceGate();
   private inputLevelDb = -100;
+  // What the speakers are being given, so the gate can tell the others' voices
+  // coming back through the microphone from the user's own.
+  private playoutAnalyser: AnalyserNode | null = null;
+  // While capturing with echo cancellation, the mix plays through this instead
+  // of ctx.destination; see echoReferenceOutput.ts.
+  private echoReference: EchoReferenceOutput | null = null;
+  private echoReferenceWanted = false;
+  private echoReferenceChain: Promise<void> = Promise.resolve();
   private masterCompressor: DynamicsCompressorNode | null = null;
   private masterBoost: GainNode | null = null;
   
@@ -61,12 +70,22 @@ export class AudioManager {
   // gesture can re-attempt cleanly.
   private inputDenialError: Error | null = null;
   private textInputOnly = false;
+  // Keeps the microphone out of the call while it is being used for something else.
+  private micHeld = false;
 
   /** Replace hardware capture with synthetic speech without changing the call transport. */
   setTextInputOnly(enabled: boolean): void {
     if (enabled === this.textInputOnly) return;
     this.textInputOnly = enabled;
     this.releaseInputStream();
+  }
+
+  /**
+   * Stops sending the microphone without releasing it, as while dictating with
+   * the call mic on. Synthetic speech is not affected.
+   */
+  setMicHeld(held: boolean): void {
+    this.micHeld = held;
   }
 
   getSpeechInput(): AudioNode {
@@ -116,6 +135,9 @@ export class AudioManager {
     this.masterBoost.gain.value = 1.41; // +3dB
     this.masterBoost.connect(this.masterCompressor);
     this.masterCompressor.connect(this.ctx.destination);
+    this.playoutAnalyser = this.ctx.createAnalyser();
+    this.playoutAnalyser.fftSize = 1024;
+    this.masterCompressor.connect(this.playoutAnalyser);
 
     this.gateGain = this.ctx.createGain();
     this.gateGain.gain.value = 0;
@@ -168,14 +190,63 @@ export class AudioManager {
     await this.applyOutputDevice();
   }
 
+  private get outputSinkId(): string {
+    return this.desiredOutputDeviceId === 'default' ? '' : this.desiredOutputDeviceId;
+  }
+
   private async applyOutputDevice(): Promise<void> {
-    if (!this.ctx || !('setSinkId' in this.ctx)) return;
+    if (!this.ctx) return;
     try {
-      const sinkId = this.desiredOutputDeviceId === 'default' ? '' : this.desiredOutputDeviceId;
+      const sinkId = this.outputSinkId;
+      await this.echoReference?.setSinkId(sinkId);
+      if (!('setSinkId' in this.ctx)) return;
       await (this.ctx as any).setSinkId(sinkId);
       console.log(`[AudioManager] Output device set to: ${this.desiredOutputDeviceId}`);
     } catch (err) {
       console.error('[AudioManager] Failed to set output device:', err);
+    }
+  }
+
+  /**
+   * Routes the mix through the echo reference loopback, or back to the direct
+   * output. Calls are serialized; the last one wins.
+   */
+  private setEchoReference(wanted: boolean): void {
+    this.echoReferenceWanted = wanted;
+    this.echoReferenceChain = this.echoReferenceChain.then(() => this.syncEchoReference());
+  }
+
+  private async syncEchoReference(): Promise<void> {
+    const ctx = this.ctx;
+    const mix = this.masterCompressor;
+    if (!ctx || !mix) return;
+
+    if (!this.echoReferenceWanted) {
+      const reference = this.echoReference;
+      if (!reference) return;
+      this.echoReference = null;
+      mix.disconnect(reference.input);
+      mix.connect(ctx.destination);
+      reference.close();
+      return;
+    }
+
+    const ua = (navigator as Navigator & { userAgentData?: UserAgentData }).userAgentData;
+    if (this.echoReference || !needsEchoReferenceLoopback(ua)) return;
+    try {
+      const reference = await EchoReferenceOutput.open(ctx, this.outputSinkId, () => {
+        if (this.echoReference) this.setEchoReference(false);
+      });
+      if (!this.echoReferenceWanted) {
+        reference.close();
+        return;
+      }
+      mix.disconnect(ctx.destination);
+      mix.connect(reference.input);
+      this.echoReference = reference;
+      console.log('[AudioManager] Echo reference loopback active');
+    } catch (err) {
+      console.warn('[AudioManager] Echo reference unavailable; echo cancellation will not hear the app output:', err);
     }
   }
 
@@ -350,6 +421,7 @@ export class AudioManager {
       // `ended` event fires and we notify subscribers — provided the stream is
       // still the active one (identity check guards against later replacements).
       this.attachInputEndedListeners(newStream);
+      this.setEchoReference(this.voiceEchoCancellation);
 
       if (this.ctx && this.inputGain) {
         if (this.inputSource) {
@@ -419,6 +491,7 @@ export class AudioManager {
     // The missing currentStream makes the next join acquire a fresh stream.
     this.currentInputDeviceId = 'default';
     this.streamGeneration++;
+    this.setEchoReference(false);
   }
 
   /**
@@ -599,7 +672,7 @@ export class AudioManager {
 
   /** Whether what the microphone hears is being sent. False means the gate has the voice muted. */
   isVoiceGateOpen(): boolean {
-    return this.voiceGate.isOpen;
+    return this.voiceGate.isOpen && !this.micHeld;
   }
 
   private startVoiceGate(): void {
@@ -610,12 +683,18 @@ export class AudioManager {
   private pollVoiceGate(): void {
     const ctx = this.ctx;
     if (!ctx || !this.gateAnalyser || !this.gateBuffer || !this.gateGain) return;
-    this.gateAnalyser.getFloatTimeDomainData(this.gateBuffer);
-    let sumSquares = 0;
-    for (let i = 0; i < this.gateBuffer.length; i++) sumSquares += this.gateBuffer[i]! * this.gateBuffer[i]!;
-    this.inputLevelDb = rmsToDb(Math.sqrt(sumSquares / this.gateBuffer.length));
-    const open = this.voiceGate.update(this.inputLevelDb, performance.now());
+    this.inputLevelDb = this.readLevelDb(this.gateAnalyser, this.gateBuffer);
+    const playoutDb = this.playoutAnalyser ? this.readLevelDb(this.playoutAnalyser, this.gateBuffer) : -100;
+    const open = this.voiceGate.update(this.inputLevelDb, performance.now(), playoutDb) && !this.micHeld;
     this.gateGain.gain.setTargetAtTime(open ? 1 : 0, ctx.currentTime, open ? GATE_OPEN_TIME_CONSTANT : GATE_CLOSE_TIME_CONSTANT);
+  }
+
+  /** The RMS level of an analyser's latest window; `buffer` must be `fftSize` long. */
+  private readLevelDb(analyser: AnalyserNode, buffer: Float32Array<ArrayBuffer>): number {
+    analyser.getFloatTimeDomainData(buffer);
+    let sumSquares = 0;
+    for (let i = 0; i < buffer.length; i++) sumSquares += buffer[i]! * buffer[i]!;
+    return rmsToDb(Math.sqrt(sumSquares / buffer.length));
   }
 
   getAnalyserNode(): AnalyserNode {
