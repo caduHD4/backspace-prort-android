@@ -39,6 +39,35 @@ function setTextVoiceMode(value: boolean): void {
   if (!value) void getLocalTextVoiceProvider().releaseTextVoice?.();
 }
 
+/** Whether the real microphone stays in the call next to the synthetic voice. */
+function KeepMicRow() {
+  const { t } = useTranslation('voice');
+  const keepMic = useVoiceStore((state) => state.textVoiceKeepMic);
+  return <div className="flex items-center justify-between gap-4">
+    <div>
+      <div className="text-sm text-txt-primary">{t('textVoice.keepMic')}</div>
+      <p className="mt-0.5 text-xs leading-relaxed text-txt-secondary">{t(keepMic ? 'textVoice.micOn' : 'textVoice.micOff')}</p>
+    </div>
+    <Toggle
+      enabled={keepMic}
+      onChange={(value) => { cancelDictation(); useVoiceStore.getState().setTextVoiceKeepMic(value); }}
+      ariaLabel={t('textVoice.keepMic')}
+    />
+  </div>;
+}
+
+/** Heads the composer while the mode is on: what it is doing and the way out. */
+function ActiveModeCard() {
+  const { t } = useTranslation('voice');
+  return <div className="space-y-3 rounded-xl border border-accent-primary/30 bg-accent-primary/10 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <span className="text-sm font-semibold text-accent-primary">{t('textVoice.active')}</span>
+      <button data-icon-motion="press" type="button" onClick={() => setTextVoiceMode(false)} className="rounded-xl bg-accent-rose px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-rose/80">{t('textVoice.turnOff')}</button>
+    </div>
+    <KeepMicRow />
+  </div>;
+}
+
 /** The on/off card shown in Settings → Voice. */
 export function TextVoiceSettings() {
   const { t } = useTranslation('voice');
@@ -52,7 +81,7 @@ export function TextVoiceSettings() {
       </div>
       <Toggle enabled={enabled} onChange={setTextVoiceMode} ariaLabel={t('textVoice.enable')} />
     </div>
-    {enabled && <p className="mt-3 text-xs text-accent-primary">{t('textVoice.micOff')}</p>}
+    {enabled && <div className="mt-3 border-t border-wash/10 pt-3"><KeepMicRow /></div>}
   </div>;
 }
 
@@ -197,6 +226,7 @@ export function TextVoiceComposer() {
   if (!modelsKnown) return null;
   if (!setupDone) {
     return <div className="space-y-3">
+      <ActiveModeCard />
       <div className="space-y-3 rounded-xl border border-accent-primary/20 bg-accent-primary/5 p-4">
         <div>
           <div className="text-sm font-semibold text-txt-primary">{t('textVoice.setupTitle')}</div>
@@ -210,11 +240,11 @@ export function TextVoiceComposer() {
           : <button data-icon-motion="press" type="button" onClick={() => void runSetup()} className="ui-button ui-button-primary">{t('textVoice.setupAction')}</button>}
       </div>
       {message && <p role="alert" className="text-sm text-accent-rose">{message}</p>}
-      <button data-icon-motion="press" type="button" onClick={() => setTextVoiceMode(false)} className="block text-xs text-txt-secondary transition-colors hover:text-txt-primary">{t('textVoice.turnOff')}</button>
     </div>;
   }
 
   return <div className="space-y-4">
+    <ActiveModeCard />
     <textarea
       ref={input}
       autoFocus
@@ -317,7 +347,6 @@ export function TextVoiceComposer() {
               </div>
             : <button data-icon-motion="press" type="button" disabled={busy || working} onClick={() => setConfirmDelete(true)} className="text-xs text-accent-rose disabled:opacity-40">{t('textVoice.removeModels')}</button>}
         </div>}
-        <button data-icon-motion="press" type="button" onClick={() => setTextVoiceMode(false)} className="block text-xs text-txt-secondary transition-colors hover:text-txt-primary">{t('textVoice.turnOff')}</button>
       </div>}
     </div>
   </div>;

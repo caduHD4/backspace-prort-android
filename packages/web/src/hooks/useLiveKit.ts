@@ -339,6 +339,7 @@ export function useLiveKit() {
   
   const isMuted = useVoiceStore((s) => s.isMuted);
   const textVoiceEnabled = useVoiceStore((s) => s.textVoiceEnabled);
+  const textVoiceKeepMic = useVoiceStore((s) => s.textVoiceKeepMic);
   const isDeafened = useVoiceStore((s) => s.isDeafened);
   const isCameraOn = useVoiceStore((s) => s.isCameraOn);
   const isScreenSharing = useVoiceStore((s) => s.isScreenSharing);
@@ -622,11 +623,13 @@ export function useLiveKit() {
       try {
         if (!isCurrentRoom()) return;
         const audioManager = AudioManager.getInstance();
-        audioManager.setTextInputOnly(textVoiceEnabled);
+        // Text voice alone never touches the hardware; keeping the mic on makes it an addition to it.
+        const captureBlocked = textVoiceEnabled && !textVoiceKeepMic;
+        audioManager.setTextInputOnly(captureBlocked);
 
         // Sync voice processing settings to AudioManager
-        if (!textVoiceEnabled) audioManager.setVoiceProcessing({ echoCancellation, noiseSuppression, autoGainControl });
-        await audioManager.setRnnoiseEnabled(textVoiceEnabled ? false : rnnoiseEnabled);
+        if (!captureBlocked) audioManager.setVoiceProcessing({ echoCancellation, noiseSuppression, autoGainControl });
+        await audioManager.setRnnoiseEnabled(captureBlocked ? false : rnnoiseEnabled);
         if (!isCurrentRoom()) return;
 
         const micPub = r.localParticipant.getTrackPublications()
@@ -657,7 +660,8 @@ export function useLiveKit() {
         // and at the right volume, then republish if the published track is
         // stale or missing.
         try {
-          await audioManager.setInputDevice(inputDeviceId);
+          // With a denied mic, text voice still publishes its synthetic speech.
+          if (!micPermissionDenied) await audioManager.setInputDevice(inputDeviceId);
         } catch (err: any) {
           if (!isCurrentRoom()) return;
           // Late denial (e.g. iOS standalone PWA where the pre-arm in
@@ -705,7 +709,7 @@ export function useLiveKit() {
       cancelled = true;
       unsubscribeResume();
     };
-  }, [isMuted, isDeafened, spaceMutedUserIds, spaceDeafenedUserIds, permissionMutedUserIds, inputDeviceId, inputVolume, isConnected, echoCancellation, noiseSuppression, autoGainControl, rnnoiseEnabled, micPermissionDenied, textVoiceEnabled]);
+  }, [isMuted, isDeafened, spaceMutedUserIds, spaceDeafenedUserIds, permissionMutedUserIds, inputDeviceId, inputVolume, isConnected, echoCancellation, noiseSuppression, autoGainControl, rnnoiseEnabled, micPermissionDenied, textVoiceEnabled, textVoiceKeepMic]);
 
   // Subscribe to upstream-input-track-end events from AudioManager whenever a
   // room is connected. The published mic track is a clone of a WebAudio
@@ -717,7 +721,8 @@ export function useLiveKit() {
     const subscriberRoom = roomRef.current;
 
     const unsubscribe = am.onInputTrackEnded(async () => {
-      if (useVoiceStore.getState().textVoiceEnabled) return;
+      const { textVoiceEnabled: textOn, textVoiceKeepMic: keepMic } = useVoiceStore.getState();
+      if (textOn && !keepMic) return;
       // Room was replaced or torn down between event emission and handler run.
       if (roomRef.current !== subscriberRoom || !subscriberRoom) return;
 

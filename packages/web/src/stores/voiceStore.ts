@@ -183,6 +183,9 @@ export interface VoiceState {
   textVoiceDevice: 'auto' | 'cpu' | 'gpu';
   setTextVoiceDevice: (device: 'auto' | 'cpu' | 'gpu') => void;
   textVoiceEnabled: boolean;
+  /** With text voice on, keep sending the real microphone too; off, it is not captured at all. */
+  textVoiceKeepMic: boolean;
+  setTextVoiceKeepMic: (keep: boolean) => void;
   textVoiceDraft: string;
   textVoiceBusy: boolean;
   setTextVoiceDraft: (text: string) => void;
@@ -400,6 +403,11 @@ export const useVoiceStore = create<VoiceState>()(
       textVoiceDevice: 'auto',
       setTextVoiceDevice: (device) => set({ textVoiceDevice: ['auto', 'cpu', 'gpu'].includes(device) ? device : 'auto' }),
       textVoiceEnabled: false,
+      textVoiceKeepMic: false,
+      setTextVoiceKeepMic: (keep) => {
+        AudioManager.getInstance().setTextInputOnly(get().textVoiceEnabled && !keep);
+        set({ textVoiceKeepMic: keep, micPermissionDenied: false });
+      },
       textVoiceDraft: '',
       textVoiceBusy: false,
       setTextVoiceDraft: (text) => set({ textVoiceDraft: text.slice(0, 2000) }),
@@ -408,7 +416,7 @@ export const useVoiceStore = create<VoiceState>()(
       textVoiceMonitor: true,
       setTextVoiceMonitor: (enabled) => set({ textVoiceMonitor: enabled }),
       setTextVoiceEnabled: (enabled) => {
-        AudioManager.getInstance().setTextInputOnly(enabled);
+        AudioManager.getInstance().setTextInputOnly(enabled && !get().textVoiceKeepMic);
         set({ textVoiceEnabled: enabled, ...(enabled ? { micPermissionDenied: false } : {}) });
       },
       setTextVoice: (voice) => set({ textVoice: ['pf_dora', 'pm_alex', 'pm_santa'].includes(voice) ? voice : 'pf_dora' }),
@@ -1105,6 +1113,7 @@ export const useVoiceStore = create<VoiceState>()(
         soundEffectVolume: state.soundEffectVolume,
         soundboardVolume: state.soundboardVolume,
         textVoiceEnabled: state.textVoiceEnabled,
+        textVoiceKeepMic: state.textVoiceKeepMic,
         textVoiceDevice: state.textVoiceDevice,
         textVoice: state.textVoice,
         textVoiceSpeed: state.textVoiceSpeed,

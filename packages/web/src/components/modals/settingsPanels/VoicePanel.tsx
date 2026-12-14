@@ -20,7 +20,7 @@ export function VoicePanel() {
   // The floating window is mounted only by the desktop layout (AppLayout), and
   // the mobile Voice settings screen renders this same panel, so the setting is
   // offered only where it has an effect.
-  const textVoiceEnabled = useVoiceStore((s) => s.textVoiceEnabled);
+  const textVoiceOnly = useVoiceStore((s) => s.textVoiceEnabled && !s.textVoiceKeepMic);
   const isMobile = useUIStore((s) => s.isMobile);
 
   return (
@@ -28,7 +28,7 @@ export function VoicePanel() {
       <h2 className="text-lg font-semibold text-txt-primary mb-6">{t('settings:voice.title')}</h2>
 
       <TextVoiceSettings />
-      {!textVoiceEnabled && <AudioInputSection />}
+      {!textVoiceOnly && <AudioInputSection />}
       <AudioOutputSection />
 
       {!isMobile && (

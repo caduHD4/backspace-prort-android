@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const mock = vi.hoisted(() => ({
   voice: {} as Record<string, unknown>, asr: {} as Record<string, unknown>, listeners: new Set<() => void>(),
   getMic: vi.fn(), transcribe: vi.fn(), release: vi.fn(), speak: vi.fn(), prepare: vi.fn(), stopTrack: vi.fn(), connect: vi.fn(),
-  room: {} as Record<string, unknown>, recorder: null as unknown,
+  room: {} as Record<string, unknown>, recorder: null as unknown, held: [] as boolean[],
 }));
 vi.mock('../stores/voiceStore', () => ({ useVoiceStore: { getState: () => mock.voice, subscribe: (callback: () => void) => { mock.listeners.add(callback); return () => mock.listeners.delete(callback); } } }));
 vi.mock('../platform/speechRecognition', () => ({ useDictationStore: { getState: () => mock.asr, setState: (changes: Record<string, unknown>) => Object.assign(mock.asr, changes) }, speechRecognition: { transcribe: mock.transcribe, release: mock.release } }));
 vi.mock('../platform/textVoice', () => ({ getLocalTextVoiceProvider: () => ({ prepareTextVoice: mock.prepare }) }));
 vi.mock('../hooks/useLiveKit', () => ({ getActiveRoom: () => mock.room }));
 vi.mock('./textVoice', () => ({ canUseTextVoice: () => mock.voice.isLiveKitConnected && !mock.voice.isMuted, speakText: mock.speak, stopTextVoice: vi.fn() }));
-vi.mock('../audio/AudioManager', () => ({ AudioManager: { getInstance: () => ({ resumeContext: async () => {}, ensureContext: () => ({ decodeAudioData: async () => ({ duration: 1 }) }) }) } }));
+vi.mock('../audio/AudioManager', () => ({ AudioManager: { getInstance: () => ({ setMicHeld: (held: boolean) => mock.held.push(held), resumeContext: async () => {}, ensureContext: () => ({ decodeAudioData: async () => ({ duration: 1 }) }) }) } }));
 import { pressDictation, releaseDictation, cancelDictation } from './dictation';
 class Recorder {
   state = 'inactive'; mimeType = 'audio/webm'; onstop: (() => void) | null = null; ondataavailable: ((event: { data: { size: number } }) => void) | null = null;
@@ -18,7 +18,7 @@ class Recorder {
   stop() { this.state = 'inactive'; this.ondataavailable?.({ data: { size: 100 } }); this.onstop?.(); }
 }
 beforeEach(() => {
-  vi.clearAllMocks(); mock.listeners.clear(); mock.room = {};
+  vi.clearAllMocks(); mock.listeners.clear(); mock.held.length = 0; mock.room = {};
   mock.voice = { textVoiceEnabled: true, textVoiceBusy: false, textVoiceDevice: 'cpu', isLiveKitConnected: true, isMuted: false, currentVoiceChannelId: 'voice', activeDmCall: null, inputDeviceId: 'kraken', textVoiceDraft: '', setTextVoiceDraft: (text: string) => { mock.voice.textVoiceDraft = text; } };
   mock.asr = { installed: ['base'], model: 'base', phase: 'idle', recording: false, error: '' };
   mock.getMic.mockResolvedValue({ getTracks: () => [{ stop: mock.stopTrack }] });
@@ -73,4 +73,15 @@ it('preserves recognized text on synthesis failure for retry', async () => {
   await pressDictation(); releaseDictation();
   await vi.waitFor(() => expect(mock.asr.error).toBe('synthesis-failed'));
   expect(mock.voice.textVoiceDraft).toBe('Olá, pessoal!');
+});
+it('keeps the call microphone out while dictating, and gives it back', async () => {
+  await pressDictation(false);
+  expect(mock.held).toEqual([true]);
+  releaseDictation();
+  expect(mock.held).toEqual([true, false]);
+});
+it('gives the call microphone back when dictation is cancelled', async () => {
+  await pressDictation(false);
+  cancelDictation();
+  expect(mock.held.at(-1)).toBe(false);
 });
