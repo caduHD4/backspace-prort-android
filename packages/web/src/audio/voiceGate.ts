@@ -10,7 +10,9 @@
  *  - manual: a sensitivity from 0 to 100 picks a fixed threshold in decibels
  *    (100 is the most sensitive, 0 the least);
  *  - automatic: the gate follows the noise of the room and opens a margin
- *    above it, so a fan or a keyboard that stays on does not open it.
+ *    above it, so a fan or a keyboard that stays on does not open it. While
+ *    the speakers are playing, it also asks for more before opening, so what
+ *    is left of the others' voices in the microphone is not sent back to them.
  */
 
 /** Levels are decibels relative to full scale (0 dB is the loudest a signal can be). */
@@ -32,6 +34,13 @@ const AUTO_MARGIN_DB = 10;
 const AUTO_MIN_DB = -60;
 const AUTO_MAX_DB = -32;
 const INITIAL_FLOOR_DB = -60;
+
+/** Speaker output above this counts as the others being heard. */
+const PLAYOUT_ACTIVE_DB = -45;
+/** The echo arrives after the sound that caused it: the output counts as active this long after it last was. */
+const PLAYOUT_HOLD_MS = 250;
+/** Added to the automatic threshold to open over active output; half of it to stay open. */
+const PLAYOUT_MARGIN_DB = 8;
 
 /** Per reading: how fast the floor follows a lower level, a higher level while the gate is closed, and one while it is open. */
 const FLOOR_FALL = 0.3;
@@ -70,6 +79,8 @@ export class VoiceGate {
   private floorDb = INITIAL_FLOOR_DB;
   private open = false;
   private lastActiveAt = 0;
+  private playoutActiveUntil = 0;
+  private playoutActive = false;
 
   configure(settings: VoiceGateSettings): void {
     this.auto = settings.auto;
@@ -78,9 +89,10 @@ export class VoiceGate {
 
   /** The level the voice has to pass to open the gate right now. */
   get thresholdDb(): number {
-    return this.auto
-      ? clamp(this.floorDb + AUTO_MARGIN_DB, AUTO_MIN_DB, AUTO_MAX_DB)
-      : this.manualThresholdDb;
+    if (!this.auto) return this.manualThresholdDb;
+    const fromRoom = clamp(this.floorDb + AUTO_MARGIN_DB, AUTO_MIN_DB, AUTO_MAX_DB);
+    if (!this.playoutActive) return fromRoom;
+    return fromRoom + (this.open ? PLAYOUT_MARGIN_DB / 2 : PLAYOUT_MARGIN_DB);
   }
 
   get isOpen(): boolean {
@@ -92,15 +104,22 @@ export class VoiceGate {
     this.floorDb = INITIAL_FLOOR_DB;
     this.open = false;
     this.lastActiveAt = 0;
+    this.playoutActiveUntil = 0;
+    this.playoutActive = false;
   }
 
   /**
    * Takes one level reading, in decibels, taken at `now` (milliseconds), and
-   * returns whether the gate is open after it.
+   * returns whether the gate is open after it. `playoutDb` is the level of what
+   * the speakers are playing at the same moment.
    */
-  update(levelDb: number, now: number): boolean {
+  update(levelDb: number, now: number, playoutDb = -100): boolean {
+    if (playoutDb > PLAYOUT_ACTIVE_DB) this.playoutActiveUntil = now + PLAYOUT_HOLD_MS;
+    this.playoutActive = now < this.playoutActiveUntil;
+
     if (levelDb < this.floorDb) this.floorDb += (levelDb - this.floorDb) * FLOOR_FALL;
-    else this.floorDb += (levelDb - this.floorDb) * (this.open ? FLOOR_RISE_OPEN : FLOOR_RISE_CLOSED);
+    // Echo is not the noise of the room, so the floor does not learn it.
+    else if (!this.playoutActive) this.floorDb += (levelDb - this.floorDb) * (this.open ? FLOOR_RISE_OPEN : FLOOR_RISE_CLOSED);
 
     const threshold = this.thresholdDb;
     if (!this.open) {

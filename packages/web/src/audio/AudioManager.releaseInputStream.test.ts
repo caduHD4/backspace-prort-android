@@ -165,4 +165,15 @@ describe('AudioManager.releaseInputStream', () => {
     expect(await pending).toBeNull();
     expect(await am.setInputDevice('mic')).toBe(fresh.stream);
   });
+
+  it('reports the gate closed while the microphone is held', () => {
+    const gate = (am as unknown as { voiceGate: { update: (level: number, now: number) => boolean; reset: () => void } }).voiceGate;
+    gate.update(-10, 0);
+    expect(am.isVoiceGateOpen()).toBe(true);
+    am.setMicHeld(true);
+    expect(am.isVoiceGateOpen()).toBe(false);
+    am.setMicHeld(false);
+    expect(am.isVoiceGateOpen()).toBe(true);
+    gate.reset();
+  });
 });
