@@ -164,6 +164,14 @@
       "accountControl": {
         "title": "Sua conta na sua mão 🔑",
         "body": "Veja e encerre as sessões dos seus dispositivos, baixe seus dados e troque seu nome de usuário."
+      },
+      "echoFix": {
+        "title": "Menos retorno nas chamadas 🎧",
+        "body": "Seus amigos não devem mais se ouvir pelo seu microfone. Deixe o cancelamento de eco ligado nas configurações de voz."
+      },
+      "textVoiceMic": {
+        "title": "Voz por texto com o microfone ligado ⌨️",
+        "body": "Agora dá para manter o microfone ligado enquanto usa a voz por texto, e há um botão bem visível para desativar o modo."
       }
     }
   }

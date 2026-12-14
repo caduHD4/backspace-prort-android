@@ -164,6 +164,14 @@
       "accountControl": {
         "title": "Dein Konto in deiner Hand 🔑",
         "body": "Sieh deine Geräte ein und melde sie ab, lade deine Daten herunter und ändere deinen Benutzernamen."
+      },
+      "echoFix": {
+        "title": "Weniger Echo in Anrufen 🎧",
+        "body": "Deine Freunde sollten sich nicht mehr über dein Mikrofon hören. Lass die Echounterdrückung in den Spracheinstellungen eingeschaltet."
+      },
+      "textVoiceMic": {
+        "title": "Textstimme mit eingeschaltetem Mikrofon ⌨️",
+        "body": "Du kannst das Mikrofon jetzt eingeschaltet lassen, während du die Textstimme nutzt, und es gibt einen deutlichen Knopf zum Ausschalten."
       }
     }
   }

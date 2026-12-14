@@ -15,7 +15,8 @@ export type ChangelogItemId =
   | 'frameShop' | 'aboutMe' | 'streamPeek' | 'activeNowStreams' | 'quickRoles' | 'streamsOnly' | 'tidyLists'
   | 'quickDm' | 'sendDm' | 'lighterFrames' | 'lighterStreams' | 'startWithPc'
   | 'shareAudioFix' | 'cleanerStreamAudio' | 'louderStreams'
-  | 'passwordRecovery' | 'polls' | 'pinnedMessages' | 'quickSwitcher' | 'blocks' | 'moderation' | 'accountControl';
+  | 'passwordRecovery' | 'polls' | 'pinnedMessages' | 'quickSwitcher' | 'blocks' | 'moderation' | 'accountControl'
+  | 'echoFix' | 'textVoiceMic';
 
 /**
  * A screenshot shown under an item's text, served from `public/` (so bundled
@@ -42,6 +43,7 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   // A release with nothing new to tell (a fix) still gets an entry with no items,
   // so its version is known and the releases before it are still listed.
+  { version: '1.25.0', items: ['echoFix', 'textVoiceMic'] },
   { version: '1.24.0', items: ['passwordRecovery', 'polls', 'pinnedMessages', 'quickSwitcher', 'blocks', 'moderation', 'accountControl'] },
   { version: '1.23.2', items: ['cleanerStreamAudio', 'louderStreams'] },
   { version: '1.23.1', items: ['shareAudioFix'] },

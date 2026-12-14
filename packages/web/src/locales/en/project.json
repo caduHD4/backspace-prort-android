@@ -164,6 +164,14 @@
       "accountControl": {
         "title": "Your account, in your hands 🔑",
         "body": "See and sign out your devices, download your data, and change your username."
+      },
+      "echoFix": {
+        "title": "Less echo in calls 🎧",
+        "body": "Your friends should no longer hear themselves through your microphone. Keep echo cancellation on in the voice settings."
+      },
+      "textVoiceMic": {
+        "title": "Text voice with your microphone on ⌨️",
+        "body": "You can now keep the microphone on while using text voice, and there is a clear button to turn the mode off."
       }
     }
   }
